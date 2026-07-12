@@ -58,16 +58,19 @@ class Image_Processor {
 	 * because the hash no longer matches.
 	 *
 	 * Hashed inputs (per the format-decision tree in the project tracker):
+	 *   - max_edge
 	 *   - lossy_target, lossy_quality
 	 *   - alpha_target, alpha_quality
 	 *   - jpeg_quality
 	 *   - strip_exif
 	 *
-	 * Excluded: max_edge (the result-larger rule only fires when no
-	 * dimension change occurred, so max_edge can never have differed
-	 * between memo and current run for the memo to apply); excluded_mimes
-	 * (decision-stage concern, not encoding-stage); dry_run flag (no
-	 * effect on output bytes).
+	 * `max_edge` is included because the result-larger rule now fires even
+	 * when a resize occurred (see `execute()`): a discard can be a direct
+	 * consequence of the resize dimensions, so changing `max_edge` must
+	 * invalidate the memo and force a re-attempt.
+	 *
+	 * Excluded: excluded_mimes (decision-stage concern, not
+	 * encoding-stage); dry_run flag (no effect on output bytes).
 	 *
 	 * @since 0.1.0
 	 *
@@ -77,6 +80,7 @@ class Image_Processor {
 	 */
 	public static function settings_hash( array $rules ): string {
 		$relevant = array(
+			'max_edge'      => (int) ( $rules['max_edge'] ?? 0 ),
 			'lossy_target'  => (string) ( $rules['lossy_target'] ?? '' ),
 			'lossy_quality' => (int) ( $rules['lossy_quality'] ?? 0 ),
 			'alpha_target'  => (string) ( $rules['alpha_target'] ?? '' ),
@@ -502,9 +506,11 @@ class Image_Processor {
 	 *
 	 * Implements the "result-larger-than-source" rule from the format
 	 * decision tree: if the encoded output is at least as large as the
-	 * source AND no dimension change occurred, the output is discarded
-	 * and the Result is marked `committed=false` with reason
-	 * `result_larger_than_source`. Callers (M2.5) translate that into the
+	 * source, the output is discarded and the Result is marked
+	 * `committed=false` with reason `result_larger_than_source`. This
+	 * applies even when a resize occurred — we never keep a result bigger
+	 * than the original, preferring to leave an over-max_edge source in
+	 * place over growing the file. Callers translate a discard into the
 	 * `_tri_conversion_skipped` memoisation marker.
 	 *
 	 * Returned Result shape:
@@ -576,9 +582,13 @@ class Image_Processor {
 		if ( $proceed ) {
 			$output_filesize = filesize( $written );
 			$output_bytes    = is_int( $output_filesize ) ? $output_filesize : 0;
-			$no_dim_change   = is_null( $max_edge );
 
-			if ( $output_bytes >= $source_bytes && $no_dim_change ) {
+			// Never keep a result that is larger than the source — even when a
+			// resize was required. If the smallest encoding we can produce at
+			// the target dimensions still exceeds the original bytes, we would
+			// rather leave the (over-max_edge) original in place than grow the
+			// file. "Tidy never increases a file's size" is a hard invariant.
+			if ( $output_bytes >= $source_bytes ) {
 				wp_delete_file( $written );
 				$result['success']       = true;
 				$result['committed']     = false;
