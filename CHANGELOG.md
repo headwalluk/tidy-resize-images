@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Max file size "Quick-set" buttons (Limits tab).** The byte input is
+  hard to type; it now has preset buttons for 0.5 / 1 / 2 / 5 MiB that
+  fill the field without counting zeros. They populate only — they do not
+  submit the single all-tabs form — and the "current value" hint updates
+  live as you click (or type a custom value).
+
+### Fixed
+- **Settings page jumped back to the first tab after saving.** Saving from
+  any non-default tab (Format, Behaviour, Status) reloaded on the Limits
+  tab, because the Settings API round-trips through `options.php` and the
+  URL hash (`#format`) never reaches the server. The active tab is now
+  carried across the save (a query param on the referer) and restored as
+  the hash on the way back, so you land where you were —
+  e.g. `…/page=tidy-resize-images#format`. JS-only; the transient params
+  are tidied out of the URL afterwards.
+
 ## [0.6.0] - 2026-07-12
 
 The polish round ahead of a 1.0.0 candidate: the trash-retention

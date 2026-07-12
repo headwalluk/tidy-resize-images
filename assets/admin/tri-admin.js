@@ -13,6 +13,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initTabs(document.querySelector('.tri-settings'));
+    initBytePresets(document.querySelector('.tri-settings'));
     initBulk(document.querySelector('.tri-bulk'));
     initTrashBulk(document.querySelector('.tri-trash'));
   });
@@ -67,8 +68,125 @@
       activateTab(tabName);
     });
 
-    const initial = window.location.hash.substring(1) || defaultTab;
+    // --- Preserve the active tab across a Settings API save -------------
+    // The form POSTs to options.php, which redirects back to the
+    // server-side _wp_http_referer — the URL hash (#format) never reaches
+    // the server, so without help the operator always lands back on the
+    // default tab. On submit we stash the active tab as a query param on
+    // the referer; on the way back we adopt it as the hash and tidy the
+    // one-shot params out of the URL.
+    const validTabs = Array.prototype.map.call(tabs, function (tab) {
+      return tab.dataset.tab;
+    });
+
+    function withQueryParam(url, key, value) {
+      const hashIdx = url.indexOf('#');
+      const hash = hashIdx >= 0 ? url.slice(hashIdx) : '';
+      const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+      const qIdx = base.indexOf('?');
+      const path = qIdx >= 0 ? base.slice(0, qIdx) : base;
+      const params = new URLSearchParams(qIdx >= 0 ? base.slice(qIdx + 1) : '');
+      params.set(key, value);
+      return path + '?' + params.toString() + hash;
+    }
+
+    const form = wrap.querySelector('form');
+    if (form) {
+      form.addEventListener('submit', function () {
+        const activeNav = wrap.querySelector('.nav-tab-active');
+        const active = activeNav ? activeNav.dataset.tab : defaultTab;
+        const referer = form.querySelector('input[name="_wp_http_referer"]');
+        if (referer && active) {
+          referer.value = withQueryParam(referer.value, '_tri_tab', active);
+        }
+      });
+    }
+
+    const requestedTab = new URLSearchParams(window.location.search).get('_tri_tab');
+    const savedTab = validTabs.indexOf(requestedTab) >= 0 ? requestedTab : '';
+
+    const initial = savedTab || window.location.hash.substring(1) || defaultTab;
     activateTab(initial);
+
+    if (savedTab) {
+      window.location.hash = savedTab;
+
+      // Drop the one-shot params so the URL settles to the clean,
+      // shareable .../page=...#<tab> form. The "Settings saved" notice was
+      // already rendered server-side, so removing settings-updated here is
+      // purely cosmetic.
+      const cleaned = new URLSearchParams(window.location.search);
+      cleaned.delete('_tri_tab');
+      cleaned.delete('settings-updated');
+      const qs = cleaned.toString();
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + (qs ? '?' + qs : '') + window.location.hash
+      );
+    }
+  }
+
+  // ===== Max-file-size presets ===========================================
+
+  function initBytePresets(wrap) {
+    if (!wrap) {
+      return;
+    }
+
+    const buttons = wrap.querySelectorAll('.tri-byte-preset');
+    if (!buttons.length) {
+      return;
+    }
+
+    const humanEl = wrap.querySelector('.tri-bytes-human');
+
+    // Mirror WordPress size_format()'s 1024-based units so the live hint
+    // matches the server-rendered range text on the same line.
+    function humanBytes(n) {
+      if (n >= 1024 * 1024 * 1024) {
+        return trimZero(n / 1024 / 1024 / 1024) + ' GB';
+      }
+      if (n >= 1024 * 1024) {
+        return trimZero(n / 1024 / 1024) + ' MB';
+      }
+      if (n >= 1024) {
+        return trimZero(n / 1024) + ' KB';
+      }
+      return n + ' B';
+    }
+
+    function trimZero(v) {
+      return v.toFixed(1).replace(/\.0$/, '');
+    }
+
+    function refreshHuman(input) {
+      if (humanEl && input) {
+        const n = parseInt(input.value, 10);
+        if (!isNaN(n)) {
+          humanEl.textContent = humanBytes(n);
+        }
+      }
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const input = btn.dataset.target ? document.getElementById(btn.dataset.target) : null;
+        if (input) {
+          // Populate only — do not submit the (single, all-tabs) form.
+          input.value = btn.dataset.bytes;
+          refreshHuman(input);
+        }
+      });
+    });
+
+    // Keep the hint in sync while the operator types a custom value too.
+    const target = buttons[0].dataset.target ? document.getElementById(buttons[0].dataset.target) : null;
+    if (target) {
+      target.addEventListener('input', function () {
+        refreshHuman(target);
+      });
+    }
   }
 
   // ===== Bulk runner =====================================================

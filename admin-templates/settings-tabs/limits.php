@@ -47,25 +47,67 @@ printf(
 	)
 );
 
-// Max file size — stored and edited in bytes; helper line shows
-// human-readable equivalent so the operator can sanity-check.
+// Max file size — stored and edited in bytes, which is unfriendly to type.
+// Preset buttons fill common human-friendly values (populate only — they do
+// NOT submit the single all-tabs form); the "current value" hint updates
+// live so the operator can sanity-check before saving.
+$tri_byte_presets = array(
+	array(
+		'label' => '0.5 MiB',
+		'bytes' => 512 * 1024,
+	),
+	array(
+		'label' => '1 MiB',
+		'bytes' => 1024 * 1024,
+	),
+	array(
+		'label' => '2 MiB',
+		'bytes' => 2 * 1024 * 1024,
+	),
+	array(
+		'label' => '5 MiB',
+		'bytes' => 5 * 1024 * 1024,
+	),
+);
+
+$tri_presets_html = '';
+
+foreach ( $tri_byte_presets as $tri_preset ) {
+	if ( $tri_preset['bytes'] >= MIN_BYTES && $tri_preset['bytes'] <= MAX_BYTES ) {
+		$tri_presets_html .= sprintf(
+			'<button type="button" class="button button-small tri-byte-preset" data-target="%1$s" data-bytes="%2$d">%3$s</button> ',
+			esc_attr( OPT_LIMITS_MAX_BYTES ),
+			(int) $tri_preset['bytes'],
+			esc_html( $tri_preset['label'] )
+		);
+	}
+}
+
+$tri_bytes_desc = sprintf(
+	/* translators: 1: human-readable current value, 2: human-readable min, 3: human-readable max */
+	esc_html__( 'Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s.', 'tidy-resize-images' ),
+	sprintf( '<span class="tri-bytes-human">%s</span>', esc_html( size_format( $tri_max_bytes ) ) ),
+	esc_html( size_format( MIN_BYTES ) ),
+	esc_html( size_format( MAX_BYTES ) )
+);
+
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_presets_html and $tri_bytes_desc are assembled from esc_*() pieces above.
 printf(
-	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1024" value="%5$d" class="regular-text" /> %6$s<p class="description">%7$s</p></td></tr>',
+	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td>'
+	. '<input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1024" value="%5$d" class="regular-text" /> %6$s'
+	. '<p style="margin:8px 0 0;"><span class="tri-help">%7$s</span> %8$s</p>'
+	. '<p class="description">%9$s</p>'
+	. '</td></tr>',
 	esc_attr( OPT_LIMITS_MAX_BYTES ),
 	esc_html__( 'Max file size', 'tidy-resize-images' ),
 	esc_attr( (string) MIN_BYTES ),
 	esc_attr( (string) MAX_BYTES ),
 	esc_attr( (string) $tri_max_bytes ),
 	esc_html__( 'bytes', 'tidy-resize-images' ),
-	esc_html(
-		sprintf(
-			/* translators: 1: human-readable current value, 2: human-readable min, 3: human-readable max */
-			__( 'Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s.', 'tidy-resize-images' ),
-			size_format( $tri_max_bytes ),
-			size_format( MIN_BYTES ),
-			size_format( MAX_BYTES )
-		)
-	)
+	esc_html__( 'Quick-set:', 'tidy-resize-images' ),
+	$tri_presets_html,
+	$tri_bytes_desc
 );
+// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 
 echo '</tbody></table>';
