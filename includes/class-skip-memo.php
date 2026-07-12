@@ -95,7 +95,7 @@ class Skip_Memo {
 			array(
 				'reason'           => 'result_larger_than_source',
 				'attempted_target' => $attempted_target,
-				'attempted_at'     => self::now_formatted(),
+				'attempted_at'     => now_formatted(),
 				'settings_hash'    => $current_hash,
 			)
 		);
@@ -116,21 +116,5 @@ class Skip_Memo {
 	 */
 	public static function clear( int $attachment_id ): void {
 		delete_post_meta( $attachment_id, META_CONVERSION_SKIPPED );
-	}
-
-	/**
-	 * Current time as a human-readable string with timezone.
-	 *
-	 * Per house style we store dates as readable strings, not Unix
-	 * timestamps — easier to debug and self-documenting in the database.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return string e.g. '2026-05-03 14:32:11 UTC'.
-	 */
-	private static function now_formatted(): string {
-		$now = new \DateTime( 'now', wp_timezone() );
-
-		return $now->format( 'Y-m-d H:i:s T' );
 	}
 }

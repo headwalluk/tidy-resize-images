@@ -61,7 +61,13 @@ const DEF_TRASH_RETENTION_DAYS = 30;
 // --- Cron --------------------------------------------------------------------.
 
 const TRI_BULK_CRON_HOOK  = 'tri_bulk_cron';
+const TRI_TRASH_CRON_HOOK = 'tri_trash_cron';
 const DEF_CRON_BATCH_SIZE = 20;
+
+// How many attachments a "trial" live run on the Bulk page processes
+// before stopping, so a cautious operator can review (and revert) a
+// small live batch before committing to the full pass.
+const DEF_TRIAL_BATCH_SIZE = 20;
 
 // --- Setting input ranges - prefix with MIN_/MAX_ ---------------------------.
 //

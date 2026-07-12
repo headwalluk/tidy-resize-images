@@ -90,7 +90,7 @@ class Trash_Manager {
 							'bytes'            => $bytes,
 							'width'            => is_array( $size ) ? (int) ( $size[0] ?? 0 ) : 0,
 							'height'           => is_array( $size ) ? (int) ( $size[1] ?? 0 ) : 0,
-							'trashed_at'       => self::now_formatted(),
+							'trashed_at'       => now_formatted(),
 							'filename_changed' => false,
 						)
 					);
@@ -435,6 +435,119 @@ class Trash_Manager {
 	}
 
 	/**
+	 * Purge trash backups older than the retention window.
+	 *
+	 * Iterates every attachment carrying a `_tri_backup` record, parses
+	 * its `trashed_at` timestamp, and purges those older than
+	 * `$retention_days`. A retention of 0 (or negative) means "never
+	 * auto-purge" and returns immediately with an empty report.
+	 *
+	 * Records whose `trashed_at` can't be parsed are left untouched — we
+	 * never purge on an ambiguous age.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param int  $retention_days Age threshold in days; 0 disables purging.
+	 * @param bool $dry_run        When true, report what would be purged
+	 *                             without deleting anything.
+	 *
+	 * @return array<string, mixed> Report: `{examined, purged, purged_ids}`.
+	 */
+	public static function purge_expired( int $retention_days, bool $dry_run = false ): array {
+		$report = array(
+			'examined'   => 0,
+			'purged'     => 0,
+			'purged_ids' => array(),
+		);
+
+		if ( $retention_days > 0 ) {
+			$cutoff = time() - ( $retention_days * DAY_IN_SECONDS );
+
+			foreach ( self::all_trashed_ids() as $attachment_id ) {
+				$backup = self::get_backup( $attachment_id );
+
+				if ( ! is_null( $backup ) ) {
+					++$report['examined'];
+
+					$trashed_ts = self::parse_trashed_at( (string) ( $backup['trashed_at'] ?? '' ) );
+
+					if ( ! is_null( $trashed_ts ) && $trashed_ts < $cutoff ) {
+						if ( ! $dry_run ) {
+							self::purge( $attachment_id );
+						}
+
+						++$report['purged'];
+						$report['purged_ids'][] = $attachment_id;
+					}
+				}
+			}
+		}
+
+		return $report;
+	}
+
+	/**
+	 * Every attachment ID that currently carries a `_tri_backup` record.
+	 *
+	 * Unbounded by design — the retention purge must see the whole trash
+	 * set in one pass. The result is a flat list of ints, so even a large
+	 * trash holds a modest memory footprint; the per-record backup arrays
+	 * are only loaded one at a time by the caller.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @return array<int> Attachment IDs.
+	 */
+	private static function all_trashed_ids(): array {
+		$query = new \WP_Query(
+			array(
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_query'     => array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					array(
+						'key'     => META_BACKUP,
+						'compare' => 'EXISTS',
+					),
+				),
+			)
+		);
+
+		return array_map( 'intval', (array) $query->posts );
+	}
+
+	/**
+	 * Parse a `trashed_at` string back into a Unix timestamp.
+	 *
+	 * Backups store the trash time as a readable `Y-m-d H:i:s T` string in
+	 * the site timezone (see `now_formatted()`). The trailing timezone
+	 * abbreviation makes the value unambiguous, so the epoch is exact
+	 * regardless of later timezone changes. Returns null when the value is
+	 * empty or unparseable so callers can skip it rather than guess.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string $value Stored `trashed_at` string.
+	 *
+	 * @return int|null Unix timestamp, or null when it can't be parsed.
+	 */
+	private static function parse_trashed_at( string $value ): ?int {
+		$result = null;
+
+		if ( '' !== $value ) {
+			$parsed = \DateTime::createFromFormat( 'Y-m-d H:i:s T', $value, wp_timezone() );
+
+			if ( false !== $parsed ) {
+				$result = $parsed->getTimestamp();
+			}
+		}
+
+		return $result;
+	}
+
+	/**
 	 * Compute the trash path for a given attachment + original basename.
 	 *
 	 * Uses GMT for the year/month bucket so timezone changes don't
@@ -550,18 +663,5 @@ class Trash_Manager {
 				}
 			}
 		}
-	}
-
-	/**
-	 * Current time as a human-readable string with timezone, per house style.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return string
-	 */
-	private static function now_formatted(): string {
-		$now = new \DateTime( 'now', wp_timezone() );
-
-		return $now->format( 'Y-m-d H:i:s T' );
 	}
 }

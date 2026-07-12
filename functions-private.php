@@ -197,6 +197,29 @@ function run_bulk_cron(): void {
 }
 
 /**
+ * Cron callback: purge trash backups past their retention window.
+ *
+ * Reads the operator's trash-retention setting (in days). A value of 0
+ * means "keep originals forever" and the callback is a no-op. Scheduled
+ * daily alongside the bulk cron in the entry-point activation hook.
+ *
+ * Unlike the bulk cron this ignores the dry-run setting: dry-run governs
+ * image *mutation*, and deleting an aged backup is not an image
+ * mutation. Operators disable auto-purge by setting the retention to 0,
+ * not by leaving dry-run on.
+ *
+ * @since 0.6.0
+ *
+ * @return void
+ */
+function run_trash_retention_cron(): void {
+	$settings  = get_plugin()->get_settings();
+	$retention = (int) $settings->get( OPT_BEHAVIOUR_TRASH_RETENTION_DAYS );
+
+	Trash_Manager::purge_expired( $retention, false );
+}
+
+/**
  * Get the subset of CONFLICTING_PLUGINS that are currently active.
  *
  * Result is memoised on a global for the duration of the request, since

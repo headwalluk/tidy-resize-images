@@ -78,9 +78,17 @@ class Plugin {
 		// front-end forms (REST endpoints, plugin upload widgets, etc.).
 		$this->get_upload_handler()->register_hooks();
 
-		// Cron callback registered globally — cron events can fire in any
+		// Cron callbacks registered globally — cron events can fire in any
 		// context, not just admin requests.
 		add_action( TRI_BULK_CRON_HOOK, __NAMESPACE__ . '\\run_bulk_cron' );
+		add_action( TRI_TRASH_CRON_HOOK, __NAMESPACE__ . '\\run_trash_retention_cron' );
+
+		// Self-heal the trash-retention schedule for installs upgraded in
+		// place — plugin updates don't re-fire the activation hook, so a
+		// site that predates this event would otherwise never schedule it.
+		if ( ! wp_next_scheduled( TRI_TRASH_CRON_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', TRI_TRASH_CRON_HOOK );
+		}
 
 		// WP-CLI commands. Cheap conditional means the registration cost is
 		// zero for web requests.
@@ -102,6 +110,7 @@ class Plugin {
 			add_action( 'admin_post_tri_trash_purge', array( $admin_hooks, 'handle_trash_purge' ) );
 			add_action( 'wp_ajax_tri_bulk_count', array( $admin_hooks, 'ajax_bulk_count' ) );
 			add_action( 'wp_ajax_tri_bulk_step', array( $admin_hooks, 'ajax_bulk_step' ) );
+			add_action( 'wp_ajax_tri_trash_bulk_restore', array( $admin_hooks, 'ajax_trash_bulk_restore' ) );
 
 			add_filter( 'manage_upload_columns', array( $media_library, 'register_columns' ) );
 			add_action( 'manage_media_custom_column', array( $media_library, 'render_column' ), 10, 2 );
