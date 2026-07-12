@@ -7,6 +7,109 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-07-12
+
+The polish round ahead of a 1.0.0 candidate: the trash-retention
+setting finally does something, the plugin cleans up after itself on
+delete, and a lingering helper duplication is gone.
+
+### Added
+- **Trash-retention auto-purge.** The `trash_retention_days` setting
+  (Behaviour tab / WP-CLI) was previously inert — it stored a value
+  but nothing acted on it. A new daily cron (`tri_trash_cron`) now
+  purges trash backups older than the configured window.
+  `Trash_Manager::purge_expired( $retention_days, $dry_run )` does the
+  work: it walks every attachment carrying a `_tri_backup` record,
+  parses the record's `trashed_at` timestamp, and purges those past
+  the threshold. A retention of `0` means "keep originals
+  indefinitely" and the cron is a no-op. Records whose `trashed_at`
+  can't be parsed are left untouched — we never purge on an ambiguous
+  age.
+
+  The event is scheduled on activation alongside the daily bulk cron
+  and cleared on deactivation. Because plugin *updates* don't re-fire
+  the activation hook, `Plugin::run()` also self-heals the schedule
+  for installs upgraded in place.
+
+  Retention purging ignores the dry-run setting by design: dry-run
+  governs image *mutation*, and deleting an aged backup is not an
+  image mutation. Operators disable auto-purge with a retention of 0,
+  not by leaving dry-run on.
+
+- **`uninstall.php`.** Deleting the plugin now removes every option and
+  post-meta key it created and clears its scheduled cron events,
+  multisite-aware (each site is cleaned in turn). Backed-up originals
+  under `wp-content/uploads/tri-trash/` are deliberately left in place
+  — deleting the plugin must never destroy the one copy of a file it
+  was trusted to safeguard. Operators purge trash explicitly first if
+  they want it gone.
+
+### Changed
+- **Trash-retention help text.** The Behaviour tab field previously
+  said the cron auto-purge "lands in M10"; it now describes the
+  shipped daily-purge behaviour. (Translatable string change — the
+  per-locale `.po`/`.mo` files want a regeneration pass against the
+  current strings.)
+- **De-duplicated `now_formatted()`.** `Trash_Manager` and `Skip_Memo`
+  each carried a private copy of the datetime helper; both now
+  delegate to the canonical `Tidy_Resize_Images\now_formatted()` in
+  `functions-private.php` (the shared version has existed since
+  0.3.0).
+- **`readme.txt` "Tested up to"** bumped to 7.0.
+- **Removed internal milestone references from admin copy.** Several
+  operator-facing strings still pointed at development milestones —
+  "landing in M8", "until the search-replace pass runs (M6)", "(M5)"/
+  "(M7)", "those land in M5/M7" — for features that shipped long ago.
+  All rewritten to describe current behaviour. The Trash filename-changed
+  warning was also substantively out of date: it implied DB references
+  were left pointing at the converted filename, when `restore()` has
+  reversed those rewrites (within the configured search-replace scope)
+  since 0.2.0 — it now says so.
+
+- **Trial run on the Bulk page.** A third button — "Run a trial (live,
+  first N)" — runs a live pass on just the first `DEF_TRIAL_BATCH_SIZE`
+  (20) candidates, then stops. It lets a cautious site owner sample real
+  results before committing to the full run, and pairs with Bulk Restore:
+  if the trial's output isn't right, restore those originals, adjust
+  Settings, and try again. The progress bar fills to 100% at the trial's
+  cap (not a sliver of the whole library), and the final batch shrinks so
+  the run lands exactly on the cap. The existing dry-run and full-live
+  buttons are unchanged.
+- **Bulk Restore on the Trash page.** Previously omitted by design
+  (single-row restore only), it's back — because the JPEG→WebP and
+  "never grow a file" fixes make *reprocessing the legacy library* a
+  genuine workflow: restore a batch of originals (which clears their
+  `_tri_processed_at` gate) and rerun the bulk processor. Restoring the
+  pristine original is higher-quality than reprocessing an already-
+  degraded current file, and reprocessing can now only shrink-or-leave-
+  alone. Per-row checkboxes with select-all, two actions ("Restore
+  selected" and "Restore & protect selected"), a confirm dialog showing
+  the exact count and warning that optimised versions are discarded, and
+  a batched-AJAX driver (5 per request) so restoring hundreds can't time
+  out a single request. New AJAX endpoint `tri_trash_bulk_restore`
+  (nonce + capability checked, server-side batch cap of 25).
+
+### Fixed
+- **Tidy could grow a file when a resize was involved.** The
+  "result-larger-than-source" discard rule in `Image_Processor::execute()`
+  was gated on *no dimension change occurring*, so an image that had to
+  be resized (source over `max_edge`) but whose smallest re-encode still
+  came out larger than the original was committed anyway — leaving a file
+  bigger than what we started with. This bit hyper-compressed sources
+  only slightly over the edge cap (diagnosed via attachment 7141). The
+  gate is removed: the byte guard now always applies, making *"Tidy never
+  increases a file's size"* a hard invariant. When the discard is caused
+  by the resize, the (over-`max_edge`) source is left untouched rather
+  than bloated. `Image_Processor::settings_hash()` now includes `max_edge`
+  so a resize-driven skip-memo is correctly re-evaluated if the operator
+  later changes the cap.
+- **Trash page lost your place on Restore/Purge.** Firing a row action
+  (Restore, Restore & protect, Purge) from page 2+ of the Trash list
+  redirected back to page 1, because the `paged` parameter was carried
+  neither on the action link nor through the post-action redirect. The
+  current page is now threaded through both, so the operator lands back
+  where they were. Page 1 links stay clean (no `paged=1` noise).
+
 ## [0.5.0] - 2026-05-05
 
 A meaty release combining a full WP-CLI surface, the derivative-
