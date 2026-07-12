@@ -50,6 +50,11 @@ These override anything else and must never be violated:
   one-method class.
 - **When refactoring, delete the old code.** Do not leave commented-out
   implementations as breadcrumbs — phpcs flags them and they rot.
+- **No single-character variable names.** Never `$i`, `$j`, `$k`, `$n`,
+  etc. — they read as a lazy habit and hurt legibility. Name the thing:
+  a loop over strings uses `while ( $string_index < $number_of_strings )`,
+  an accumulator is `$match_length`, a temp is `$candidate`. This applies
+  to loop counters especially, where the temptation is strongest.
 - **Single-Entry Single-Exit (SESE) is a strong preference, not a hard
   rule.** Early returns are fine for guard clauses (auth checks, nonce
   failures, missing/invalid inputs at the top of ajax handlers). Avoid
