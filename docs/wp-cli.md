@@ -137,12 +137,20 @@ Delete trash backup files and clear the per-attachment record.
 
 ```bash
 wp tidy-images trash purge 1234       # one attachment, no prompt
-wp tidy-images trash purge --all --yes
+wp tidy-images trash purge --all --yes  # empty the trash entirely
 ```
 
 Single-id purge runs unprompted by design (destructive ops are
-deliberate; you typed the ID). `--all` requires `--yes` to skip the
-confirmation prompt.
+deliberate; you typed the ID). It removes the record's backup files and
+prunes any now-empty `tri-trash/YYYY/MM/` directories. `--all` requires
+`--yes` to skip the confirmation prompt.
+
+`--all` **empties the trash completely**: it clears every backup record
+*and* removes the entire `tri-trash/` directory from disk — including any
+orphaned files a previous interrupted or repeated run may have left
+behind. The directory is recreated automatically the next time an
+original is backed up. All filesystem work is strictly scoped to
+`tri-trash/`.
 
 ## `wp tidy-images settings`
 

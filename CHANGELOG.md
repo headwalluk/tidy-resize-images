@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-07-12
+
+Real-world hardening from a test run against a production Elementor
+clone: search-replace that scales to large postmeta, a trash purge that
+actually reclaims disk, and settings-page polish.
+
 ### Added
 - **Max file size "Quick-set" buttons (Limits tab).** The byte input is
   hard to type; it now has preset buttons for 0.5 / 1 / 2 / 5 MiB that
@@ -15,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   live as you click (or type a custom value).
 
 ### Fixed
+- **"Purge all" now reclaims disk — the trash directory is wiped.**
+  `wp tidy-images trash purge --all` cleared the backup records but left
+  the files on disk: on a real Elementor run it stranded ~2,500 files
+  (232 MB) as orphans. Two causes — `wp_delete_file` never removed the
+  emptied `tri-trash/YYYY/MM/` directory tree, and reprocessing an
+  already-backed-up attachment re-stamped its derivative backups with a
+  new timestamp, orphaning the previous set (nothing referenced them, so
+  purge couldn't find them). Fixes: `Trash_Manager::empty_trash()`
+  reconciles the whole directory (records + orphans + empty dirs, strictly
+  scoped to `tri-trash`) and backs `purge --all`; per-record `purge()`
+  now prunes its empty ancestor dirs; and `backup_derivatives()` is
+  idempotent so reprocessing no longer sheds orphans in the first place.
 - **Search-replace didn't scale on large sites (bulk timeouts).** On a
   site with large postmeta — e.g. an Elementor library with thousands of
   `_elementor_data` rows — processing a single image could take ~20s+,

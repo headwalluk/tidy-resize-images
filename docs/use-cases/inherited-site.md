@@ -137,7 +137,7 @@ When you want to reclaim disk space, purge:
 
 ```bash
 wp tidy-images trash list --format=count   # how many backups exist?
-wp tidy-images trash purge --all --yes     # delete all backup files
+wp tidy-images trash purge --all --yes     # empty the trash (files + dir)
 ```
 
 There's no admin-UI bulk-purge — destructive ops are deliberate by
