@@ -162,32 +162,22 @@ class CLI_Trash {
 	}
 
 	/**
-	 * Purge every trash backup record by paging through list_trashed().
-	 *
-	 * Uses a fresh listing on each iteration because purging removes the
-	 * meta row each list_trashed() query is filtering on.
+	 * Empty the trash entirely — clear every backup record and wipe the
+	 * `tri-trash` directory (orphaned files and empty dirs included).
 	 *
 	 * @since 0.5.0
 	 *
 	 * @return void
 	 */
 	private function purge_all(): void {
-		$batch  = 100;
-		$purged = 0;
+		$report = Trash_Manager::empty_trash();
 
-		while ( true ) {
-			$ids = Trash_Manager::list_trashed( $batch, 0 );
-
-			if ( empty( $ids ) ) {
-				break;
-			}
-
-			foreach ( $ids as $id ) {
-				Trash_Manager::purge( $id );
-				++$purged;
-			}
-		}
-
-		\WP_CLI::success( sprintf( 'Purged %d backup record(s).', $purged ) );
+		\WP_CLI::success(
+			sprintf(
+				'Purged %d backup record(s); trash directory %s.',
+				(int) $report['records'],
+				! empty( $report['dir_removed'] ) ? 'removed' : 'was already clear'
+			)
+		);
 	}
 }

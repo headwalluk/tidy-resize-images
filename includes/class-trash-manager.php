@@ -138,6 +138,17 @@ class Trash_Manager {
 		$existing = self::get_backup( $attachment_id );
 
 		if ( ! is_null( $existing ) ) {
+			// Idempotent, mirroring backup(): if a derivative set is already
+			// recorded, don't re-copy. Re-copying stamps a fresh timestamp
+			// into the trash filenames and overwrites the record's map, which
+			// would orphan the previous run's files (nothing would reference
+			// them, so purge() could never find them). This happens when an
+			// already-backed-up attachment is reprocessed (e.g. after an
+			// interrupted bulk run).
+			if ( ! empty( $existing['derivatives'] ) && is_array( $existing['derivatives'] ) ) {
+				return true;
+			}
+
 			$current_file = (string) get_attached_file( $attachment_id );
 
 			if ( '' !== $current_file ) {
@@ -330,9 +341,14 @@ class Trash_Manager {
 
 		if ( ! is_null( $backup ) ) {
 			$trash_path = (string) ( $backup['path'] ?? '' );
+			$trash_dirs = array();
 
-			if ( '' !== $trash_path && file_exists( $trash_path ) ) {
-				wp_delete_file( $trash_path );
+			if ( '' !== $trash_path ) {
+				$trash_dirs[ dirname( $trash_path ) ] = true;
+
+				if ( file_exists( $trash_path ) ) {
+					wp_delete_file( $trash_path );
+				}
 			}
 
 			$derivatives = isset( $backup['derivatives'] ) && is_array( $backup['derivatives'] )
@@ -342,15 +358,52 @@ class Trash_Manager {
 			foreach ( $derivatives as $entry ) {
 				$d_trash = is_array( $entry ) ? (string) ( $entry['trash_path'] ?? '' ) : '';
 
-				if ( '' !== $d_trash && file_exists( $d_trash ) ) {
-					wp_delete_file( $d_trash );
+				if ( '' !== $d_trash ) {
+					$trash_dirs[ dirname( $d_trash ) ] = true;
+
+					if ( file_exists( $d_trash ) ) {
+						wp_delete_file( $d_trash );
+					}
 				}
 			}
 
 			delete_post_meta( $attachment_id, META_BACKUP );
+
+			// Leave no empty year/month directory tree behind.
+			foreach ( array_keys( $trash_dirs ) as $trash_dir ) {
+				self::prune_empty_dirs( $trash_dir );
+			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * Empty the trash entirely — clear every backup record and remove the
+	 * whole `tri-trash` directory from disk.
+	 *
+	 * Where `purge()` removes only what a single backup record tracks, this
+	 * reconciles the directory too: orphaned trash files (e.g. left when an
+	 * interrupted or repeated run overwrote a record) are removed along with
+	 * the empty year/month tree. All filesystem work is strictly scoped to
+	 * the `tri-trash` directory, which `backup()` recreates on demand via
+	 * `wp_mkdir_p()`.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @return array{records: int, dir_removed: bool} Report.
+	 */
+	public static function empty_trash(): array {
+		$records = self::count_trashed();
+
+		delete_post_meta_by_key( META_BACKUP );
+
+		$dir_removed = self::remove_directory_tree( self::trash_root() );
+
+		return array(
+			'records'     => $records,
+			'dir_removed' => $dir_removed,
+		);
 	}
 
 	/**
@@ -570,6 +623,111 @@ class Trash_Manager {
 		return trailingslashit( $upload_dir['basedir'] )
 			. self::TRASH_DIRNAME . '/' . $year . '/' . $month . '/'
 			. $attachment_id . '-' . $now . '-' . $basename;
+	}
+
+	/**
+	 * Absolute path to the `tri-trash` directory root.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @return string
+	 */
+	private static function trash_root(): string {
+		$upload_dir = wp_upload_dir();
+
+		return trailingslashit( (string) ( $upload_dir['basedir'] ?? '' ) ) . self::TRASH_DIRNAME;
+	}
+
+	/**
+	 * Recursively remove a directory tree, files first.
+	 *
+	 * Refuses to act unless the target is the `tri-trash` root — a guard
+	 * against ever recursing outside the plugin's own directory.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param string $dir Directory to remove (must be the trash root).
+	 *
+	 * @return bool True if the root directory was removed.
+	 */
+	private static function remove_directory_tree( string $dir ): bool {
+		if ( '' === $dir || ! is_dir( $dir ) || self::TRASH_DIRNAME !== basename( $dir ) ) {
+			return false;
+		}
+
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator( $dir, \FilesystemIterator::SKIP_DOTS ),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+
+		foreach ( $iterator as $item ) {
+			if ( $item->isDir() ) {
+				self::remove_dir( $item->getPathname() );
+			} else {
+				wp_delete_file( $item->getPathname() );
+			}
+		}
+
+		return self::remove_dir( $dir );
+	}
+
+	/**
+	 * Walk up from a directory removing empty ancestors, bounded to the
+	 * `tri-trash` root so a purge never leaves an empty year/month tree.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param string $dir Directory to start pruning from.
+	 *
+	 * @return void
+	 */
+	private static function prune_empty_dirs( string $dir ): void {
+		$root    = self::trash_root();
+		$current = $dir;
+
+		while ( '' !== $current
+			&& ( $current === $root || 0 === strpos( $current, trailingslashit( $root ) ) )
+			&& is_dir( $current )
+			&& self::is_dir_empty( $current ) ) {
+			$parent = dirname( $current );
+			self::remove_dir( $current );
+
+			if ( $current === $root ) {
+				break;
+			}
+
+			$current = $parent;
+		}
+	}
+
+	/**
+	 * Whether a directory contains no entries beyond `.` and `..`.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param string $dir Directory to test.
+	 *
+	 * @return bool
+	 */
+	private static function is_dir_empty( string $dir ): bool {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- unreadable dir simply reports "not empty" so we leave it alone.
+		$entries = @scandir( $dir );
+
+		return is_array( $entries ) && count( $entries ) <= 2;
+	}
+
+	/**
+	 * Remove a single (expected-empty) directory.
+	 *
+	 * @since 0.7.0
+	 *
+	 * @param string $dir Directory to remove.
+	 *
+	 * @return bool
+	 */
+	private static function remove_dir( string $dir ): bool {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- $dir is strictly within the plugin's tri-trash directory; a failed rmdir (non-empty / perms) is non-fatal and simply leaves the dir in place.
+		return @rmdir( $dir );
 	}
 
 	/**
