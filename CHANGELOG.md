@@ -15,6 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   live as you click (or type a custom value).
 
 ### Fixed
+- **Search-replace didn't scale on large sites (bulk timeouts).** On a
+  site with large postmeta — e.g. an Elementor library with thousands of
+  `_elementor_data` rows — processing a single image could take ~20s+,
+  overrunning the web server's request timeout and killing bulk runs. The
+  cause was `rewrite_attachment_rename` issuing a separate leading-wildcard
+  `LIKE` scan per URL pair (full-size + every registered size + scaled
+  original — a dozen+ per image), and the dominant cost is
+  `rows × conditions`. `Search_Replace` now prefilters candidate rows with
+  a single common-prefix `LIKE` (two conditions: raw + JSON-escaped)
+  regardless of how many sizes an attachment has, then applies each pair's
+  exact replacement in PHP to the matched rows. Measured on a 5.9k-row
+  `_elementor_data` bench: search-replace per image ~12s → ~1s (per-image
+  end-to-end ~23s → ~4–5s). Behaviour is unchanged — the prefilter is a
+  superset and precise replacement is untouched (smoke test green).
 - **Settings page jumped back to the first tab after saving.** Saving from
   any non-default tab (Format, Behaviour, Status) reloaded on the Limits
   tab, because the Settings API round-trips through `options.php` and the

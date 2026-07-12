@@ -27,6 +27,24 @@ defined( 'ABSPATH' ) || die();
  * they are rare in practice and walking private/protected properties is
  * risky.
  *
+ * **Prefix prefilter.** A single attachment rename produces many URL pairs
+ * (full-size + every intermediate size + the scaled original). Each lookup is
+ * a leading-wildcard `LIKE`, which can't use an index, so the DB evaluates
+ * every condition against every (often huge) row. The dominant cost is
+ * therefore `rows × conditions` — ORing one `LIKE` per URL for a 12-size
+ * attachment is ~24 conditions per row and does not scale on large sites
+ * (measured ~12s on a 5.9k-row Elementor `_elementor_data` library). Since
+ * all of an attachment's URLs share a common prefix (upload dir + filename
+ * stem), the workers take an **array of pairs** but prefilter on that single
+ * prefix — two conditions (raw + JSON-escaped) regardless of the size count
+ * (~1s on the same library). The prefilter is a deliberate superset;
+ * `rewrite_string()` then applies each pair's exact replacement to the matched
+ * rows. The public single-pair `rewrite()` is a thin wrapper over the same path.
+ *
+ * The full URLs in a pair set are never substrings of one another (the
+ * full-size and size filenames differ), so applying replacements in sequence
+ * is order-independent.
+ *
  * **Out of scope for v1:**
  * - `wp_options` rewrites
  * - Multisite tables (`wp_*_posts`, `wp_*_postmeta`)
@@ -79,41 +97,22 @@ class Search_Replace {
 	 * @return array<string, mixed> Report.
 	 */
 	public function rewrite( string $old_url, string $new_url, array $scope = array(), bool $dry_run = false ): array {
-		$report = array(
-			'success' => true,
-			'dry_run' => $dry_run,
-			'old_url' => $old_url,
-			'new_url' => $new_url,
-			'tables'  => array(
-				'posts'    => array(
-					'rows_examined' => 0,
-					'rows_changed'  => 0,
-					'samples'       => array(),
-				),
-				'postmeta' => array(
-					'rows_examined' => 0,
-					'rows_changed'  => 0,
-					'samples'       => array(),
-				),
-			),
-		);
+		$report            = $this->blank_report( $dry_run );
+		$report['old_url'] = $old_url;
+		$report['new_url'] = $new_url;
 
 		if ( '' === $old_url || $old_url === $new_url ) {
 			return $report;
 		}
 
-		$do_posts    = ! isset( $scope['posts'] ) || (bool) $scope['posts'];
-		$do_postmeta = ! isset( $scope['postmeta'] ) || (bool) $scope['postmeta'];
+		$pairs = array(
+			array(
+				'old_url' => $old_url,
+				'new_url' => $new_url,
+			),
+		);
 
-		if ( $do_posts ) {
-			$report['tables']['posts'] = $this->rewrite_posts( $old_url, $new_url, $dry_run );
-		}
-
-		if ( $do_postmeta ) {
-			$report['tables']['postmeta'] = $this->rewrite_postmeta( $old_url, $new_url, $dry_run );
-		}
-
-		return $report;
+		return $this->apply_pairs( $pairs, $scope, $dry_run, $report );
 	}
 
 	/**
@@ -123,7 +122,7 @@ class Search_Replace {
 	 * Derives every `(old_url, new_url)` rename pair by comparing the
 	 * before/after `_wp_attachment_metadata` arrays — full-size + every
 	 * intermediate size + the WP-core `original_image` (when present) —
-	 * then calls `rewrite()` for each pair, accumulating a single Report.
+	 * then rewrites all pairs in a single combined scan.
 	 *
 	 * Intended for the M5 / M7 / M8 commit step: when the processor
 	 * changes a file's MIME, the caller passes the original metadata
@@ -138,8 +137,8 @@ class Search_Replace {
 	 * @param array<string, bool>  $scope         { 'posts' => bool, 'postmeta' => bool }.
 	 * @param bool                 $dry_run       No DB writes if true.
 	 *
-	 * @return array<string, mixed> Report with `attachment_id` and
-	 *                              `pairs_processed` added.
+	 * @return array<string, mixed> Report with `attachment_id`,
+	 *                              `pairs_processed`, and `pairs` added.
 	 */
 	public function rewrite_attachment_rename(
 		int $attachment_id,
@@ -148,19 +147,46 @@ class Search_Replace {
 		array $scope = array(),
 		bool $dry_run = false
 	): array {
-		$pairs    = $this->derive_rename_pairs( $old_meta, $new_meta );
-		$combined = $this->blank_report( $dry_run );
+		$pairs  = $this->derive_rename_pairs( $old_meta, $new_meta );
+		$report = $this->blank_report( $dry_run );
 
-		$combined['attachment_id']   = $attachment_id;
-		$combined['pairs_processed'] = count( $pairs );
-		$combined['pairs']           = $pairs;
+		$report['attachment_id']   = $attachment_id;
+		$report['pairs_processed'] = count( $pairs );
+		$report['pairs']           = $pairs;
 
-		foreach ( $pairs as $pair ) {
-			$report   = $this->rewrite( $pair['old_url'], $pair['new_url'], $scope, $dry_run );
-			$combined = $this->merge_report( $combined, $report );
+		return $this->apply_pairs( $pairs, $scope, $dry_run, $report );
+	}
+
+	/**
+	 * Run the batched posts/postmeta rewrite for a set of pairs, honouring
+	 * the scope toggles, and fold the per-table fragments into `$report`.
+	 *
+	 * A no-op (returns `$report` unchanged) when there are no pairs.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
+	 * @param array<string, bool>                               $scope   Scope toggles.
+	 * @param bool                                              $dry_run No DB writes if true.
+	 * @param array<string, mixed>                              $report  Report skeleton.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function apply_pairs( array $pairs, array $scope, bool $dry_run, array $report ): array {
+		if ( ! empty( $pairs ) ) {
+			$do_posts    = ! isset( $scope['posts'] ) || (bool) $scope['posts'];
+			$do_postmeta = ! isset( $scope['postmeta'] ) || (bool) $scope['postmeta'];
+
+			if ( $do_posts ) {
+				$report['tables']['posts'] = $this->rewrite_posts( $pairs, $dry_run );
+			}
+
+			if ( $do_postmeta ) {
+				$report['tables']['postmeta'] = $this->rewrite_postmeta( $pairs, $dry_run );
+			}
 		}
 
-		return $combined;
+		return $report;
 	}
 
 	/**
@@ -244,92 +270,61 @@ class Search_Replace {
 			'old_url' => '',
 			'new_url' => '',
 			'tables'  => array(
-				'posts'    => array(
-					'rows_examined' => 0,
-					'rows_changed'  => 0,
-					'samples'       => array(),
-				),
-				'postmeta' => array(
-					'rows_examined' => 0,
-					'rows_changed'  => 0,
-					'samples'       => array(),
-				),
+				'posts'    => $this->blank_table(),
+				'postmeta' => $this->blank_table(),
 			),
 		);
 	}
 
 	/**
-	 * Merge a per-pair Report into a running accumulator.
+	 * Build an empty per-table report fragment.
 	 *
-	 * Sums rows_examined and rows_changed; appends samples up to
-	 * SAMPLE_LIMIT total per table; carries any failure flag.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param array<string, mixed> $accumulator Running total.
-	 * @param array<string, mixed> $latest      One pair's Report.
+	 * @since 0.6.0
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function merge_report( array $accumulator, array $latest ): array {
-		foreach ( array( 'posts', 'postmeta' ) as $table ) {
-			$accumulator['tables'][ $table ]['rows_examined'] += (int) ( $latest['tables'][ $table ]['rows_examined'] ?? 0 );
-			$accumulator['tables'][ $table ]['rows_changed']  += (int) ( $latest['tables'][ $table ]['rows_changed'] ?? 0 );
-
-			$room = self::SAMPLE_LIMIT - count( $accumulator['tables'][ $table ]['samples'] );
-
-			if ( $room > 0 ) {
-				$accumulator['tables'][ $table ]['samples'] = array_merge(
-					$accumulator['tables'][ $table ]['samples'],
-					array_slice( (array) ( $latest['tables'][ $table ]['samples'] ?? array() ), 0, $room )
-				);
-			}
-		}
-
-		if ( empty( $latest['success'] ) ) {
-			$accumulator['success'] = false;
-		}
-
-		return $accumulator;
-	}
-
-	/**
-	 * Rewrite occurrences in `wp_posts.post_content`.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param string $old_url Source URL.
-	 * @param string $new_url Replacement URL.
-	 * @param bool   $dry_run No DB writes if true.
-	 *
-	 * @return array<string, mixed> Per-table report fragment.
-	 */
-	private function rewrite_posts( string $old_url, string $new_url, bool $dry_run ): array {
-		global $wpdb;
-
-		$report = array(
+	private function blank_table(): array {
+		return array(
 			'rows_examined' => 0,
 			'rows_changed'  => 0,
 			'samples'       => array(),
 		);
+	}
 
-		$like_raw  = '%' . $wpdb->esc_like( $old_url ) . '%';
-		$like_json = '%' . $wpdb->esc_like( $this->json_escape( $old_url ) ) . '%';
+	/**
+	 * Rewrite occurrences of any pair in `wp_posts.post_content`.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
+	 * @param bool                                              $dry_run No DB writes if true.
+	 *
+	 * @return array<string, mixed> Per-table report fragment.
+	 */
+	private function rewrite_posts( array $pairs, bool $dry_run ): array {
+		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Search-replace inherently scans across all matching rows; cache invalidation handled by clean_post_cache below.
+		$report = $this->blank_table();
+
+		list( $where, $args ) = $this->build_like_clause( 'post_content', $pairs );
+
+		if ( empty( $where ) ) {
+			return $report;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is composed solely of literal "post_content LIKE %s" fragments; every URL value is bound via prepared %s args (placeholders live in the imploded fragments, so the static check can't see them). Search-replace inherently scans all matching rows; cache invalidation via clean_post_cache below.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT ID, post_content FROM {$wpdb->posts} WHERE post_content LIKE %s OR post_content LIKE %s",
-				$like_raw,
-				$like_json
+				"SELECT ID, post_content FROM {$wpdb->posts} WHERE " . implode( ' OR ', $where ),
+				$args
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		$report['rows_examined'] = count( (array) $rows );
 
 		foreach ( (array) $rows as $row ) {
-			$new_content = $this->rewrite_string( (string) $row->post_content, $old_url, $new_url );
+			$new_content = $this->rewrite_string( (string) $row->post_content, $pairs );
 
 			if ( $new_content !== $row->post_content ) {
 				++$report['rows_changed'];
@@ -338,7 +333,7 @@ class Search_Replace {
 					$report['samples'][] = array(
 						'row_id'      => (int) $row->ID,
 						'col'         => 'post_content',
-						'occurrences' => $this->count_occurrences( (string) $row->post_content, $old_url ),
+						'occurrences' => $this->count_occurrences( (string) $row->post_content, $pairs ),
 					);
 				}
 
@@ -358,37 +353,35 @@ class Search_Replace {
 	}
 
 	/**
-	 * Rewrite occurrences in `wp_postmeta.meta_value`, serialized-data-aware.
+	 * Rewrite occurrences of any pair in `wp_postmeta.meta_value`,
+	 * serialized-data-aware.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param string $old_url Source URL.
-	 * @param string $new_url Replacement URL.
-	 * @param bool   $dry_run No DB writes if true.
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
+	 * @param bool                                              $dry_run No DB writes if true.
 	 *
 	 * @return array<string, mixed> Per-table report fragment.
 	 */
-	private function rewrite_postmeta( string $old_url, string $new_url, bool $dry_run ): array {
+	private function rewrite_postmeta( array $pairs, bool $dry_run ): array {
 		global $wpdb;
 
-		$report = array(
-			'rows_examined' => 0,
-			'rows_changed'  => 0,
-			'samples'       => array(),
-		);
+		$report = $this->blank_table();
 
-		$like_raw  = '%' . $wpdb->esc_like( $old_url ) . '%';
-		$like_json = '%' . $wpdb->esc_like( $this->json_escape( $old_url ) ) . '%';
+		list( $where, $args ) = $this->build_like_clause( 'meta_value', $pairs );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Search-replace inherently scans all matching rows by meta_value; cache invalidation via clean_post_cache below.
+		if ( empty( $where ) ) {
+			return $report;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- $where is composed solely of literal "meta_value LIKE %s" fragments; every URL value is bound via prepared %s args (placeholders live in the imploded fragments, so the static check can't see them). Search-replace inherently scans all matching rows; cache invalidation via clean_post_cache below.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT meta_id, post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_value LIKE %s OR meta_value LIKE %s",
-				$like_raw,
-				$like_json
+				"SELECT meta_id, post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE " . implode( ' OR ', $where ),
+				$args
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 
 		foreach ( (array) $rows as $row ) {
 			// Skip our own meta — mutating META_BACKUP etc. would corrupt
@@ -399,7 +392,7 @@ class Search_Replace {
 
 			++$report['rows_examined'];
 
-			list( $new_value, $changed_count ) = $this->rewrite_value( $row->meta_value, $old_url, $new_url );
+			list( $new_value, $changed_count ) = $this->rewrite_value( $row->meta_value, $pairs );
 
 			if ( $changed_count > 0 ) {
 				++$report['rows_changed'];
@@ -429,20 +422,119 @@ class Search_Replace {
 	}
 
 	/**
+	 * Build the `WHERE` fragment list and bind args used to find candidate
+	 * rows for a set of pairs.
+	 *
+	 * **Why a prefix prefilter, not one LIKE per pair.** A leading-wildcard
+	 * `LIKE` can't use an index, so the DB evaluates every condition against
+	 * every (often large) row. The dominant cost is therefore
+	 * `rows × conditions`, NOT the number of separate scans — ORing one
+	 * `LIKE` per URL for a 12-size attachment is ~24 conditions per row and
+	 * does not scale on large postmeta (measured ~12s on a 5.9k-row Elementor
+	 * library). All of an attachment's URLs share a common prefix (upload
+	 * dir + filename stem), so we prefilter on that single prefix — two
+	 * conditions (raw + JSON-escaped) regardless of how many sizes exist
+	 * (~1s on the same library). The prefilter is a deliberate *superset*;
+	 * `rewrite_string()` then applies each pair's exact replacement to the
+	 * matched rows, so precision is unaffected.
+	 *
+	 * Returns `[ $where_fragments, $args ]`; empty when there are no usable
+	 * pairs (caller then skips the query entirely).
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param string                                            $column Column to match (`post_content` | `meta_value`).
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs  Rename pairs.
+	 *
+	 * @return array{0: array<int, string>, 1: array<int, string>}
+	 */
+	private function build_like_clause( string $column, array $pairs ): array {
+		global $wpdb;
+
+		$where = array();
+		$args  = array();
+
+		$old_urls = array();
+
+		foreach ( $pairs as $pair ) {
+			$old_url = (string) ( $pair['old_url'] ?? '' );
+
+			if ( '' !== $old_url ) {
+				$old_urls[] = $old_url;
+			}
+		}
+
+		$prefix = $this->longest_common_prefix( $old_urls );
+
+		if ( '' === $prefix ) {
+			return array( $where, $args );
+		}
+
+		$where[] = $column . ' LIKE %s';
+		$args[]  = '%' . $wpdb->esc_like( $prefix ) . '%';
+
+		$prefix_json = $this->json_escape( $prefix );
+
+		if ( $prefix_json !== $prefix ) {
+			$where[] = $column . ' LIKE %s';
+			$args[]  = '%' . $wpdb->esc_like( $prefix_json ) . '%';
+		}
+
+		return array( $where, $args );
+	}
+
+	/**
+	 * Longest common leading substring of a list of strings.
+	 *
+	 * Used to derive the prefilter token shared by all of an attachment's
+	 * rename URLs. Empty input (or no common lead) yields an empty string.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @param array<int, string> $strings Strings to compare.
+	 *
+	 * @return string
+	 */
+	private function longest_common_prefix( array $strings ): string {
+		if ( empty( $strings ) ) {
+			return '';
+		}
+
+		$prefix = (string) $strings[0];
+
+		foreach ( $strings as $candidate ) {
+			$candidate      = (string) $candidate;
+			$compare_length = min( strlen( $prefix ), strlen( $candidate ) );
+			$match_length   = 0;
+
+			while ( $match_length < $compare_length && $prefix[ $match_length ] === $candidate[ $match_length ] ) {
+				++$match_length;
+			}
+
+			$prefix = substr( $prefix, 0, $match_length );
+
+			if ( '' === $prefix ) {
+				break;
+			}
+		}
+
+		return $prefix;
+	}
+
+	/**
 	 * Rewrite a meta value (which may be a serialised array, a serialised
-	 * scalar, or a plain string).
+	 * scalar, or a plain string) against every pair.
 	 *
 	 * Returns `[ $new_value, $occurrences ]`.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param mixed  $raw     Raw meta value as stored in the DB.
-	 * @param string $old_url Source URL.
-	 * @param string $new_url Replacement URL.
+	 * @param mixed                                             $raw   Raw meta value as stored in the DB.
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs Rename pairs.
 	 *
 	 * @return array{0: mixed, 1: int}
 	 */
-	private function rewrite_value( $raw, string $old_url, string $new_url ): array {
+	private function rewrite_value( $raw, array $pairs ): array {
 		if ( ! is_string( $raw ) ) {
 			return array( $raw, 0 );
 		}
@@ -450,7 +542,7 @@ class Search_Replace {
 		if ( is_serialized( $raw ) ) {
 			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- We MUST handle PHP-serialised meta to support the WordPress storage convention. allowed_classes=false neutralises the object-injection risk.
 			$data                             = @unserialize( $raw, array( 'allowed_classes' => false ) );
-			list( $new_data, $changed_count ) = $this->walk_data( $data, $old_url, $new_url );
+			list( $new_data, $changed_count ) = $this->walk_data( $data, $pairs );
 
 			if ( $changed_count > 0 ) {
 				return array( maybe_serialize( $new_data ), $changed_count );
@@ -459,17 +551,18 @@ class Search_Replace {
 			return array( $raw, 0 );
 		}
 
-		$new_string = $this->rewrite_string( $raw, $old_url, $new_url );
+		$new_string = $this->rewrite_string( $raw, $pairs );
 
 		if ( $new_string !== $raw ) {
-			return array( $new_string, $this->count_occurrences( $raw, $old_url ) );
+			return array( $new_string, $this->count_occurrences( $raw, $pairs ) );
 		}
 
 		return array( $raw, 0 );
 	}
 
 	/**
-	 * Recursively walk a deserialized data structure and rewrite string leaves.
+	 * Recursively walk a deserialized data structure and rewrite string
+	 * leaves against every pair.
 	 *
 	 * Returns `[ $new_data, $changed_count ]`. Objects are returned unchanged
 	 * — descending into private/protected properties is risky and the use case
@@ -477,13 +570,12 @@ class Search_Replace {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param mixed  $data    The (possibly nested) data.
-	 * @param string $old_url Source URL.
-	 * @param string $new_url Replacement URL.
+	 * @param mixed                                             $data  The (possibly nested) data.
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs Rename pairs.
 	 *
 	 * @return array{0: mixed, 1: int}
 	 */
-	private function walk_data( $data, string $old_url, string $new_url ): array {
+	private function walk_data( $data, array $pairs ): array {
 		$total_changed = 0;
 		$result        = $data;
 
@@ -491,15 +583,15 @@ class Search_Replace {
 			$result = array();
 
 			foreach ( $data as $key => $value ) {
-				list( $new_value, $sub_changed ) = $this->walk_data( $value, $old_url, $new_url );
+				list( $new_value, $sub_changed ) = $this->walk_data( $value, $pairs );
 				$result[ $key ]                  = $new_value;
 				$total_changed                  += $sub_changed;
 			}
 		} elseif ( is_string( $data ) ) {
-			$new_string = $this->rewrite_string( $data, $old_url, $new_url );
+			$new_string = $this->rewrite_string( $data, $pairs );
 
 			if ( $new_string !== $data ) {
-				$total_changed = $this->count_occurrences( $data, $old_url );
+				$total_changed = $this->count_occurrences( $data, $pairs );
 				$result        = $new_string;
 			}
 		}
@@ -508,26 +600,37 @@ class Search_Replace {
 	}
 
 	/**
-	 * Apply both raw and JSON-escaped str_replace to a string.
+	 * Apply every pair's raw and JSON-escaped str_replace to a string.
+	 *
+	 * The full URLs across a pair set are not substrings of one another, so
+	 * sequential application is order-independent.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param string $value   The string to rewrite.
-	 * @param string $old_url Source URL.
-	 * @param string $new_url Replacement URL.
+	 * @param string                                            $value The string to rewrite.
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs Rename pairs.
 	 *
 	 * @return string
 	 */
-	private function rewrite_string( string $value, string $old_url, string $new_url ): string {
-		$value = str_replace( $old_url, $new_url, $value );
+	private function rewrite_string( string $value, array $pairs ): string {
+		foreach ( $pairs as $pair ) {
+			$old_url = (string) ( $pair['old_url'] ?? '' );
+			$new_url = (string) ( $pair['new_url'] ?? '' );
 
-		$old_json = $this->json_escape( $old_url );
-		$new_json = $this->json_escape( $new_url );
+			if ( '' === $old_url ) {
+				continue;
+			}
 
-		// Only apply the escaped substitution if the JSON form differs from
-		// the raw form (i.e. URL contains forward slashes — virtually always).
-		if ( $old_json !== $old_url ) {
-			$value = str_replace( $old_json, $new_json, $value );
+			$value = str_replace( $old_url, $new_url, $value );
+
+			$old_json = $this->json_escape( $old_url );
+			$new_json = $this->json_escape( $new_url );
+
+			// Only apply the escaped substitution if the JSON form differs
+			// from the raw form (i.e. URL contains forward slashes — always).
+			if ( $old_json !== $old_url ) {
+				$value = str_replace( $old_json, $new_json, $value );
+			}
 		}
 
 		return $value;
@@ -549,20 +652,34 @@ class Search_Replace {
 	}
 
 	/**
-	 * Count occurrences of `$old_url` (raw + JSON-escaped) in a string.
+	 * Count occurrences of every pair's old URL (raw + JSON-escaped) in a
+	 * string.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param string $haystack The string to search.
-	 * @param string $old_url  The URL to count.
+	 * @param string                                            $haystack The string to search.
+	 * @param array<int, array{old_url:string, new_url:string}> $pairs    Rename pairs.
 	 *
 	 * @return int
 	 */
-	private function count_occurrences( string $haystack, string $old_url ): int {
-		$raw_count  = substr_count( $haystack, $old_url );
-		$json_form  = $this->json_escape( $old_url );
-		$json_count = ( $json_form !== $old_url ) ? substr_count( $haystack, $json_form ) : 0;
+	private function count_occurrences( string $haystack, array $pairs ): int {
+		$total = 0;
 
-		return $raw_count + $json_count;
+		foreach ( $pairs as $pair ) {
+			$old_url = (string) ( $pair['old_url'] ?? '' );
+
+			if ( '' === $old_url ) {
+				continue;
+			}
+
+			$total    += substr_count( $haystack, $old_url );
+			$json_form = $this->json_escape( $old_url );
+
+			if ( $json_form !== $old_url ) {
+				$total += substr_count( $haystack, $json_form );
+			}
+		}
+
+		return $total;
 	}
 }
