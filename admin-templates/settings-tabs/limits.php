@@ -104,7 +104,7 @@ printf(
 	esc_attr( (string) MAX_BYTES ),
 	esc_attr( (string) $tri_max_bytes ),
 	esc_html__( 'bytes', 'tidy-resize-images' ),
-	esc_html__( 'Quick-set:', 'tidy-resize-images' ),
+	esc_html_x( 'Quick-set:', 'label preceding the max file-size preset buttons', 'tidy-resize-images' ),
 	$tri_presets_html,
 	$tri_bytes_desc
 );

@@ -15,7 +15,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: tidy-resize-images.php
-#: includes/class-admin-hooks.php:73
+#: includes/class-admin-hooks.php:81
 #: includes/class-media-library-hooks.php:436
 msgid "Tidy Resize Images"
 msgstr "Tidy Resize Images"
@@ -46,7 +46,7 @@ msgid "You do not have permission to view this page."
 msgstr "You do not have permission to view this page."
 
 #: admin-templates/bulk-page.php:37
-#: includes/class-admin-hooks.php:96
+#: includes/class-admin-hooks.php:104
 msgid "Tidy Images — Bulk"
 msgstr "Tidy Images — Bulk"
 
@@ -57,10 +57,6 @@ msgstr "Process existing attachments in your Media Library. The runner scans for
 #: admin-templates/bulk-page.php:49
 msgid "Before running:"
 msgstr "Before running:"
-
-#: admin-templates/bulk-page.php:50
-msgid "mark logos and brand artwork as \"do not touch\" (Media Library row action — landing in M8). Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions."
-msgstr "mark logos and brand artwork as \\\"do not touch\\\" (Media Library row action — landing in M8). Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions."
 
 #: admin-templates/bulk-page.php:61
 msgid "Candidates ready to process:"
@@ -94,64 +90,64 @@ msgstr "enabled"
 msgid "disabled — modifications will be irreversible"
 msgstr "disabled — modifications will be irreversible"
 
-#: admin-templates/bulk-page.php:79
+#: admin-templates/bulk-page.php:80
 msgid "Run dry (preview)"
 msgstr "Run dry (preview)"
 
-#: admin-templates/bulk-page.php:80
+#: admin-templates/bulk-page.php:81
 msgid "Run live (modify files)"
 msgstr "Run live (modify files)"
 
-#: admin-templates/bulk-page.php:81
+#: admin-templates/bulk-page.php:82
 msgid "Stop"
 msgstr "Stop"
 
-#: admin-templates/bulk-page.php:101
+#: admin-templates/bulk-page.php:117
 msgid "Idle. Press a Run button to begin."
 msgstr "Idle. Press a Run button to begin."
 
-#: admin-templates/bulk-page.php:102
+#: admin-templates/bulk-page.php:118
 msgid "Examined"
 msgstr "Examined"
 
-#: admin-templates/bulk-page.php:103
+#: admin-templates/bulk-page.php:119
 msgid "Changed"
 msgstr "Changed"
 
-#: admin-templates/bulk-page.php:104
+#: admin-templates/bulk-page.php:120
 msgid "Skipped (planned / discarded / memo)"
 msgstr "Skipped (planned / discarded / memo)"
 
-#: admin-templates/bulk-page.php:105
+#: admin-templates/bulk-page.php:121
 msgid "Errored"
 msgstr "An error occurred"
 
-#: admin-templates/bulk-page.php:106
+#: admin-templates/bulk-page.php:122
 msgid "Bytes saved"
 msgstr "Bytes saved"
 
-#: admin-templates/bulk-page.php:123
+#: admin-templates/bulk-page.php:139
 msgid "Log"
 msgstr "Log"
 
-#: admin-templates/bulk-page.php:124
+#: admin-templates/bulk-page.php:140
 msgid "ID"
 msgstr "Identification number"
 
-#: admin-templates/bulk-page.php:125
+#: admin-templates/bulk-page.php:141
 msgid "Title"
 msgstr "Title"
 
-#: admin-templates/bulk-page.php:126
+#: admin-templates/bulk-page.php:142
 msgid "Action"
 msgstr "Action"
 
-#: admin-templates/bulk-page.php:127
+#: admin-templates/bulk-page.php:143
 msgid "Reason"
 msgstr "Reason"
 
-#: admin-templates/bulk-page.php:128
-#: admin-templates/trash-page.php:206
+#: admin-templates/bulk-page.php:144
+#: admin-templates/trash-page.php:270
 msgid "Saved"
 msgstr "Saved"
 
@@ -242,10 +238,6 @@ msgstr "Trash retention"
 #: admin-templates/settings-tabs/behaviour.php:98
 msgid "days"
 msgstr "days"
-
-#: admin-templates/settings-tabs/behaviour.php:99
-msgid "Trashed originals are auto-purged after this many days. Set to 0 to disable auto-purge (purge manually only). The cron auto-purge lands in M10."
-msgstr "Trashed originals are auto-purged after this many days. Set to 0 to disable auto-purge (purge manually only). The cron auto-purge lands in M10."
 
 #: admin-templates/settings-tabs/behaviour.php:119
 msgid "Always skip these MIME types"
@@ -349,16 +341,16 @@ msgstr "pixels"
 msgid "Images whose longest side exceeds this value are proportionally resized. Range: %1$d – %2$d px."
 msgstr "Images whose longest side exceeds this value are proportionally resized. Range: %1$d – %2$d px."
 
-#: admin-templates/settings-tabs/limits.php:55
+#: admin-templates/settings-tabs/limits.php:102
 msgid "Max file size"
 msgstr "Maximum file size"
 
-#: admin-templates/settings-tabs/limits.php:59
+#: admin-templates/settings-tabs/limits.php:106
 msgid "bytes"
 msgstr "bytes"
 
 #. translators: 1: human-readable current value, 2: human-readable min, 3: human-readable max
-#: admin-templates/settings-tabs/limits.php:63
+#: admin-templates/settings-tabs/limits.php:88
 #, php-format
 msgid "Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s."
 msgstr "Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s."
@@ -366,10 +358,6 @@ msgstr "Images larger than this become candidates for re-encoding. Current value
 #: admin-templates/settings-tabs/status.php:79
 msgid "Read-only summary of capabilities, counts, and runtime debug values."
 msgstr "Read-only summary of capabilities, counts, and runtime debug values."
-
-#: admin-templates/settings-tabs/status.php:85
-msgid "No processing has run on this site yet. Counts below will populate once the upload handler (M5) or bulk processor (M7) start touching attachments."
-msgstr "No processing has run on this site yet. Counts below will populate once the upload handler (M5) or bulk processor (M7) start touching attachments."
 
 #: admin-templates/settings-tabs/status.php:92
 msgid "Backends"
@@ -424,7 +412,7 @@ msgid "Failed-conversion memoisation markers are invalidated automatically when 
 msgstr "Failed-conversion memoisation markers are invalidated automatically when this hash changes. Useful for confirming that a settings change has actually altered the encoding-affecting subset of options."
 
 #: admin-templates/trash-page.php:32
-#: includes/class-admin-hooks.php:105
+#: includes/class-admin-hooks.php:113
 msgid "Tidy Images — Trash"
 msgstr "Tidy Images — Trash"
 
@@ -432,132 +420,125 @@ msgstr "Tidy Images — Trash"
 msgid "Restore failed — see the error log."
 msgstr "Restore failed — see the error log."
 
-#: admin-templates/trash-page.php:55
+#: admin-templates/trash-page.php:76
 msgid "Backup purged."
 msgstr "Backup purged."
 
-#: admin-templates/trash-page.php:58
+#: admin-templates/trash-page.php:79
 msgid "Purge failed — see the error log."
 msgstr "Purge failed — see the error log."
 
-#: admin-templates/trash-page.php:77
-msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image (those land in M5/M7)."
-msgstr "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image (those land in M5/M7)."
-
-#: admin-templates/trash-page.php:122
+#: admin-templates/trash-page.php:143
 msgid "Filename changed."
 msgstr "Filename changed."
 
-#: admin-templates/trash-page.php:123
-msgid "The processor renamed this file during conversion. Restoring will put the original file back, but page content and metadata may still reference the new filename until the search-replace pass runs (M6)."
-msgstr "The processor renamed this file during conversion. Restoring will put the original file back, but page content and metadata may still reference the new filename until the search-replace pass runs (M6)."
-
 #. translators: %s: signed percentage like "40.6%" or "-3.2%"
-#: admin-templates/trash-page.php:174
+#: admin-templates/trash-page.php:212
 #, php-format
 msgid "(%s%%)"
 msgstr "(%s%%)"
 
-#: admin-templates/trash-page.php:181
+#: admin-templates/trash-page.php:219
 msgid "Restore"
 msgstr "Restore"
 
-#: admin-templates/trash-page.php:186
+#: admin-templates/trash-page.php:224
 msgid "Permanently delete this backup? Cannot be undone."
 msgstr "Permanently delete this backup? Cannot be undone."
 
-#: admin-templates/trash-page.php:187
+#: admin-templates/trash-page.php:225
 msgid "Purge"
 msgstr "Purge"
 
-#: admin-templates/trash-page.php:202
+#: admin-templates/trash-page.php:266
 msgid "Thumbnail"
 msgstr "Thumbnail"
 
-#: admin-templates/trash-page.php:203
+#: admin-templates/trash-page.php:267
 msgid "Attachment"
 msgstr "Attachment"
 
-#: admin-templates/trash-page.php:204
+#: admin-templates/trash-page.php:268
 msgid "Original"
 msgstr "Original"
 
-#: admin-templates/trash-page.php:205
+#: admin-templates/trash-page.php:269
 msgid "Current"
 msgstr "Current"
 
-#: admin-templates/trash-page.php:207
+#: admin-templates/trash-page.php:271
 msgid "Trashed at"
 msgstr "Trashed at"
 
-#: admin-templates/trash-page.php:208
+#: admin-templates/trash-page.php:272
 msgid "Actions"
 msgstr "Shares"
 
-#: includes/class-admin-hooks.php:74
+#: includes/class-admin-hooks.php:82
 msgid "Tidy Images"
 msgstr "Tidy Images"
 
-#: includes/class-admin-hooks.php:87
+#: includes/class-admin-hooks.php:95
 msgid "Tidy Resize Images — Settings"
 msgstr "Tidy Resize Images — Settings"
 
-#: includes/class-admin-hooks.php:88
+#: includes/class-admin-hooks.php:96
 msgid "Settings"
 msgstr "Settings"
 
-#: includes/class-admin-hooks.php:97
+#: includes/class-admin-hooks.php:105
 msgid "Bulk"
 msgstr "Bulk"
 
-#: includes/class-admin-hooks.php:106
+#: includes/class-admin-hooks.php:114
 msgid "Trash"
 msgstr "Thick"
 
-#: includes/class-admin-hooks.php:214
-#: includes/class-admin-hooks.php:240
+#: includes/class-admin-hooks.php:222
+#: includes/class-admin-hooks.php:248
+#: includes/class-admin-hooks.php:284
 #: includes/class-media-library-hooks.php:957
 msgid "Insufficient permissions."
 msgstr "Insufficient permissions."
 
-#: includes/class-admin-hooks.php:294
+#: includes/class-admin-hooks.php:362
 msgid "You do not have permission to perform this action."
 msgstr "You do not have permission to perform this action."
 
-#: includes/class-admin-hooks.php:300
+#: includes/class-admin-hooks.php:368
 #: includes/class-media-library-hooks.php:965
 msgid "Missing attachment ID."
 msgstr "Missing attachment ID."
 
-#: includes/class-admin-hooks.php:306
+#: includes/class-admin-hooks.php:374
 msgid "Security check failed. Refresh the Trash page and try again."
 msgstr "Security check failed. Refresh the Trash page and try again."
 
-#: includes/class-admin-hooks.php:358
+#: includes/class-admin-hooks.php:436
 msgid "Starting…"
 msgstr "Starting…"
 
-#: includes/class-admin-hooks.php:359
+#: includes/class-admin-hooks.php:437
 msgid "Processing…"
 msgstr "Processing…"
 
-#: includes/class-admin-hooks.php:360
+#: includes/class-admin-hooks.php:438
 msgid "Done."
 msgstr "Done."
 
-#: includes/class-admin-hooks.php:361
+#: includes/class-admin-hooks.php:439
 msgid "Stopped."
 msgstr "Stopped."
 
-#: includes/class-admin-hooks.php:362
+#: includes/class-admin-hooks.php:440
 msgid "Error."
 msgstr "Error."
 
-#: includes/class-admin-hooks.php:363
+#: includes/class-admin-hooks.php:441
 msgid "No attachments need processing."
 msgstr "No attachments need processing."
 
-#: includes/class-admin-hooks.php:364
+#: includes/class-admin-hooks.php:442
 msgid "Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour."
 msgstr "Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour."
 
@@ -587,11 +568,11 @@ msgstr "Image editor returned no path."
 msgid "Encoded successfully but EXIF strip failed."
 msgstr "Encoded successfully but EXIF strip failed."
 
-#: includes/class-image-processor.php:556
+#: includes/class-image-processor.php:562
 msgid "Resize failed."
 msgstr "Resize failed."
 
-#: includes/class-image-processor.php:568
+#: includes/class-image-processor.php:574
 msgid "Encode failed."
 msgstr "Encode failed."
 
@@ -603,15 +584,15 @@ msgstr "Original restored. Tidy will treat this image as a fresh candidate on th
 msgid "Original restored and marked do-not-touch. Tidy will skip this image on future runs."
 msgstr "Original restored and marked do-not-touch. Tidy will skip this image on future runs."
 
-#: admin-templates/trash-page.php:180
+#: admin-templates/trash-page.php:218
 msgid "Put the original file back. Tidy will treat this attachment as a fresh candidate on the next bulk run."
 msgstr "Put the original file back. Tidy will treat this attachment as a fresh candidate on the next bulk run."
 
-#: admin-templates/trash-page.php:183
+#: admin-templates/trash-page.php:221
 msgid "Put the original file back AND mark this attachment do-not-touch so Tidy never modifies it again."
 msgstr "Put the original file back AND mark this attachment do-not-touch so Tidy never modifies it again."
 
-#: admin-templates/trash-page.php:184
+#: admin-templates/trash-page.php:222
 msgid "Restore & protect"
 msgstr "Restore & protect"
 
@@ -751,10 +732,111 @@ msgstr "Restore failed. The original file may be missing from the trash director
 msgid "Tidy could not complete that action. Please refresh the page and try again."
 msgstr "Tidy could not complete that action. Please refresh the page and try again."
 
-#: includes/class-image-processor.php:664
+#: includes/class-image-processor.php:674
 msgid "Derivative resize failed."
 msgstr "Derivative resize failed."
 
-#: includes/class-image-processor.php:676
+#: includes/class-image-processor.php:686
 msgid "Derivative encode failed."
 msgstr "Derivative encode failed."
+
+#: admin-templates/bulk-page.php:50
+msgid "mark logos and brand artwork as \"do not touch\" using the Protect row action in the Media Library. Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions."
+msgstr "mark logos and brand artwork as \"do not touch\" using the Protect row action in the Media Library. Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions."
+
+#. translators: %d: number of images processed in a trial run.
+#: admin-templates/bulk-page.php:86
+#, php-format
+msgid "Run a trial (live, first %d)"
+msgstr "Run a trial (live, first %d)"
+
+#. translators: %d: number of images processed in a trial run.
+#: admin-templates/bulk-page.php:95
+#, php-format
+msgid "Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass."
+msgstr "Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass."
+
+#: admin-templates/settings-tabs/behaviour.php:99
+msgid "Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page)."
+msgstr "Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page)."
+
+#: admin-templates/settings-tabs/limits.php:107
+msgctxt "label preceding the max file-size preset buttons"
+msgid "Quick-set:"
+msgstr "Quick-set:"
+
+#: admin-templates/settings-tabs/status.php:85
+msgid "No processing has run on this site yet. Counts below will populate once the upload handler or bulk processor start touching attachments."
+msgstr "No processing has run on this site yet. Counts below will populate once the upload handler or bulk processor start touching attachments."
+
+#. translators: %d: number of originals restored.
+#: admin-templates/trash-page.php:62
+#, php-format
+msgid "%d original restored."
+msgid_plural "%d originals restored."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of attachments that could not be restored.
+#: admin-templates/trash-page.php:70
+#, php-format
+msgid "%d could not be restored — see the error log."
+msgid_plural "%d could not be restored — see the error log."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin-templates/trash-page.php:98
+msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
+msgstr "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
+
+#: admin-templates/trash-page.php:144
+msgid "The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename."
+msgstr "The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename."
+
+#. translators: %s: attachment title.
+#: admin-templates/trash-page.php:156
+#, php-format
+msgid "Select %s"
+msgstr "Select %s"
+
+#: admin-templates/trash-page.php:245
+msgid "Restore selected"
+msgstr "Restore selected"
+
+#: admin-templates/trash-page.php:246
+msgid "Restore & protect selected"
+msgstr "Restore & protect selected"
+
+#: admin-templates/trash-page.php:251
+msgid "Select all rows on this page"
+msgstr "Select all rows on this page"
+
+#. translators: %d: number of images in the trial batch.
+#: includes/class-admin-hooks.php:447
+#, php-format
+msgid "Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass."
+msgstr "Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass."
+
+#: includes/class-admin-hooks.php:451
+msgid "Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first."
+msgstr "Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first."
+
+#: includes/class-admin-hooks.php:470
+msgid "Restoring…"
+msgstr "Restoring…"
+
+#: includes/class-admin-hooks.php:471
+msgid "Select at least one row first."
+msgstr "Select at least one row first."
+
+#. translators: %d: number of selected attachments.
+#: includes/class-admin-hooks.php:473
+#, php-format
+msgid "Restore %d selected original(s)? Their optimised versions will be discarded."
+msgstr "Restore %d selected original(s)? Their optimised versions will be discarded."
+
+#. translators: %d: number of selected attachments.
+#: includes/class-admin-hooks.php:475
+#, php-format
+msgid "Restore %d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and Tidy will skip them on future runs."
+msgstr "Restore %d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and Tidy will skip them on future runs."
