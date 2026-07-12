@@ -82,7 +82,7 @@ printf(
 if ( $tri_no_processing_yet_msg ) {
 	printf(
 		'<div class="notice notice-info inline"><p>%s</p></div>',
-		esc_html__( 'No processing has run on this site yet. Counts below will populate once the upload handler (M5) or bulk processor (M7) start touching attachments.', 'tidy-resize-images' )
+		esc_html__( 'No processing has run on this site yet. Counts below will populate once the upload handler or bulk processor start touching attachments.', 'tidy-resize-images' )
 	);
 }
 

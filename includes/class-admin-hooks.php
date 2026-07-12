@@ -38,6 +38,14 @@ class Admin_Hooks {
 	private const BULK_MENU_SLUG = ADMIN_MENU_SLUG . '-bulk';
 
 	/**
+	 * Server-side cap on how many attachments a single bulk-restore AJAX
+	 * call will process. The JS driver sends smaller batches (see the
+	 * localized `batchSize`); this is defence-in-depth against a crafted
+	 * request handing us an oversized `ids` array.
+	 */
+	private const BULK_RESTORE_MAX_BATCH = 25;
+
+	/**
 	 * Hook suffixes for our admin pages, captured from add_menu_page /
 	 * add_submenu_page return values during register_menu().
 	 *
@@ -253,6 +261,66 @@ class Admin_Hooks {
 	}
 
 	/**
+	 * AJAX: restore a batch of trashed attachments.
+	 *
+	 * The Trash page's bulk-restore driver POSTs the selected attachment
+	 * IDs in small batches (client-side chunking) so a large restore can't
+	 * time out a single request. Each call restores its batch and reports
+	 * how many succeeded / failed; the driver accumulates across batches.
+	 *
+	 * Inputs (POST):
+	 *   - ids[]   (int[]) Attachment IDs to restore this batch.
+	 *   - protect ('1'|'0') When '1', mark each restored attachment
+	 *             do-not-touch after a successful restore.
+	 *
+	 * @since 0.6.0
+	 *
+	 * @return void
+	 */
+	public function ajax_trash_bulk_restore(): void {
+		check_ajax_referer( 'tri_trash_bulk_action', 'nonce' );
+
+		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- check_ajax_referer above.
+		$raw_ids = isset( $_POST['ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ids'] ) ) : array();
+		$protect = isset( $_POST['protect'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['protect'] ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+		$ids = array_slice(
+			array_values( array_unique( array_filter( $raw_ids ) ) ),
+			0,
+			self::BULK_RESTORE_MAX_BATCH
+		);
+
+		$restored = 0;
+		$failed   = 0;
+
+		foreach ( $ids as $attachment_id ) {
+			$ok = Trash_Manager::restore( $attachment_id );
+
+			if ( $ok ) {
+				if ( $protect ) {
+					update_post_meta( $attachment_id, META_PROTECTED, '1' );
+				}
+
+				++$restored;
+			} else {
+				++$failed;
+			}
+		}
+
+		wp_send_json_success(
+			array(
+				'restored' => $restored,
+				'failed'   => $failed,
+			)
+		);
+	}
+
+	/**
 	 * Build a plugin asset URL that respects the current request's scheme.
 	 *
 	 * `plugins_url()` derives the scheme from `siteurl` / WP_CONTENT_URL.
@@ -322,6 +390,16 @@ class Admin_Hooks {
 	private function redirect_to_trash_page( string $notice ): void {
 		$url = add_query_arg( 'tri_notice', $notice, admin_url( 'admin.php?page=' . self::TRASH_MENU_SLUG ) );
 
+		// Preserve the list page the action was fired from. The nonce for
+		// the action itself was already verified in
+		// verify_trash_action_request(), so this navigation hint is safe to
+		// read here.
+		$paged = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only pagination hint; action nonce verified before this runs.
+
+		if ( $paged > 1 ) {
+			$url = add_query_arg( 'paged', $paged, $url );
+		}
+
 		wp_safe_redirect( $url );
 		exit();
 	}
@@ -365,6 +443,36 @@ class Admin_Hooks {
 								'Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour.',
 								'tidy-resize-images'
 							),
+							/* translators: %d: number of images in the trial batch. */
+							'confirmTrial' => __(
+								'Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass.',
+								'tidy-resize-images'
+							),
+							'trialDone'    => __(
+								'Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first.',
+								'tidy-resize-images'
+							),
+						),
+					)
+				);
+			}
+
+			// The trash page needs the bulk-restore nonce + endpoint URL.
+			if ( $this->hook_suffixes['trash'] === $hook_suffix ) {
+				wp_localize_script(
+					'tri-admin',
+					'triTrash',
+					array(
+						'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+						'nonce'     => wp_create_nonce( 'tri_trash_bulk_action' ),
+						'batchSize' => 5,
+						'i18n'      => array(
+							'restoring'             => __( 'Restoring…', 'tidy-resize-images' ),
+							'none'                  => __( 'Select at least one row first.', 'tidy-resize-images' ),
+							/* translators: %d: number of selected attachments. */
+							'confirmRestore'        => __( 'Restore %d selected original(s)? Their optimised versions will be discarded.', 'tidy-resize-images' ),
+							/* translators: %d: number of selected attachments. */
+							'confirmRestoreProtect' => __( 'Restore %d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and Tidy will skip them on future runs.', 'tidy-resize-images' ),
 						),
 					)
 				);

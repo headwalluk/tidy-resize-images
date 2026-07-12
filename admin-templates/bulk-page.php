@@ -47,7 +47,7 @@ printf(
 printf(
 	'<div class="notice notice-warning inline"><p><strong>%1$s</strong> %2$s</p></div>',
 	esc_html__( 'Before running:', 'tidy-resize-images' ),
-	esc_html__( 'mark logos and brand artwork as "do not touch" (Media Library row action — landing in M8). Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions.', 'tidy-resize-images' )
+	esc_html__( 'mark logos and brand artwork as "do not touch" using the Protect row action in the Media Library. Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions.', 'tidy-resize-images' )
 );
 
 // --- Status panel --------------------------------------------------------.
@@ -72,13 +72,29 @@ printf(
 printf(
 	'<p style="margin-top:20px;">'
 	. '<button type="button" class="button tri-bulk-start" data-mode="dry"%1$s>%2$s</button> '
+	. '<button type="button" class="button tri-bulk-start" data-mode="trial" data-cap="%5$d"%1$s>%6$s</button> '
 	. '<button type="button" class="button button-primary tri-bulk-start" data-mode="live"%1$s>%3$s</button> '
 	. '<button type="button" class="button tri-bulk-stop" disabled>%4$s</button>'
 	. '</p>',
 	0 === (int) $tri_candidates ? ' disabled' : '',
 	esc_html__( 'Run dry (preview)', 'tidy-resize-images' ),
 	esc_html__( 'Run live (modify files)', 'tidy-resize-images' ),
-	esc_html__( 'Stop', 'tidy-resize-images' )
+	esc_html__( 'Stop', 'tidy-resize-images' ),
+	(int) DEF_TRIAL_BATCH_SIZE,
+	sprintf(
+		/* translators: %d: number of images processed in a trial run. */
+		esc_html__( 'Run a trial (live, first %d)', 'tidy-resize-images' ),
+		(int) DEF_TRIAL_BATCH_SIZE
+	)
+);
+
+printf(
+	'<p class="tri-help" style="margin-top:4px;">%s</p>',
+	sprintf(
+		/* translators: %d: number of images processed in a trial run. */
+		esc_html__( 'Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass.', 'tidy-resize-images' ),
+		(int) DEF_TRIAL_BATCH_SIZE
+	)
 );
 
 // --- Progress + totals ---------------------------------------------------.

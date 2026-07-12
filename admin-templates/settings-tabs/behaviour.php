@@ -96,7 +96,7 @@ printf(
 	esc_attr( (string) MAX_TRASH_RETENTION_DAYS ),
 	esc_attr( (string) $tri_retention_days ),
 	esc_html__( 'days', 'tidy-resize-images' ),
-	esc_html__( 'Trashed originals are auto-purged after this many days. Set to 0 to disable auto-purge (purge manually only). The cron auto-purge lands in M10.', 'tidy-resize-images' )
+	esc_html__( 'Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page).', 'tidy-resize-images' )
 );
 
 // --- Excluded MIMEs -------------------------------------------------------.

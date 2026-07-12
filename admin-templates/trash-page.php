@@ -51,6 +51,27 @@ if ( '' !== $tri_notice ) {
 			$tri_notice_text = __( 'Restore failed — see the error log.', 'tidy-resize-images' );
 			$tri_notice_type = 'error';
 			break;
+		case 'bulk_restored':
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only flash counts set by the bulk-restore driver.
+			$tri_restored = isset( $_GET['tri_restored'] ) ? absint( $_GET['tri_restored'] ) : 0;
+			$tri_failed   = isset( $_GET['tri_failed'] ) ? absint( $_GET['tri_failed'] ) : 0;
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+			$tri_notice_text = sprintf(
+				/* translators: %d: number of originals restored. */
+				_n( '%d original restored.', '%d originals restored.', $tri_restored, 'tidy-resize-images' ),
+				$tri_restored
+			);
+
+			if ( $tri_failed > 0 ) {
+				$tri_notice_type  = 'warning';
+				$tri_notice_text .= ' ' . sprintf(
+					/* translators: %d: number of attachments that could not be restored. */
+					_n( '%d could not be restored — see the error log.', '%d could not be restored — see the error log.', $tri_failed, 'tidy-resize-images' ),
+					$tri_failed
+				);
+			}
+			break;
 		case 'purged':
 			$tri_notice_text = __( 'Backup purged.', 'tidy-resize-images' );
 			break;
@@ -74,7 +95,7 @@ if ( '' !== $tri_notice ) {
 if ( 0 === $tri_total ) {
 	printf(
 		'<div class="notice notice-info inline"><p>%s</p></div></div>',
-		esc_html__( 'No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image (those land in M5/M7).', 'tidy-resize-images' )
+		esc_html__( 'No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image.', 'tidy-resize-images' )
 	);
 	return;
 }
@@ -120,28 +141,45 @@ foreach ( $tri_ids as $tri_id ) {
 		$tri_warning_html = sprintf(
 			'<p class="tri-help" style="color:#d63638;margin-top:4px;"><strong>%s</strong> %s</p>',
 			esc_html__( 'Filename changed.', 'tidy-resize-images' ),
-			esc_html__( 'The processor renamed this file during conversion. Restoring will put the original file back, but page content and metadata may still reference the new filename until the search-replace pass runs (M6).', 'tidy-resize-images' )
+			esc_html__( 'The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename.', 'tidy-resize-images' )
 		);
 	}
 
 	$tri_thumb = wp_get_attachment_image( $tri_id, array( 60, 60 ), true );
 
+	$tri_row_cb = sprintf(
+		'<input type="checkbox" class="tri-trash-cb" value="%1$d" aria-label="%2$s" />',
+		(int) $tri_id,
+		esc_attr(
+			sprintf(
+				/* translators: %s: attachment title. */
+				__( 'Select %s', 'tidy-resize-images' ),
+				get_the_title( $tri_id )
+			)
+		)
+	);
+
+	// Thread the current page through each action so the handler can send
+	// the operator back to the same page instead of resetting to page 1.
+	$tri_paged_arg = $tri_paged > 1 ? '&paged=' . $tri_paged : '';
+
 	$tri_restore_url         = wp_nonce_url(
-		admin_url( 'admin-post.php?action=tri_trash_restore&attachment_id=' . $tri_id ),
+		admin_url( 'admin-post.php?action=tri_trash_restore&attachment_id=' . $tri_id . $tri_paged_arg ),
 		'tri_trash_action_' . $tri_id
 	);
 	$tri_restore_protect_url = wp_nonce_url(
-		admin_url( 'admin-post.php?action=tri_trash_restore_protect&attachment_id=' . $tri_id ),
+		admin_url( 'admin-post.php?action=tri_trash_restore_protect&attachment_id=' . $tri_id . $tri_paged_arg ),
 		'tri_trash_action_' . $tri_id
 	);
 	$tri_purge_url           = wp_nonce_url(
-		admin_url( 'admin-post.php?action=tri_trash_purge&attachment_id=' . $tri_id ),
+		admin_url( 'admin-post.php?action=tri_trash_purge&attachment_id=' . $tri_id . $tri_paged_arg ),
 		'tri_trash_action_' . $tri_id
 	);
 	$tri_edit_url            = (string) get_edit_post_link( $tri_id );
 
 	$tri_rows_html .= sprintf(
 		'<tr>'
+		. '<td class="check-column">%26$s</td>'
 		. '<td>%1$s</td>'
 		. '<td><a href="%2$s">%3$s</a><br /><span class="tri-help">ID %4$d</span>%5$s</td>'
 		. '<td><code>%6$s</code><br />%7$d × %8$d<br />%9$s</td>'
@@ -184,13 +222,39 @@ foreach ( $tri_ids as $tri_id ) {
 		esc_html__( 'Restore & protect', 'tidy-resize-images' ),                                // 22.
 		esc_url( $tri_purge_url ),                                                              // 23.
 		esc_js( __( 'Permanently delete this backup? Cannot be undone.', 'tidy-resize-images' ) ), // 24.
-		esc_html__( 'Purge', 'tidy-resize-images' )                                             // 25.
+		esc_html__( 'Purge', 'tidy-resize-images' ),                                            // 25.
+		$tri_row_cb                                                                             // 26: pre-escaped.
 	);
 }
 
-// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_rows_html assembled from per-piece esc_*() calls above.
+// --- Bulk-restore toolbar -------------------------------------------------.
+//
+// Buttons start disabled and are enabled by the JS driver once at least one
+// row checkbox is ticked. The progress bar is revealed while a batched
+// restore is in flight.
+
+printf(
+	'<div class="tri-trash-bulkbar" style="margin:12px 0;">'
+	. '<button type="button" class="button tri-trash-bulk-restore" data-protect="0" disabled>%1$s</button> '
+	. '<button type="button" class="button tri-trash-bulk-restore" data-protect="1" disabled>%2$s</button>'
+	. '<span class="tri-trash-bulk-status" style="margin-left:10px;vertical-align:middle;"></span>'
+	. '<div class="tri-trash-bulk-progress" style="display:none;height:6px;max-width:420px;margin-top:8px;background:#dcdcde;border-radius:3px;">'
+	. '<div class="tri-trash-bulk-bar" style="height:100%%;width:0;background:#2271b1;border-radius:3px;"></div>'
+	. '</div>'
+	. '</div>',
+	esc_html__( 'Restore selected', 'tidy-resize-images' ),
+	esc_html__( 'Restore & protect selected', 'tidy-resize-images' )
+);
+
+$tri_selectall_cb = sprintf(
+	'<input type="checkbox" class="tri-trash-cb-all" aria-label="%s" />',
+	esc_attr__( 'Select all rows on this page', 'tidy-resize-images' )
+);
+
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_rows_html and $tri_selectall_cb assembled from per-piece esc_*() calls above.
 printf(
 	'<table class="wp-list-table widefat striped" style="margin-top:12px;"><thead><tr>'
+	. '<td class="manage-column check-column">%9$s</td>'
 	. '<th style="width:80px;">%1$s</th>'
 	. '<th>%2$s</th>'
 	. '<th>%3$s</th>'
@@ -206,7 +270,8 @@ printf(
 	esc_html__( 'Saved', 'tidy-resize-images' ),
 	esc_html__( 'Trashed at', 'tidy-resize-images' ),
 	esc_html__( 'Actions', 'tidy-resize-images' ),
-	$tri_rows_html
+	$tri_rows_html,
+	$tri_selectall_cb
 );
 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 

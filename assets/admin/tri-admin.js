@@ -14,6 +14,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     initTabs(document.querySelector('.tri-settings'));
     initBulk(document.querySelector('.tri-bulk'));
+    initTrashBulk(document.querySelector('.tri-trash'));
   });
 
   // ===== Settings tabs ===================================================
@@ -96,6 +97,8 @@
     let stopped = false;
     let running = false;
     let batchNum = 0;
+    // >0 for a capped "trial" live run — stop after this many examined.
+    let runCap = 0;
 
     function setStatus(text, busy) {
       if (!statusLine) {
@@ -133,10 +136,14 @@
     }
 
     function updateBar() {
-      if (!bar || 0 === totalCandidates) {
+      // A trial run's denominator is its cap, so the bar fills to 100%
+      // when the trial's slice is done rather than creeping to a few
+      // percent of the whole library.
+      const target = runCap > 0 ? Math.min(runCap, totalCandidates) : totalCandidates;
+      if (!bar || 0 === target) {
         return;
       }
-      const pct = Math.min(100, Math.round((totals.examined / totalCandidates) * 100));
+      const pct = Math.min(100, Math.round((totals.examined / target) * 100));
       bar.style.width = pct + '%';
     }
 
@@ -208,11 +215,18 @@
     }
 
     function step(cursor, dry) {
+      // Shrink the final batch of a trial so we land exactly on the cap
+      // instead of overshooting by up to a batch.
+      let limit = 5;
+      if (runCap > 0) {
+        limit = Math.max(1, Math.min(5, runCap - totals.examined));
+      }
+
       const formData = new FormData();
       formData.append('action', 'tri_bulk_step');
       formData.append('nonce', window.triBulk.nonce);
       formData.append('cursor', String(cursor));
-      formData.append('limit', '5');
+      formData.append('limit', String(limit));
       if (dry) {
         formData.append('dry_run', '1');
       }
@@ -248,6 +262,13 @@
             return;
           }
 
+          if (runCap > 0 && totals.examined >= runCap) {
+            setStatus(window.triBulk.i18n.trialDone || window.triBulk.i18n.done);
+            if (bar) bar.style.width = '100%';
+            setRunning(false);
+            return;
+          }
+
           if (data.done) {
             setStatus(window.triBulk.i18n.done);
             if (bar) bar.style.width = '100%';
@@ -269,7 +290,11 @@
           return;
         }
         const mode = btn.dataset.mode;
+        const cap = parseInt(btn.dataset.cap, 10) || 0;
         if ('live' === mode && !window.confirm(window.triBulk.i18n.confirmLive)) {
+          return;
+        }
+        if ('trial' === mode && !window.confirm(window.triBulk.i18n.confirmTrial.replace('%d', String(cap)))) {
           return;
         }
 
@@ -283,6 +308,7 @@
         if (logBody) logBody.innerHTML = '';
         stopped = false;
         batchNum = 0;
+        runCap = cap;
         setRunning(true);
         setStatus(window.triBulk.i18n.starting, true);
 
@@ -297,5 +323,177 @@
         setStatus(window.triBulk.i18n.processing + ' (' + window.triBulk.i18n.stopped.replace(/\.$/, '') + '…)');
       });
     }
+  }
+
+  // ===== Trash bulk restore ==============================================
+
+  function initTrashBulk(wrap) {
+    if (!wrap || 'undefined' === typeof window.triTrash) {
+      return;
+    }
+
+    const cbAll = wrap.querySelector('.tri-trash-cb-all');
+    const buttons = wrap.querySelectorAll('.tri-trash-bulk-restore');
+    const statusEl = wrap.querySelector('.tri-trash-bulk-status');
+    const progress = wrap.querySelector('.tri-trash-bulk-progress');
+    const bar = wrap.querySelector('.tri-trash-bulk-bar');
+
+    if (!buttons.length) {
+      return;
+    }
+
+    let running = false;
+
+    function rowBoxes() {
+      return Array.prototype.slice.call(wrap.querySelectorAll('.tri-trash-cb'));
+    }
+
+    function selectedIds() {
+      return rowBoxes()
+        .filter(function (cb) {
+          return cb.checked;
+        })
+        .map(function (cb) {
+          return parseInt(cb.value, 10);
+        })
+        .filter(function (n) {
+          return n > 0;
+        });
+    }
+
+    function refreshButtons() {
+      const disabled = running || 0 === selectedIds().length;
+      buttons.forEach(function (btn) {
+        btn.disabled = disabled;
+      });
+    }
+
+    function setStatus(text, busy) {
+      if (!statusEl) {
+        return;
+      }
+      statusEl.textContent = text;
+      if (busy) {
+        statusEl.appendChild(document.createTextNode(' '));
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner is-active';
+        spinner.style.float = 'none';
+        spinner.style.margin = '0';
+        spinner.style.verticalAlign = 'middle';
+        statusEl.appendChild(spinner);
+      }
+    }
+
+    function finish(restored, failed) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tri_notice', 'bulk_restored');
+      url.searchParams.set('tri_restored', String(restored));
+      url.searchParams.set('tri_failed', String(failed));
+      window.location.href = url.toString();
+    }
+
+    function runBatches(ids, protect) {
+      const batchSize = window.triTrash.batchSize || 5;
+      const total = ids.length;
+      let index = 0;
+      let restored = 0;
+      let failed = 0;
+
+      if (progress) progress.style.display = 'block';
+      if (bar) bar.style.width = '0%';
+
+      function next() {
+        if (index >= total) {
+          finish(restored, failed);
+          return;
+        }
+
+        const batch = ids.slice(index, index + batchSize);
+        const formData = new FormData();
+        formData.append('action', 'tri_trash_bulk_restore');
+        formData.append('nonce', window.triTrash.nonce);
+        formData.append('protect', protect ? '1' : '0');
+        batch.forEach(function (id) {
+          formData.append('ids[]', String(id));
+        });
+
+        setStatus(window.triTrash.i18n.restoring + ' ' + index + ' / ' + total, true);
+
+        return fetch(window.triTrash.ajaxUrl, { method: 'POST', body: formData, credentials: 'same-origin' })
+          .then(function (res) {
+            return res.json();
+          })
+          .then(function (json) {
+            if (!json || !json.success) {
+              failed += batch.length;
+            } else {
+              restored += json.data.restored;
+              failed += json.data.failed;
+            }
+            index += batch.length;
+            if (bar) bar.style.width = Math.min(100, Math.round((index / total) * 100)) + '%';
+            return next();
+          })
+          .catch(function () {
+            // Network / parse failure — count the whole batch as failed and
+            // keep going so one bad batch doesn't strand the rest.
+            failed += batch.length;
+            index += batch.length;
+            return next();
+          });
+      }
+
+      next();
+    }
+
+    if (cbAll) {
+      cbAll.addEventListener('change', function () {
+        rowBoxes().forEach(function (cb) {
+          cb.checked = cbAll.checked;
+        });
+        refreshButtons();
+      });
+    }
+
+    wrap.addEventListener('change', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('tri-trash-cb')) {
+        refreshButtons();
+        if (cbAll) {
+          const all = rowBoxes();
+          cbAll.checked = all.length > 0 && all.every(function (cb) {
+            return cb.checked;
+          });
+        }
+      }
+    });
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (running) {
+          return;
+        }
+        const ids = selectedIds();
+        if (!ids.length) {
+          setStatus(window.triTrash.i18n.none, false);
+          return;
+        }
+        const protect = '1' === btn.dataset.protect;
+        const tmpl = protect ? window.triTrash.i18n.confirmRestoreProtect : window.triTrash.i18n.confirmRestore;
+        if (!window.confirm(tmpl.replace('%d', String(ids.length)))) {
+          return;
+        }
+
+        running = true;
+        refreshButtons();
+        if (cbAll) cbAll.disabled = true;
+        rowBoxes().forEach(function (cb) {
+          cb.disabled = true;
+        });
+
+        runBatches(ids, protect);
+      });
+    });
+
+    refreshButtons();
   }
 })();
