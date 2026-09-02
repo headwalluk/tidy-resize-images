@@ -10,6 +10,7 @@ msgstr ""
 "POT-Creation-Date: 2026-05-03T18:33:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language: fr_FR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tidy-resize-images\n"
 
@@ -663,16 +664,16 @@ msgstr "Nettoyer : Déverrouiller"
 #, php-format
 msgid "%d attachment marked as protected by Tidy."
 msgid_plural "%d attachments marked as protected by Tidy."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d pièce jointe marquée comme protégée par Tidy."
+msgstr[1] "%d pièces jointes marquées comme protégées par Tidy."
 
 #. translators: %d: number of attachments unprotected
 #: includes/class-media-library-hooks.php:401
 #, php-format
 msgid "%d attachment unprotected."
 msgid_plural "%d attachments unprotected."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d pièce jointe non protégée."
+msgstr[1] "%d pièces jointes non protégées."
 
 #: includes/class-media-library-hooks.php:478
 msgid "Recent activity"
@@ -774,16 +775,16 @@ msgstr "Aucun traitement n'a encore été effectué sur ce site. Les chiffres ci
 #, php-format
 msgid "%d original restored."
 msgid_plural "%d originals restored."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d original restauré."
+msgstr[1] "%d originaux restaurés."
 
 #. translators: %d: number of attachments that could not be restored.
 #: admin-templates/trash-page.php:70
 #, php-format
 msgid "%d could not be restored — see the error log."
 msgid_plural "%d could not be restored — see the error log."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d n'ont pas pu être restaurés — voir le journal des erreurs."
+msgstr[1] "%d n’ont pas pu être restaurés — consultez le journal des erreurs."
 
 #: admin-templates/trash-page.php:98
 msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
