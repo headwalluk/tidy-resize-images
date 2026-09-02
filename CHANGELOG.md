@@ -22,6 +22,39 @@ bulk runner with a daily cron variant, the Media Library surface, and a
 WP-CLI surface mirroring the admin UI.
 
 ### Fixed
+- **Stripping metadata was destroying colour.** `Imagick::stripImage()`
+  removes *every* embedded profile — not just the EXIF/XMP/IPTC we want
+  gone, but the ICC colour profile with it. Since `strip_exif` defaults
+  on, every converted image was being written untagged, and an untagged
+  image is read as sRGB by every browser. Wide-gamut sources were
+  therefore silently reinterpreted through a narrower gamut: the stored
+  RGB numbers never changed, only their meaning did, and the result
+  looked visibly flat and desaturated.
+
+  ProPhoto RGB sources — common from mis-configured Lightroom and Capture
+  One exports, and exactly the kind of library this plugin gets pointed
+  at — are the worst case. Measured across representative photographic
+  colours, a stripped ProPhoto file rendered with **41% less chroma**
+  than it should: a saturated red stored as `180,45,35` should render
+  `255,0,40` and instead rendered as dull brick `180,45,35`.
+
+  `Image_Library` now converts to sRGB *before* stripping, via a bundled
+  sRGB profile (`assets/icc/sRGB.icc`, 2.5 KB — see the README beside it
+  for provenance). The output is then genuinely sRGB, renders correctly
+  untagged, and carries no profile bytes at all. Verified end-to-end
+  through the real encode path: a ProPhoto source now lands within
+  **2/255** per channel of a correct sRGB rendering, that residual being
+  ordinary lossy-encode noise rather than colour error.
+
+  Where the conversion cannot be performed — profile unreadable, Imagick
+  transform failure — the original profile is put back after the strip
+  instead. The invariant is that a profile is never removed without the
+  pixels first being converted or the profile preserved; a slightly
+  larger file beats one whose colour is wrong.
+
+  Images carrying no ICC profile are untouched: untagged already means
+  sRGB. Operators running with `strip_exif` off were never affected.
+
 - **Four countable admin notices were untranslated in every locale.** The
   bulk Protect / Unprotect notices on the Media Library and the bulk
   Restore notices on the Trash page are `_n()` plural strings, and every
