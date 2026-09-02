@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-09-02
+
+First stable release. No functional changes since 0.7.0 — this release
+declares the feature set and the public extension surface stable, and
+ships translations regenerated against the current strings.
+
+Everything the plugin set out to do is in place: oversized-dimension and
+oversized-file-size fixes, format conversion (PNG → WebP/AVIF, HEIC →
+WebP), recompression, originals backed up to a restorable Trash,
+per-attachment do-not-touch protection, serialised-data-aware DB
+search-replace on rename, derivative-thumbnail rename, an interactive
+bulk runner with a daily cron variant, the Media Library surface, and a
+WP-CLI surface mirroring the admin UI.
+
+### Fixed
+- **Four countable admin notices were untranslated in every locale.** The
+  bulk Protect / Unprotect notices on the Media Library and the bulk
+  Restore notices on the Trash page are `_n()` plural strings, and every
+  shipped `.po` carried empty `msgstr[0]`/`msgstr[1]` values for them — so
+  gettext fell through to the English source on non-English sites.
+  `fr_FR` was also missing its `Plural-Forms` header entirely, meaning it
+  had no rule for selecting between singular and plural in the first
+  place. Both locales are now filled and the header is present.
+
+### Changed
+- **Translations regenerated against 1.0.0 strings** (`en_GB`, `fr_FR` —
+  the actively maintained locales). The shipped `.pot` was last built at
+  0.6.0; its header now carries the 1.0.0 version stamp. The six
+  unmaintained seed locales (`de_DE`, `el_GR`, `es_ES`, `it_IT`, `nl_NL`,
+  `pl_PL`) still carry their 0.2.0-era machine translations and the same
+  empty plural entries described above.
+
+### Stability commitment
+From 1.0.0, the following are treated as public API and will not change
+without a major-version bump:
+
+- The `tri_format_decision` filter and its `$decision` array shape.
+- The `wp tidy-images` command surface and its flag names.
+- The `_tri_*` post-meta keys and the `_tri_backup` record schema
+  (fields may be *added*; existing fields keep their meaning).
+- Settings option names (`tri_limits_*`, `tri_format_*`,
+  `tri_behaviour_*`).
+
+Backup records written by any 0.x release restore correctly under 1.0.0.
+
+### Known limitations
+- **Trash grows before it shrinks.** `Trash_Manager::backup()` copies the
+  original into `wp-content/uploads/tri-trash/` rather than moving it, so
+  a bulk run over a large library temporarily increases total
+  `wp-content` size by roughly the size of every original it touches,
+  until the retention cron (default 30 days) reclaims it. There is no
+  free-space precheck; if the volume fills, the per-attachment backup is
+  skipped. On large or space-constrained sites: exclude `tri-trash/` from
+  your site backups, lower `trash_retention_days`, and run in stages,
+  purging between them with `wp tidy-images trash purge --all`.
+- Status tab counts are static (live counts land in 1.0.1).
+- Trash page sorts by upload date, not "Trashed at".
+
 ## [0.7.0] - 2026-07-12
 
 Real-world hardening from a test run against a production Elementor
