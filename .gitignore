@@ -1,23 +1,47 @@
-# Claude Code local settings (per-user, do not share).
-.claude/
-
-# Editor and OS artifacts.
-.vscode/
-.idea/
-*.swp
-*~
+# OS files
 .DS_Store
 Thumbs.db
 
-# Build / dependency directories (none used yet, defensive).
-build/
-dist/
+# IDE files
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Claude Code per-machine settings
+.claude/settings.local.json
+
+# Node modules (if needed later)
 node_modules/
+
+# Composer
 vendor/
+composer.lock
 
-# Generated phpcs reports.
-phpcs-report.*
+# Build files
+*.map
 
-# Local test-bed tooling and snapshots — host-specific, not for the public repo.
+# WordPress
+wp-config.php
+
+# Private development notes. Never published: may contain fleet measurements,
+# client site names and unredacted diagnostics. Backed up with the dev site,
+# and blocked from remote access by dev-notes/.htaccess.
+dev-notes/
+
+# External code-analysis results, written by OpenAI Codex. Never published: a report
+# may describe an unfixed vulnerability. Blocked by code-analysis/.htaccess.
+code-analysis/
+
+# Emacs: Projectile project marker, backup, lock and auto-save files
+.projectile
+*~
+.#*
+\#*#
+
+# Local test-bed tooling, snapshots and phpcs reports. Host-specific.
 dev-scripts/
 backups/
+phpcs-report.*
+build/
+dist/
