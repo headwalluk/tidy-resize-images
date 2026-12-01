@@ -85,12 +85,12 @@ tri_plugin_run();
  * @return void
  */
 function tri_plugin_activate(): void {
-	if ( ! wp_next_scheduled( \Tidy_Resize_Images\TRI_BULK_CRON_HOOK ) ) {
-		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\TRI_BULK_CRON_HOOK );
+	if ( ! wp_next_scheduled( \Tidy_Resize_Images\CRON_HOOK_BULK ) ) {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\CRON_HOOK_BULK );
 	}
 
-	if ( ! wp_next_scheduled( \Tidy_Resize_Images\TRI_TRASH_CRON_HOOK ) ) {
-		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\TRI_TRASH_CRON_HOOK );
+	if ( ! wp_next_scheduled( \Tidy_Resize_Images\CRON_HOOK_TRASH ) ) {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\CRON_HOOK_TRASH );
 	}
 }
 
@@ -102,8 +102,8 @@ function tri_plugin_activate(): void {
  * @return void
  */
 function tri_plugin_deactivate(): void {
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\TRI_BULK_CRON_HOOK );
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\TRI_TRASH_CRON_HOOK );
+	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_BULK );
+	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_TRASH );
 }
 
 register_activation_hook( __FILE__, 'tri_plugin_activate' );

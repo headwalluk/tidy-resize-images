@@ -50,74 +50,74 @@ class Settings {
 		// Limits.
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_LIMITS_MAX_EDGE,
+			OPTION_LIMITS_MAX_EDGE,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_max_edge' ),
-				'default'           => DEF_MAX_EDGE,
+				'default'           => DEFAULT_MAX_EDGE,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_LIMITS_MAX_BYTES,
+			OPTION_LIMITS_MAX_BYTES,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_max_bytes' ),
-				'default'           => DEF_MAX_BYTES,
+				'default'           => DEFAULT_MAX_BYTES,
 			)
 		);
 
 		// Format - Simple/Auto.
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_FORMAT_LOSSY_TARGET,
+			OPTION_FORMAT_LOSSY_TARGET,
 			array(
 				'type'              => 'string',
 				'sanitize_callback' => array( $this, 'sanitize_lossy_target' ),
-				'default'           => DEF_LOSSY_TARGET,
+				'default'           => DEFAULT_LOSSY_TARGET,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_FORMAT_LOSSY_QUALITY,
+			OPTION_FORMAT_LOSSY_QUALITY,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEF_LOSSY_QUALITY,
+				'default'           => DEFAULT_LOSSY_QUALITY,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_FORMAT_ALPHA_TARGET,
+			OPTION_FORMAT_ALPHA_TARGET,
 			array(
 				'type'              => 'string',
 				'sanitize_callback' => array( $this, 'sanitize_alpha_target' ),
-				'default'           => DEF_ALPHA_TARGET,
+				'default'           => DEFAULT_ALPHA_TARGET,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_FORMAT_ALPHA_QUALITY,
+			OPTION_FORMAT_ALPHA_QUALITY,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEF_ALPHA_QUALITY,
+				'default'           => DEFAULT_ALPHA_QUALITY,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_FORMAT_JPEG_QUALITY,
+			OPTION_FORMAT_JPEG_QUALITY,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEF_JPEG_QUALITY,
+				'default'           => DEFAULT_JPEG_QUALITY,
 			)
 		);
 
 		// Behaviour.
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_DRY_RUN,
+			OPTION_BEHAVIOUR_DRY_RUN,
 			array(
 				'type'              => 'boolean',
 				'sanitize_callback' => array( $this, 'sanitize_bool' ),
@@ -126,7 +126,7 @@ class Settings {
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_STRIP_EXIF,
+			OPTION_BEHAVIOUR_STRIP_EXIF,
 			array(
 				'type'              => 'boolean',
 				'sanitize_callback' => array( $this, 'sanitize_bool' ),
@@ -135,7 +135,7 @@ class Settings {
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_BACKUP_ORIGINALS,
+			OPTION_BEHAVIOUR_BACKUP_ORIGINALS,
 			array(
 				'type'              => 'boolean',
 				'sanitize_callback' => array( $this, 'sanitize_bool' ),
@@ -144,25 +144,25 @@ class Settings {
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_TRASH_RETENTION_DAYS,
+			OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS,
 			array(
 				'type'              => 'integer',
 				'sanitize_callback' => array( $this, 'sanitize_trash_retention_days' ),
-				'default'           => DEF_TRASH_RETENTION_DAYS,
+				'default'           => DEFAULT_TRASH_RETENTION_DAYS,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_EXCLUDED_MIMES,
+			OPTION_BEHAVIOUR_EXCLUDED_MIMES,
 			array(
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'sanitize_mime_array' ),
-				'default'           => DEF_EXCLUDED_MIMES,
+				'default'           => DEFAULT_EXCLUDED_MIMES,
 			)
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_SR_POSTS,
+			OPTION_BEHAVIOUR_SR_POSTS,
 			array(
 				'type'              => 'boolean',
 				'sanitize_callback' => array( $this, 'sanitize_bool' ),
@@ -171,7 +171,7 @@ class Settings {
 		);
 		register_setting(
 			self::OPTION_GROUP,
-			OPT_BEHAVIOUR_SR_POSTMETA,
+			OPTION_BEHAVIOUR_SR_POSTMETA,
 			array(
 				'type'              => 'boolean',
 				'sanitize_callback' => array( $this, 'sanitize_bool' ),
@@ -193,8 +193,8 @@ class Settings {
 	 */
 	public function sr_scope(): array {
 		return array(
-			'posts'    => (bool) $this->get( OPT_BEHAVIOUR_SR_POSTS ),
-			'postmeta' => (bool) $this->get( OPT_BEHAVIOUR_SR_POSTMETA ),
+			'posts'    => (bool) $this->get( OPTION_BEHAVIOUR_SR_POSTS ),
+			'postmeta' => (bool) $this->get( OPTION_BEHAVIOUR_SR_POSTMETA ),
 		);
 	}
 
@@ -223,7 +223,7 @@ class Settings {
 	 * Get the current value of every registered setting as a flat array.
 	 *
 	 * Keyed by OPT_ constant value (the option name in wp_options), so
-	 * `$settings->all()[ OPT_LIMITS_MAX_EDGE ]` is the lookup pattern.
+	 * `$settings->all()[ OPTION_LIMITS_MAX_EDGE ]` is the lookup pattern.
 	 *
 	 * @since 0.1.0
 	 *
@@ -252,20 +252,20 @@ class Settings {
 	 */
 	public static function all_defaults(): array {
 		return array(
-			OPT_LIMITS_MAX_EDGE                => DEF_MAX_EDGE,
-			OPT_LIMITS_MAX_BYTES               => DEF_MAX_BYTES,
-			OPT_FORMAT_LOSSY_TARGET            => DEF_LOSSY_TARGET,
-			OPT_FORMAT_LOSSY_QUALITY           => DEF_LOSSY_QUALITY,
-			OPT_FORMAT_ALPHA_TARGET            => DEF_ALPHA_TARGET,
-			OPT_FORMAT_ALPHA_QUALITY           => DEF_ALPHA_QUALITY,
-			OPT_FORMAT_JPEG_QUALITY            => DEF_JPEG_QUALITY,
-			OPT_BEHAVIOUR_DRY_RUN              => false,
-			OPT_BEHAVIOUR_STRIP_EXIF           => true,
-			OPT_BEHAVIOUR_BACKUP_ORIGINALS     => true,
-			OPT_BEHAVIOUR_TRASH_RETENTION_DAYS => DEF_TRASH_RETENTION_DAYS,
-			OPT_BEHAVIOUR_EXCLUDED_MIMES       => DEF_EXCLUDED_MIMES,
-			OPT_BEHAVIOUR_SR_POSTS             => true,
-			OPT_BEHAVIOUR_SR_POSTMETA          => true,
+			OPTION_LIMITS_MAX_EDGE                => DEFAULT_MAX_EDGE,
+			OPTION_LIMITS_MAX_BYTES               => DEFAULT_MAX_BYTES,
+			OPTION_FORMAT_LOSSY_TARGET            => DEFAULT_LOSSY_TARGET,
+			OPTION_FORMAT_LOSSY_QUALITY           => DEFAULT_LOSSY_QUALITY,
+			OPTION_FORMAT_ALPHA_TARGET            => DEFAULT_ALPHA_TARGET,
+			OPTION_FORMAT_ALPHA_QUALITY           => DEFAULT_ALPHA_QUALITY,
+			OPTION_FORMAT_JPEG_QUALITY            => DEFAULT_JPEG_QUALITY,
+			OPTION_BEHAVIOUR_DRY_RUN              => false,
+			OPTION_BEHAVIOUR_STRIP_EXIF           => true,
+			OPTION_BEHAVIOUR_BACKUP_ORIGINALS     => true,
+			OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS => DEFAULT_TRASH_RETENTION_DAYS,
+			OPTION_BEHAVIOUR_EXCLUDED_MIMES       => DEFAULT_EXCLUDED_MIMES,
+			OPTION_BEHAVIOUR_SR_POSTS             => true,
+			OPTION_BEHAVIOUR_SR_POSTMETA          => true,
 		);
 	}
 
@@ -320,7 +320,7 @@ class Settings {
 	public function sanitize_max_edge( $value ): int {
 		$int = (int) $value;
 
-		return max( MIN_EDGE, min( MAX_EDGE, $int ) );
+		return max( EDGE_MIN, min( EDGE_MAX, $int ) );
 	}
 
 	/**
@@ -339,7 +339,7 @@ class Settings {
 	public function sanitize_max_bytes( $value ): int {
 		$int = (int) $value;
 
-		return max( MIN_BYTES, min( MAX_BYTES, $int ) );
+		return max( BYTES_MIN, min( BYTES_MAX, $int ) );
 	}
 
 	/**
@@ -354,13 +354,13 @@ class Settings {
 	public function sanitize_quality( $value ): int {
 		$int = (int) $value;
 
-		return max( MIN_QUALITY, min( MAX_QUALITY, $int ) );
+		return max( QUALITY_MIN, min( QUALITY_MAX, $int ) );
 	}
 
 	/**
 	 * Sanitise the lossy target MIME — must be one of the allowed values.
 	 *
-	 * Falls back to DEF_LOSSY_TARGET on invalid input rather than
+	 * Falls back to DEFAULT_LOSSY_TARGET on invalid input rather than
 	 * surfacing an error, since invalid input here means a tampered form
 	 * (the dropdown only offers valid choices).
 	 *
@@ -373,7 +373,7 @@ class Settings {
 	public function sanitize_lossy_target( $value ): string {
 		$mime = is_string( $value ) ? $value : '';
 
-		return in_array( $mime, self::lossy_target_mimes(), true ) ? $mime : DEF_LOSSY_TARGET;
+		return in_array( $mime, self::lossy_target_mimes(), true ) ? $mime : DEFAULT_LOSSY_TARGET;
 	}
 
 	/**
@@ -388,7 +388,7 @@ class Settings {
 	public function sanitize_alpha_target( $value ): string {
 		$mime = is_string( $value ) ? $value : '';
 
-		return in_array( $mime, self::alpha_target_mimes(), true ) ? $mime : DEF_ALPHA_TARGET;
+		return in_array( $mime, self::alpha_target_mimes(), true ) ? $mime : DEFAULT_ALPHA_TARGET;
 	}
 
 	/**
@@ -417,7 +417,7 @@ class Settings {
 	public function sanitize_trash_retention_days( $value ): int {
 		$int = (int) $value;
 
-		return max( MIN_TRASH_RETENTION_DAYS, min( MAX_TRASH_RETENTION_DAYS, $int ) );
+		return max( TRASH_RETENTION_DAYS_MIN, min( TRASH_RETENTION_DAYS_MAX, $int ) );
 	}
 
 	/**

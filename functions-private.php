@@ -176,7 +176,7 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
  * Cron callback: process a small batch of attachments.
  *
  * Called daily by WordPress's cron system (registered in the entry-point
- * file's activation hook). Bounded by DEF_CRON_BATCH_SIZE so a single
+ * file's activation hook). Bounded by CRON_BATCH_SIZE so a single
  * tick can't run away with server resources — large libraries process
  * incrementally over many days.
  *
@@ -190,10 +190,10 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
  */
 function run_bulk_cron(): void {
 	$settings = get_plugin()->get_settings();
-	$dry_run  = (bool) $settings->get( OPT_BEHAVIOUR_DRY_RUN );
+	$dry_run  = (bool) $settings->get( OPTION_BEHAVIOUR_DRY_RUN );
 
 	$bp = new Bulk_Processor();
-	$bp->run_batch( 0, DEF_CRON_BATCH_SIZE, $dry_run );
+	$bp->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
 }
 
 /**
@@ -214,7 +214,7 @@ function run_bulk_cron(): void {
  */
 function run_trash_retention_cron(): void {
 	$settings  = get_plugin()->get_settings();
-	$retention = (int) $settings->get( OPT_BEHAVIOUR_TRASH_RETENTION_DAYS );
+	$retention = (int) $settings->get( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
 
 	Trash_Manager::purge_expired( $retention, false );
 }

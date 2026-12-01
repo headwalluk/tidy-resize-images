@@ -20,11 +20,11 @@ defined( 'ABSPATH' ) || die();
 
 $tri_settings       = get_plugin()->get_settings();
 $tri_caps           = new Capabilities();
-$tri_lossy_target   = (string) $tri_settings->get( OPT_FORMAT_LOSSY_TARGET );
-$tri_lossy_quality  = (int) $tri_settings->get( OPT_FORMAT_LOSSY_QUALITY );
-$tri_alpha_target   = (string) $tri_settings->get( OPT_FORMAT_ALPHA_TARGET );
-$tri_alpha_quality  = (int) $tri_settings->get( OPT_FORMAT_ALPHA_QUALITY );
-$tri_jpeg_quality   = (int) $tri_settings->get( OPT_FORMAT_JPEG_QUALITY );
+$tri_lossy_target   = (string) $tri_settings->get( OPTION_FORMAT_LOSSY_TARGET );
+$tri_lossy_quality  = (int) $tri_settings->get( OPTION_FORMAT_LOSSY_QUALITY );
+$tri_alpha_target   = (string) $tri_settings->get( OPTION_FORMAT_ALPHA_TARGET );
+$tri_alpha_quality  = (int) $tri_settings->get( OPTION_FORMAT_ALPHA_QUALITY );
+$tri_jpeg_quality   = (int) $tri_settings->get( OPTION_FORMAT_JPEG_QUALITY );
 $tri_avif_supported = $tri_caps->supports( MIME_AVIF );
 
 /**
@@ -101,7 +101,7 @@ echo '<table class="form-table" role="presentation"><tbody>';
 
 // --- Lossy target ---------------------------------------------------------.
 $tri_lossy_select = $tri_render_target_select(
-	OPT_FORMAT_LOSSY_TARGET,
+	OPTION_FORMAT_LOSSY_TARGET,
 	Settings::lossy_target_mimes(),
 	$tri_lossy_target,
 	$tri_caps,
@@ -111,7 +111,7 @@ $tri_lossy_select = $tri_render_target_select(
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_lossy_select is built from per-piece esc_*() calls above.
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td>%3$s<p class="description">%4$s</p></td></tr>',
-	esc_attr( OPT_FORMAT_LOSSY_TARGET ),
+	esc_attr( OPTION_FORMAT_LOSSY_TARGET ),
 	esc_html__( 'Lossy target format', 'tidy-resize-images' ),
 	$tri_lossy_select,
 	esc_html__( 'Used when converting PNG-without-alpha, HEIC, and static GIF. JPEG and WebP sources are always recompressed in place.', 'tidy-resize-images' )
@@ -120,17 +120,17 @@ printf(
 
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1" value="%5$d" class="small-text" /><p class="description">%6$s</p></td></tr>',
-	esc_attr( OPT_FORMAT_LOSSY_QUALITY ),
+	esc_attr( OPTION_FORMAT_LOSSY_QUALITY ),
 	esc_html__( 'Lossy quality', 'tidy-resize-images' ),
-	esc_attr( (string) MIN_QUALITY ),
-	esc_attr( (string) MAX_QUALITY ),
+	esc_attr( (string) QUALITY_MIN ),
+	esc_attr( (string) QUALITY_MAX ),
 	esc_attr( (string) $tri_lossy_quality ),
 	esc_html__( 'Encoder quality 1–100. Lower = smaller file, more visible artefacts.', 'tidy-resize-images' )
 );
 
 // --- Alpha-preserving target ---------------------------------------------.
 $tri_alpha_select = $tri_render_target_select(
-	OPT_FORMAT_ALPHA_TARGET,
+	OPTION_FORMAT_ALPHA_TARGET,
 	Settings::alpha_target_mimes(),
 	$tri_alpha_target,
 	$tri_caps,
@@ -140,7 +140,7 @@ $tri_alpha_select = $tri_render_target_select(
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_alpha_select is built from per-piece esc_*() calls above.
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td>%3$s<p class="description">%4$s</p></td></tr>',
-	esc_attr( OPT_FORMAT_ALPHA_TARGET ),
+	esc_attr( OPTION_FORMAT_ALPHA_TARGET ),
 	esc_html__( 'Alpha-preserving target format', 'tidy-resize-images' ),
 	$tri_alpha_select,
 	esc_html__( 'Used when the source has a meaningful alpha channel (PNG, AVIF, HEIC). Selecting "PNG (keep)" leaves alpha sources untouched.', 'tidy-resize-images' )
@@ -149,10 +149,10 @@ printf(
 
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1" value="%5$d" class="small-text" /><p class="description">%6$s</p></td></tr>',
-	esc_attr( OPT_FORMAT_ALPHA_QUALITY ),
+	esc_attr( OPTION_FORMAT_ALPHA_QUALITY ),
 	esc_html__( 'Alpha-preserving quality', 'tidy-resize-images' ),
-	esc_attr( (string) MIN_QUALITY ),
-	esc_attr( (string) MAX_QUALITY ),
+	esc_attr( (string) QUALITY_MIN ),
+	esc_attr( (string) QUALITY_MAX ),
 	esc_attr( (string) $tri_alpha_quality ),
 	esc_html__( 'Encoder quality 1–100. Higher than lossy quality is recommended — alpha-bearing images are usually graphics where artefacts are more visible.', 'tidy-resize-images' )
 );
@@ -160,10 +160,10 @@ printf(
 // --- JPEG recompression --------------------------------------------------.
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1" value="%5$d" class="small-text" /><p class="description">%6$s</p></td></tr>',
-	esc_attr( OPT_FORMAT_JPEG_QUALITY ),
+	esc_attr( OPTION_FORMAT_JPEG_QUALITY ),
 	esc_html__( 'JPEG recompression quality', 'tidy-resize-images' ),
-	esc_attr( (string) MIN_QUALITY ),
-	esc_attr( (string) MAX_QUALITY ),
+	esc_attr( (string) QUALITY_MIN ),
+	esc_attr( (string) QUALITY_MAX ),
 	esc_attr( (string) $tri_jpeg_quality ),
 	esc_html__( 'Quality used when recompressing JPEG sources in place (no format change).', 'tidy-resize-images' )
 );

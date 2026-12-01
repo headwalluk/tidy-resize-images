@@ -463,7 +463,7 @@ class CLI {
 	 */
 	private function process_all( array $assoc_args, bool $dry_run ): void {
 		$total_cap  = isset( $assoc_args['limit'] ) ? max( 0, (int) $assoc_args['limit'] ) : 0;
-		$batch_size = isset( $assoc_args['batch-size'] ) ? max( 1, (int) $assoc_args['batch-size'] ) : DEF_CRON_BATCH_SIZE;
+		$batch_size = isset( $assoc_args['batch-size'] ) ? max( 1, (int) $assoc_args['batch-size'] ) : CRON_BATCH_SIZE;
 
 		$bp        = new Bulk_Processor();
 		$cursor    = 0;
@@ -561,7 +561,7 @@ class CLI {
 			return (bool) $flag;
 		}
 
-		return (bool) get_plugin()->get_settings()->get( OPT_BEHAVIOUR_DRY_RUN );
+		return (bool) get_plugin()->get_settings()->get( OPTION_BEHAVIOUR_DRY_RUN );
 	}
 
 	/**

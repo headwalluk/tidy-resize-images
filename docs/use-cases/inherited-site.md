@@ -147,7 +147,7 @@ goes through WP-CLI.
 ## Step 6 — The scheduled cron (optional)
 
 The plugin registers a daily WP-cron event that processes a small
-batch (`DEF_CRON_BATCH_SIZE = 20` by default) without operator
+batch (`CRON_BATCH_SIZE = 20` by default) without operator
 involvement. For a giant library, this is glacial — full coverage
 takes years. The cron is intended as a slow trickle for new uploads
 that somehow bypassed the upload-time pipeline. The bulk page is the

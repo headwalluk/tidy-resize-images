@@ -143,14 +143,14 @@ class Image_Processor {
 		}
 
 		return array(
-			'max_edge'       => (int) $settings->get( OPT_LIMITS_MAX_EDGE ),
-			'lossy_target'   => (string) $settings->get( OPT_FORMAT_LOSSY_TARGET ),
-			'lossy_quality'  => (int) $settings->get( OPT_FORMAT_LOSSY_QUALITY ),
-			'alpha_target'   => (string) $settings->get( OPT_FORMAT_ALPHA_TARGET ),
-			'alpha_quality'  => (int) $settings->get( OPT_FORMAT_ALPHA_QUALITY ),
-			'jpeg_quality'   => (int) $settings->get( OPT_FORMAT_JPEG_QUALITY ),
-			'strip_exif'     => (bool) $settings->get( OPT_BEHAVIOUR_STRIP_EXIF ),
-			'excluded_mimes' => (array) $settings->get( OPT_BEHAVIOUR_EXCLUDED_MIMES ),
+			'max_edge'       => (int) $settings->get( OPTION_LIMITS_MAX_EDGE ),
+			'lossy_target'   => (string) $settings->get( OPTION_FORMAT_LOSSY_TARGET ),
+			'lossy_quality'  => (int) $settings->get( OPTION_FORMAT_LOSSY_QUALITY ),
+			'alpha_target'   => (string) $settings->get( OPTION_FORMAT_ALPHA_TARGET ),
+			'alpha_quality'  => (int) $settings->get( OPTION_FORMAT_ALPHA_QUALITY ),
+			'jpeg_quality'   => (int) $settings->get( OPTION_FORMAT_JPEG_QUALITY ),
+			'strip_exif'     => (bool) $settings->get( OPTION_BEHAVIOUR_STRIP_EXIF ),
+			'excluded_mimes' => (array) $settings->get( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
 		);
 	}
 
@@ -180,14 +180,14 @@ class Image_Processor {
 	 */
 	public static function default_rules(): array {
 		return array(
-			'max_edge'       => DEF_MAX_EDGE,
-			'lossy_target'   => DEF_LOSSY_TARGET,
-			'lossy_quality'  => DEF_LOSSY_QUALITY,
-			'alpha_target'   => DEF_ALPHA_TARGET,
-			'alpha_quality'  => DEF_ALPHA_QUALITY,
-			'jpeg_quality'   => DEF_JPEG_QUALITY,
+			'max_edge'       => DEFAULT_MAX_EDGE,
+			'lossy_target'   => DEFAULT_LOSSY_TARGET,
+			'lossy_quality'  => DEFAULT_LOSSY_QUALITY,
+			'alpha_target'   => DEFAULT_ALPHA_TARGET,
+			'alpha_quality'  => DEFAULT_ALPHA_QUALITY,
+			'jpeg_quality'   => DEFAULT_JPEG_QUALITY,
 			'strip_exif'     => true,
-			'excluded_mimes' => DEF_EXCLUDED_MIMES,
+			'excluded_mimes' => DEFAULT_EXCLUDED_MIMES,
 		);
 	}
 

@@ -145,7 +145,7 @@ class Upload_Handler {
 		// who's previewing should not have new uploads silently processed.
 		// Bulk runs honour dry-run via the Result, but uploads have no UI to
 		// surface a planned action, so we just no-op.
-		if ( (bool) $settings->get( OPT_BEHAVIOUR_DRY_RUN ) ) {
+		if ( (bool) $settings->get( OPTION_BEHAVIOUR_DRY_RUN ) ) {
 			return false;
 		}
 

@@ -124,7 +124,7 @@ class Attachment_Processor {
 		$settings       = get_plugin()->get_settings();
 		$rules          = Image_Processor::from_settings( $settings );
 		$hash           = Image_Processor::settings_hash( $rules );
-		$backup_enabled = (bool) $settings->get( OPT_BEHAVIOUR_BACKUP_ORIGINALS );
+		$backup_enabled = (bool) $settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 		// Skip-memo: previous attempt already discarded under these settings.
 		if ( Skip_Memo::should_skip( $id, $hash ) ) {

@@ -80,14 +80,14 @@ class Plugin {
 
 		// Cron callbacks registered globally — cron events can fire in any
 		// context, not just admin requests.
-		add_action( TRI_BULK_CRON_HOOK, __NAMESPACE__ . '\\run_bulk_cron' );
-		add_action( TRI_TRASH_CRON_HOOK, __NAMESPACE__ . '\\run_trash_retention_cron' );
+		add_action( CRON_HOOK_BULK, __NAMESPACE__ . '\\run_bulk_cron' );
+		add_action( CRON_HOOK_TRASH, __NAMESPACE__ . '\\run_trash_retention_cron' );
 
 		// Self-heal the trash-retention schedule for installs upgraded in
 		// place — plugin updates don't re-fire the activation hook, so a
 		// site that predates this event would otherwise never schedule it.
-		if ( ! wp_next_scheduled( TRI_TRASH_CRON_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', TRI_TRASH_CRON_HOOK );
+		if ( ! wp_next_scheduled( CRON_HOOK_TRASH ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', CRON_HOOK_TRASH );
 		}
 
 		// WP-CLI commands. Cheap conditional means the registration cost is

@@ -33,21 +33,20 @@ require_once __DIR__ . '/constants.php';
  */
 function tri_uninstall_cleanup_site() {
 	$options = array(
-		\Tidy_Resize_Images\OPT_LIMITS_MAX_EDGE,
-		\Tidy_Resize_Images\OPT_LIMITS_MAX_BYTES,
-		\Tidy_Resize_Images\OPT_FORMAT_LOSSY_TARGET,
-		\Tidy_Resize_Images\OPT_FORMAT_LOSSY_QUALITY,
-		\Tidy_Resize_Images\OPT_FORMAT_ALPHA_TARGET,
-		\Tidy_Resize_Images\OPT_FORMAT_ALPHA_QUALITY,
-		\Tidy_Resize_Images\OPT_FORMAT_JPEG_QUALITY,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_DRY_RUN,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_STRIP_EXIF,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_BACKUP_ORIGINALS,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_TRASH_RETENTION_DAYS,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_EXCLUDED_MIMES,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_SR_POSTS,
-		\Tidy_Resize_Images\OPT_BEHAVIOUR_SR_POSTMETA,
-		\Tidy_Resize_Images\OPT_DB_VERSION,
+		\Tidy_Resize_Images\OPTION_LIMITS_MAX_EDGE,
+		\Tidy_Resize_Images\OPTION_LIMITS_MAX_BYTES,
+		\Tidy_Resize_Images\OPTION_FORMAT_LOSSY_TARGET,
+		\Tidy_Resize_Images\OPTION_FORMAT_LOSSY_QUALITY,
+		\Tidy_Resize_Images\OPTION_FORMAT_ALPHA_TARGET,
+		\Tidy_Resize_Images\OPTION_FORMAT_ALPHA_QUALITY,
+		\Tidy_Resize_Images\OPTION_FORMAT_JPEG_QUALITY,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_DRY_RUN,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_STRIP_EXIF,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_BACKUP_ORIGINALS,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_EXCLUDED_MIMES,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_SR_POSTS,
+		\Tidy_Resize_Images\OPTION_BEHAVIOUR_SR_POSTMETA,
 	);
 
 	foreach ( $options as $option ) {
@@ -66,8 +65,8 @@ function tri_uninstall_cleanup_site() {
 		delete_post_meta_by_key( $meta_key );
 	}
 
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\TRI_BULK_CRON_HOOK );
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\TRI_TRASH_CRON_HOOK );
+	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_BULK );
+	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_TRASH );
 }
 
 if ( is_multisite() ) {

@@ -20,13 +20,13 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 $tri_settings       = get_plugin()->get_settings();
-$tri_dry_run        = (bool) $tri_settings->get( OPT_BEHAVIOUR_DRY_RUN );
-$tri_strip_exif     = (bool) $tri_settings->get( OPT_BEHAVIOUR_STRIP_EXIF );
-$tri_backup         = (bool) $tri_settings->get( OPT_BEHAVIOUR_BACKUP_ORIGINALS );
-$tri_retention_days = (int) $tri_settings->get( OPT_BEHAVIOUR_TRASH_RETENTION_DAYS );
-$tri_excluded_mimes = (array) $tri_settings->get( OPT_BEHAVIOUR_EXCLUDED_MIMES );
-$tri_sr_posts       = (bool) $tri_settings->get( OPT_BEHAVIOUR_SR_POSTS );
-$tri_sr_postmeta    = (bool) $tri_settings->get( OPT_BEHAVIOUR_SR_POSTMETA );
+$tri_dry_run        = (bool) $tri_settings->get( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_strip_exif     = (bool) $tri_settings->get( OPTION_BEHAVIOUR_STRIP_EXIF );
+$tri_backup         = (bool) $tri_settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_retention_days = (int) $tri_settings->get( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
+$tri_excluded_mimes = (array) $tri_settings->get( OPTION_BEHAVIOUR_EXCLUDED_MIMES );
+$tri_sr_posts       = (bool) $tri_settings->get( OPTION_BEHAVIOUR_SR_POSTS );
+$tri_sr_postmeta    = (bool) $tri_settings->get( OPTION_BEHAVIOUR_SR_POSTMETA );
 
 /**
  * Friendly display label for a MIME type used in the excluded-MIMEs list.
@@ -61,7 +61,7 @@ echo '<table class="form-table" role="presentation"><tbody>';
 printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Dry-run mode', 'tidy-resize-images' ),
-	esc_attr( OPT_BEHAVIOUR_DRY_RUN ),
+	esc_attr( OPTION_BEHAVIOUR_DRY_RUN ),
 	checked( $tri_dry_run, true, false ),
 	esc_html__( 'Plan but do not modify anything', 'tidy-resize-images' ),
 	esc_html__( 'When enabled, every code path produces a report of what it would do without writing files or updating the database. Useful for previewing a bulk run before committing.', 'tidy-resize-images' )
@@ -71,7 +71,7 @@ printf(
 printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Strip EXIF metadata', 'tidy-resize-images' ),
-	esc_attr( OPT_BEHAVIOUR_STRIP_EXIF ),
+	esc_attr( OPTION_BEHAVIOUR_STRIP_EXIF ),
 	checked( $tri_strip_exif, true, false ),
 	esc_html__( 'Remove EXIF / XMP / IPTC on encode', 'tidy-resize-images' ),
 	esc_html__( 'Drops camera metadata (timestamps, GPS, device info) and authoring metadata from re-encoded images. Recommended for public sites — modest size savings and removes accidental information disclosure.', 'tidy-resize-images' )
@@ -81,7 +81,7 @@ printf(
 printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Backup originals to Trash', 'tidy-resize-images' ),
-	esc_attr( OPT_BEHAVIOUR_BACKUP_ORIGINALS ),
+	esc_attr( OPTION_BEHAVIOUR_BACKUP_ORIGINALS ),
 	checked( $tri_backup, true, false ),
 	esc_html__( 'Keep a restorable copy of every modified original', 'tidy-resize-images' ),
 	esc_html__( 'Originals are moved to wp-content/uploads/tri-trash/ and can be restored from the Trash admin page or via WP-CLI. Highly recommended — disabling this means modifications are irreversible.', 'tidy-resize-images' )
@@ -90,10 +90,10 @@ printf(
 // --- Trash retention ------------------------------------------------------.
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1" value="%5$d" class="small-text" /> %6$s<p class="description">%7$s</p></td></tr>',
-	esc_attr( OPT_BEHAVIOUR_TRASH_RETENTION_DAYS ),
+	esc_attr( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS ),
 	esc_html__( 'Trash retention', 'tidy-resize-images' ),
-	esc_attr( (string) MIN_TRASH_RETENTION_DAYS ),
-	esc_attr( (string) MAX_TRASH_RETENTION_DAYS ),
+	esc_attr( (string) TRASH_RETENTION_DAYS_MIN ),
+	esc_attr( (string) TRASH_RETENTION_DAYS_MAX ),
 	esc_attr( (string) $tri_retention_days ),
 	esc_html__( 'days', 'tidy-resize-images' ),
 	esc_html__( 'Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page).', 'tidy-resize-images' )
@@ -106,7 +106,7 @@ foreach ( Settings::known_image_mimes() as $tri_mime ) {
 	$tri_is_excluded      = in_array( $tri_mime, $tri_excluded_mimes, true );
 	$tri_mime_checkboxes .= sprintf(
 		'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s[]" value="%2$s"%3$s /> <code>%2$s</code> &nbsp; %4$s</label>',
-		esc_attr( OPT_BEHAVIOUR_EXCLUDED_MIMES ),
+		esc_attr( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
 		esc_attr( $tri_mime ),
 		checked( $tri_is_excluded, true, false ),
 		esc_html( call_user_func( $tri_mime_friendly, $tri_mime ) )
@@ -126,10 +126,10 @@ printf(
 $tri_sr_html = sprintf(
 	'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s" value="1"%2$s /> <code>wp_posts.post_content</code> &nbsp; %3$s</label>'
 	. '<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%4$s" value="1"%5$s /> <code>wp_postmeta.meta_value</code> &nbsp; %6$s</label>',
-	esc_attr( OPT_BEHAVIOUR_SR_POSTS ),
+	esc_attr( OPTION_BEHAVIOUR_SR_POSTS ),
 	checked( $tri_sr_posts, true, false ),
 	esc_html__( 'rewrite raw + JSON-escaped URLs in post body content', 'tidy-resize-images' ),
-	esc_attr( OPT_BEHAVIOUR_SR_POSTMETA ),
+	esc_attr( OPTION_BEHAVIOUR_SR_POSTMETA ),
 	checked( $tri_sr_postmeta, true, false ),
 	esc_html__( 'rewrite serialised + JSON meta values (Elementor, ACF, etc.)', 'tidy-resize-images' )
 );

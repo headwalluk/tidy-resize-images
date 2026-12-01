@@ -216,20 +216,20 @@ class CLI_Settings {
 	 */
 	private static function short_to_opt_map(): array {
 		return array(
-			'max_edge'             => OPT_LIMITS_MAX_EDGE,
-			'max_bytes'            => OPT_LIMITS_MAX_BYTES,
-			'lossy_target'         => OPT_FORMAT_LOSSY_TARGET,
-			'lossy_quality'        => OPT_FORMAT_LOSSY_QUALITY,
-			'alpha_target'         => OPT_FORMAT_ALPHA_TARGET,
-			'alpha_quality'        => OPT_FORMAT_ALPHA_QUALITY,
-			'jpeg_quality'         => OPT_FORMAT_JPEG_QUALITY,
-			'dry_run'              => OPT_BEHAVIOUR_DRY_RUN,
-			'strip_exif'           => OPT_BEHAVIOUR_STRIP_EXIF,
-			'backup_originals'     => OPT_BEHAVIOUR_BACKUP_ORIGINALS,
-			'trash_retention_days' => OPT_BEHAVIOUR_TRASH_RETENTION_DAYS,
-			'excluded_mimes'       => OPT_BEHAVIOUR_EXCLUDED_MIMES,
-			'sr_posts'             => OPT_BEHAVIOUR_SR_POSTS,
-			'sr_postmeta'          => OPT_BEHAVIOUR_SR_POSTMETA,
+			'max_edge'             => OPTION_LIMITS_MAX_EDGE,
+			'max_bytes'            => OPTION_LIMITS_MAX_BYTES,
+			'lossy_target'         => OPTION_FORMAT_LOSSY_TARGET,
+			'lossy_quality'        => OPTION_FORMAT_LOSSY_QUALITY,
+			'alpha_target'         => OPTION_FORMAT_ALPHA_TARGET,
+			'alpha_quality'        => OPTION_FORMAT_ALPHA_QUALITY,
+			'jpeg_quality'         => OPTION_FORMAT_JPEG_QUALITY,
+			'dry_run'              => OPTION_BEHAVIOUR_DRY_RUN,
+			'strip_exif'           => OPTION_BEHAVIOUR_STRIP_EXIF,
+			'backup_originals'     => OPTION_BEHAVIOUR_BACKUP_ORIGINALS,
+			'trash_retention_days' => OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS,
+			'excluded_mimes'       => OPTION_BEHAVIOUR_EXCLUDED_MIMES,
+			'sr_posts'             => OPTION_BEHAVIOUR_SR_POSTS,
+			'sr_postmeta'          => OPTION_BEHAVIOUR_SR_POSTMETA,
 		);
 	}
 

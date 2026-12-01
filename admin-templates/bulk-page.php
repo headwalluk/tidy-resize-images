@@ -27,8 +27,8 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 $tri_bp         = new Bulk_Processor();
 $tri_candidates = $tri_bp->count_candidates();
 $tri_settings   = get_plugin()->get_settings();
-$tri_dry_run    = (bool) $tri_settings->get( OPT_BEHAVIOUR_DRY_RUN );
-$tri_backup     = (bool) $tri_settings->get( OPT_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_dry_run    = (bool) $tri_settings->get( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_backup     = (bool) $tri_settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 // --- Page heading + intro ------------------------------------------------.
 
@@ -80,11 +80,11 @@ printf(
 	esc_html__( 'Run dry (preview)', 'tidy-resize-images' ),
 	esc_html__( 'Run live (modify files)', 'tidy-resize-images' ),
 	esc_html__( 'Stop', 'tidy-resize-images' ),
-	(int) DEF_TRIAL_BATCH_SIZE,
+	(int) TRIAL_BATCH_SIZE,
 	sprintf(
 		/* translators: %d: number of images processed in a trial run. */
 		esc_html__( 'Run a trial (live, first %d)', 'tidy-resize-images' ),
-		(int) DEF_TRIAL_BATCH_SIZE
+		(int) TRIAL_BATCH_SIZE
 	)
 );
 
@@ -93,7 +93,7 @@ printf(
 	sprintf(
 		/* translators: %d: number of images processed in a trial run. */
 		esc_html__( 'Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass.', 'tidy-resize-images' ),
-		(int) DEF_TRIAL_BATCH_SIZE
+		(int) TRIAL_BATCH_SIZE
 	)
 );
 
