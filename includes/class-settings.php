@@ -1,8 +1,9 @@
 <?php
 /**
- * Settings registration, storage, and read access.
+ * Settings class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,449 +11,572 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Settings.
- *
- * Owns the wp_options storage layer for the plugin: registers each option
- * with the WordPress Settings API (so the standard options.php submission
- * flow handles nonces and persistence), defines per-option sanitisation
- * callbacks, and provides a typed read API with deterministic defaults.
- *
- * Storage strategy: one wp_options row per setting (not a single bundled
- * array). More verbose, but compatible with the Settings API and easier
- * to inspect via `wp option get`.
- *
- * Per-context overrides (admin / front-end / bulk uploads) are out of
- * scope for v1 — stored as flat scalars now, planned to migrate to
- * per-context arrays in a later milestone if the need arises.
+ * Plugin settings: typed, validated reads, writes, and Settings API registration.
  *
  * @since 0.1.0
  */
 class Settings {
 
 	/**
-	 * The Settings API option group used for register_setting() calls and
-	 * referenced by settings_fields() in form templates.
+	 * Validated settings for this request, keyed by option name; null until loaded.
+	 *
+	 * @since 2.0.0
+	 * @var ?array<string,mixed>
 	 */
-	private const OPTION_GROUP = 'tri_options';
+	private ?array $values = null;
 
 	/**
-	 * Register every setting with the WordPress Settings API.
+	 * Validation rules, keyed by option name; null until first built.
 	 *
-	 * Hooked to admin_init by Plugin::run(). Must run before any
-	 * options.php submission is processed (admin_init is the standard
-	 * place).
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return void
+	 * @since 2.0.0
+	 * @var ?array<string,array{type: string, validate: callable, sanitize: string}>
 	 */
-	public function register(): void {
-		// Limits.
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_LIMITS_MAX_EDGE,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_max_edge' ),
-				'default'           => DEFAULT_MAX_EDGE,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_LIMITS_MAX_BYTES,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_max_bytes' ),
-				'default'           => DEFAULT_MAX_BYTES,
-			)
-		);
-
-		// Format - Simple/Auto.
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_FORMAT_LOSSY_TARGET,
-			array(
-				'type'              => 'string',
-				'sanitize_callback' => array( $this, 'sanitize_lossy_target' ),
-				'default'           => DEFAULT_LOSSY_TARGET,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_FORMAT_LOSSY_QUALITY,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEFAULT_LOSSY_QUALITY,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_FORMAT_ALPHA_TARGET,
-			array(
-				'type'              => 'string',
-				'sanitize_callback' => array( $this, 'sanitize_alpha_target' ),
-				'default'           => DEFAULT_ALPHA_TARGET,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_FORMAT_ALPHA_QUALITY,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEFAULT_ALPHA_QUALITY,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_FORMAT_JPEG_QUALITY,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_quality' ),
-				'default'           => DEFAULT_JPEG_QUALITY,
-			)
-		);
-
-		// Behaviour.
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_DRY_RUN,
-			array(
-				'type'              => 'boolean',
-				'sanitize_callback' => array( $this, 'sanitize_bool' ),
-				'default'           => false,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_STRIP_EXIF,
-			array(
-				'type'              => 'boolean',
-				'sanitize_callback' => array( $this, 'sanitize_bool' ),
-				'default'           => true,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_BACKUP_ORIGINALS,
-			array(
-				'type'              => 'boolean',
-				'sanitize_callback' => array( $this, 'sanitize_bool' ),
-				'default'           => true,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS,
-			array(
-				'type'              => 'integer',
-				'sanitize_callback' => array( $this, 'sanitize_trash_retention_days' ),
-				'default'           => DEFAULT_TRASH_RETENTION_DAYS,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_EXCLUDED_MIMES,
-			array(
-				'type'              => 'array',
-				'sanitize_callback' => array( $this, 'sanitize_mime_array' ),
-				'default'           => DEFAULT_EXCLUDED_MIMES,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_SR_POSTS,
-			array(
-				'type'              => 'boolean',
-				'sanitize_callback' => array( $this, 'sanitize_bool' ),
-				'default'           => true,
-			)
-		);
-		register_setting(
-			self::OPTION_GROUP,
-			OPTION_BEHAVIOUR_SR_POSTMETA,
-			array(
-				'type'              => 'boolean',
-				'sanitize_callback' => array( $this, 'sanitize_bool' ),
-				'default'           => true,
-			)
-		);
-	}
+	private ?array $rules = null;
 
 	/**
-	 * Build the search-replace `$scope` array from the current settings.
+	 * Invalid-value messages already logged this request, as keys; survives flush_cache().
 	 *
-	 * Used by callers (Trash_Manager, Bulk_Processor) when invoking
-	 * `Search_Replace::rewrite()` so the operator's scope toggles are
-	 * honoured uniformly across every code path.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return array<string, bool>
+	 * @since 2.0.0
+	 * @var array<string,true>
 	 */
-	public function sr_scope(): array {
-		return array(
-			'posts'    => (bool) $this->get( OPTION_BEHAVIOUR_SR_POSTS ),
-			'postmeta' => (bool) $this->get( OPTION_BEHAVIOUR_SR_POSTMETA ),
-		);
-	}
+	private array $logged_errors = array();
 
 	/**
-	 * Get the current value of a setting, falling back to the registered
-	 * default when no value is stored.
+	 * Get a string setting.
 	 *
-	 * Returns the raw type from get_option() — caller must cast if needed.
-	 * Use the typed helpers (get_int / get_bool / get_string / get_array)
-	 * when you need a guaranteed type.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param string $key Option name (use the OPT_ constants).
-	 *
-	 * @return mixed
+	 * @since 2.0.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return string
+	 * @throws \LogicException When $key is not a string setting.
 	 */
-	public function get( string $key ) {
-		$defaults = self::all_defaults();
-		$default  = $defaults[ $key ] ?? null;
+	public function get_string( string $key ): string {
+		$value = $this->get_value( $key );
 
-		return get_option( $key, $default );
-	}
-
-	/**
-	 * Get the current value of every registered setting as a flat array.
-	 *
-	 * Keyed by OPT_ constant value (the option name in wp_options), so
-	 * `$settings->all()[ OPTION_LIMITS_MAX_EDGE ]` is the lookup pattern.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return array<string, mixed>
-	 */
-	public function all(): array {
-		$result = array();
-
-		foreach ( self::all_defaults() as $key => $default ) {
-			$result[ $key ] = get_option( $key, $default );
+		if ( ! is_string( $value ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not a string setting.', esc_html( $key ) ) );
 		}
 
-		return $result;
+		return $value;
 	}
 
 	/**
-	 * The full map of OPT_ name => default value, computed from the
-	 * DEF_ constants in constants.php.
+	 * Get an integer setting.
 	 *
-	 * Used both to seed get_option() defaults and to enumerate every
-	 * setting for all() and for option-group migrations later on.
+	 * @since 2.0.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return int
+	 * @throws \LogicException When $key is not an integer setting.
+	 */
+	public function get_int( string $key ): int {
+		$value = $this->get_value( $key );
+
+		if ( ! is_int( $value ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not an integer setting.', esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Get a boolean setting.
+	 *
+	 * @since 2.0.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return bool
+	 * @throws \LogicException When $key is not a boolean setting.
+	 */
+	public function get_bool( string $key ): bool {
+		$value = $this->get_value( $key );
+
+		if ( ! is_bool( $value ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not a boolean setting.', esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Get an array setting.
+	 *
+	 * @since 2.0.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return array
+	 * @throws \LogicException When $key is not an array setting.
+	 */
+	public function get_array( string $key ): array {
+		$value = $this->get_value( $key );
+
+		if ( ! is_array( $value ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not an array setting.', esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Get a setting whatever its type, for listing every setting.
+	 *
+	 * @since 2.0.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return mixed
+	 */
+	public function get_any( string $key ): mixed {
+		return $this->get_value( $key );
+	}
+
+	/**
+	 * Get every setting's option name.
+	 *
+	 * @since 2.0.0
+	 * @return array<int,string>
+	 */
+	public function get_keys(): array {
+		return array_keys( $this->get_rules() );
+	}
+
+	/**
+	 * Get the search-replace scope from the posts and postmeta settings.
 	 *
 	 * @since 0.1.0
-	 *
-	 * @return array<string, mixed>
+	 * @return array{posts: bool, postmeta: bool}
 	 */
-	public static function all_defaults(): array {
+	public function get_search_replace_scope(): array {
 		return array(
-			OPTION_LIMITS_MAX_EDGE                => DEFAULT_MAX_EDGE,
-			OPTION_LIMITS_MAX_BYTES               => DEFAULT_MAX_BYTES,
-			OPTION_FORMAT_LOSSY_TARGET            => DEFAULT_LOSSY_TARGET,
-			OPTION_FORMAT_LOSSY_QUALITY           => DEFAULT_LOSSY_QUALITY,
-			OPTION_FORMAT_ALPHA_TARGET            => DEFAULT_ALPHA_TARGET,
-			OPTION_FORMAT_ALPHA_QUALITY           => DEFAULT_ALPHA_QUALITY,
-			OPTION_FORMAT_JPEG_QUALITY            => DEFAULT_JPEG_QUALITY,
-			OPTION_BEHAVIOUR_DRY_RUN              => false,
-			OPTION_BEHAVIOUR_STRIP_EXIF           => true,
-			OPTION_BEHAVIOUR_BACKUP_ORIGINALS     => true,
-			OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS => DEFAULT_TRASH_RETENTION_DAYS,
-			OPTION_BEHAVIOUR_EXCLUDED_MIMES       => DEFAULT_EXCLUDED_MIMES,
-			OPTION_BEHAVIOUR_SR_POSTS             => true,
-			OPTION_BEHAVIOUR_SR_POSTMETA          => true,
+			'posts'    => $this->get_bool( OPTION_BEHAVIOUR_SR_POSTS ),
+			'postmeta' => $this->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA ),
 		);
 	}
 
 	/**
-	 * MIMEs that may be selected as the lossy (non-alpha) target.
-	 *
-	 * Operators set this for PNG-without-alpha, JPEG (recompress in place
-	 * applies separately), WebP recompression, HEIC, and static GIF.
+	 * Get the MIME types the lossy target may be.
 	 *
 	 * @since 0.1.0
-	 *
-	 * @return array<string>
+	 * @return array<int,string>
 	 */
-	public static function lossy_target_mimes(): array {
+	public function get_lossy_target_mimes(): array {
 		return array( MIME_WEBP, MIME_AVIF );
 	}
 
 	/**
-	 * MIMEs that may be selected as the alpha-preserving target.
-	 *
-	 * Includes MIME_PNG so an operator can choose to keep PNG alpha
-	 * sources untouched even when the lossy target is something else.
+	 * Get the MIME types the alpha-preserving target may be; PNG keeps alpha sources as they are.
 	 *
 	 * @since 0.1.0
-	 *
-	 * @return array<string>
+	 * @return array<int,string>
 	 */
-	public static function alpha_target_mimes(): array {
+	public function get_alpha_target_mimes(): array {
 		return array( MIME_WEBP, MIME_AVIF, MIME_PNG );
 	}
 
 	/**
-	 * MIMEs that may appear in the excluded-MIME list.
+	 * Get the MIME types the excluded list may hold.
 	 *
 	 * @since 0.1.0
-	 *
-	 * @return array<string>
+	 * @return array<int,string>
 	 */
-	public static function known_image_mimes(): array {
+	public function get_known_image_mimes(): array {
 		return array( MIME_JPEG, MIME_PNG, MIME_WEBP, MIME_AVIF, MIME_GIF, MIME_HEIC, MIME_SVG );
 	}
 
 	/**
-	 * Sanitise the max-edge setting by clamping to the allowed range.
+	 * Validate and store one setting.
 	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return int
+	 * @since 2.0.0
+	 * @param string $key   Option name, an OPTION_* constant.
+	 * @param mixed  $value Value to store.
+	 * @param bool   $is_dry_run True to validate without storing.
+	 * @return mixed The value stored, or null when it is not valid.
+	 * @throws \LogicException When $key is not a setting.
 	 */
-	public function sanitize_max_edge( $value ): int {
-		$int = (int) $value;
+	public function save( string $key, mixed $value, bool $is_dry_run = false ): mixed {
+		$rules = $this->get_rules();
 
-		return max( EDGE_MIN, min( EDGE_MAX, $int ) );
-	}
-
-	/**
-	 * Sanitise the max-bytes setting.
-	 *
-	 * The form expresses this as KB (operator-friendly); we store the
-	 * raw byte count. This sanitiser receives bytes — the form template
-	 * is responsible for the KB-to-bytes conversion at submission time.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form (in bytes).
-	 *
-	 * @return int
-	 */
-	public function sanitize_max_bytes( $value ): int {
-		$int = (int) $value;
-
-		return max( BYTES_MIN, min( BYTES_MAX, $int ) );
-	}
-
-	/**
-	 * Sanitise a quality value (1-100).
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return int
-	 */
-	public function sanitize_quality( $value ): int {
-		$int = (int) $value;
-
-		return max( QUALITY_MIN, min( QUALITY_MAX, $int ) );
-	}
-
-	/**
-	 * Sanitise the lossy target MIME — must be one of the allowed values.
-	 *
-	 * Falls back to DEFAULT_LOSSY_TARGET on invalid input rather than
-	 * surfacing an error, since invalid input here means a tampered form
-	 * (the dropdown only offers valid choices).
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return string
-	 */
-	public function sanitize_lossy_target( $value ): string {
-		$mime = is_string( $value ) ? $value : '';
-
-		return in_array( $mime, self::lossy_target_mimes(), true ) ? $mime : DEFAULT_LOSSY_TARGET;
-	}
-
-	/**
-	 * Sanitise the alpha-preserving target MIME.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return string
-	 */
-	public function sanitize_alpha_target( $value ): string {
-		$mime = is_string( $value ) ? $value : '';
-
-		return in_array( $mime, self::alpha_target_mimes(), true ) ? $mime : DEFAULT_ALPHA_TARGET;
-	}
-
-	/**
-	 * Sanitise a boolean setting using the WordPress filter idiom that
-	 * accepts '1', 'on', 'yes', 'true', etc.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return bool
-	 */
-	public function sanitize_bool( $value ): bool {
-		return (bool) filter_var( $value, FILTER_VALIDATE_BOOLEAN );
-	}
-
-	/**
-	 * Sanitise the trash retention days setting.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return int
-	 */
-	public function sanitize_trash_retention_days( $value ): int {
-		$int = (int) $value;
-
-		return max( TRASH_RETENTION_DAYS_MIN, min( TRASH_RETENTION_DAYS_MAX, $int ) );
-	}
-
-	/**
-	 * Sanitise the excluded-MIMEs array — drop anything that is not on
-	 * our known-image list.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param mixed $value Raw value from the form.
-	 *
-	 * @return array<string>
-	 */
-	public function sanitize_mime_array( $value ): array {
-		$known = self::known_image_mimes();
-		$input = is_array( $value ) ? $value : array();
-		$out   = array();
-
-		foreach ( $input as $mime ) {
-			if ( is_string( $mime ) && in_array( $mime, $known, true ) ) {
-				$out[] = $mime;
-			}
+		if ( ! array_key_exists( $key, $rules ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not a setting.', esc_html( $key ) ) );
 		}
 
-		return array_values( array_unique( $out ) );
+		$validated = ( $rules[ $key ]['validate'] )( $value );
+
+		if ( null !== $validated && ! $is_dry_run ) {
+			update_option( $key, $validated );
+		}
+
+		return $validated;
 	}
 
 	/**
-	 * The Settings API option group name — exposed so form templates can
-	 * pass it to settings_fields().
+	 * Drop the loaded settings when one of them is added, updated or deleted.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $option_name Name of the option that changed.
+	 */
+	public function flush_cache( mixed $option_name ): void {
+		if ( is_string( $option_name ) && array_key_exists( $option_name, $this->get_rules() ) ) {
+			$this->values = null;
+		}
+	}
+
+	/**
+	 * Register every setting with the Settings API.
 	 *
 	 * @since 0.1.0
+	 */
+	public function register_settings(): void {
+		$defaults = get_default_settings();
+
+		foreach ( $this->get_rules() as $key => $rule ) {
+			register_setting(
+				SETTINGS_GROUP,
+				$key,
+				array(
+					'type'              => $rule['type'],
+					'sanitize_callback' => array( $this, $rule['sanitize'] ),
+					'default'           => $defaults[ $key ],
+				)
+			);
+		}
+	}
+
+	/**
+	 * Sanitize the maximum edge setting.
 	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_max_edge( mixed $value ): int {
+		return $this->validate_range( $value, EDGE_MIN, EDGE_MAX ) ?? DEFAULT_MAX_EDGE;
+	}
+
+	/**
+	 * Sanitize the maximum file size setting, in bytes.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_max_bytes( mixed $value ): int {
+		return $this->validate_range( $value, BYTES_MIN, BYTES_MAX ) ?? DEFAULT_MAX_BYTES;
+	}
+
+	/**
+	 * Sanitize the lossy quality setting.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_lossy_quality( mixed $value ): int {
+		return $this->validate_range( $value, QUALITY_MIN, QUALITY_MAX ) ?? DEFAULT_LOSSY_QUALITY;
+	}
+
+	/**
+	 * Sanitize the alpha quality setting.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_alpha_quality( mixed $value ): int {
+		return $this->validate_range( $value, QUALITY_MIN, QUALITY_MAX ) ?? DEFAULT_ALPHA_QUALITY;
+	}
+
+	/**
+	 * Sanitize the JPEG quality setting.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_jpeg_quality( mixed $value ): int {
+		return $this->validate_range( $value, QUALITY_MIN, QUALITY_MAX ) ?? DEFAULT_JPEG_QUALITY;
+	}
+
+	/**
+	 * Sanitize the lossy target MIME type.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
 	 * @return string
 	 */
-	public static function option_group(): string {
-		return self::OPTION_GROUP;
+	public function sanitize_lossy_target( mixed $value ): string {
+		return $this->validate_choice( $value, $this->get_lossy_target_mimes() ) ?? DEFAULT_LOSSY_TARGET;
+	}
+
+	/**
+	 * Sanitize the alpha-preserving target MIME type.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return string
+	 */
+	public function sanitize_alpha_target( mixed $value ): string {
+		return $this->validate_choice( $value, $this->get_alpha_target_mimes() ) ?? DEFAULT_ALPHA_TARGET;
+	}
+
+	/**
+	 * Sanitize the trash retention setting, in days.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_trash_retention_days( mixed $value ): int {
+		return $this->validate_range( $value, TRASH_RETENTION_DAYS_MIN, TRASH_RETENTION_DAYS_MAX ) ?? DEFAULT_TRASH_RETENTION_DAYS;
+	}
+
+	/**
+	 * Sanitize the excluded MIME types; no boxes ticked saves an empty list.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return array<int,string>
+	 */
+	public function sanitize_mime_list( mixed $value ): array {
+		return $this->validate_mime_list( $value ) ?? array();
+	}
+
+	/**
+	 * Sanitize a checkbox setting; an unticked box is absent from the form, so saves as false.
+	 *
+	 * @since 0.1.0
+	 * @param mixed $value Input value.
+	 * @return bool
+	 */
+	public function sanitize_checkbox( mixed $value ): bool {
+		return $this->validate_boolean( $value ) ?? false;
+	}
+
+	/**
+	 * Get one validated setting, loading them all on first use.
+	 *
+	 * @since 2.0.0
+	 * @param string $key Option name.
+	 * @return mixed
+	 * @throws \LogicException When $key is not a setting.
+	 */
+	private function get_value( string $key ): mixed {
+		$values = $this->load();
+
+		if ( ! array_key_exists( $key, $values ) ) {
+			throw new \LogicException( sprintf( 'Tidy Resize Images: %s is not a setting.', esc_html( $key ) ) );
+		}
+
+		return $values[ $key ];
+	}
+
+	/**
+	 * Read and validate every setting; an invalid stored value takes the default and is logged.
+	 *
+	 * @since 2.0.0
+	 * @return array<string,mixed>
+	 */
+	private function load(): array {
+		if ( null === $this->values ) {
+			$defaults = get_default_settings();
+			$values   = array();
+
+			foreach ( $this->get_rules() as $key => $rule ) {
+				// A null default marks a missing option: get_option() never returns null for a stored one.
+				$stored = get_option( $key, null );
+				$value  = $defaults[ $key ];
+
+				if ( null !== $stored ) {
+					$validated = ( $rule['validate'] )( $stored );
+
+					if ( null === $validated ) {
+						$this->log_error_once(
+							sprintf(
+								'%s: stored value %s is not valid; using the default %s.',
+								$key,
+								wp_json_encode( $stored ),
+								wp_json_encode( $value )
+							)
+						);
+					} else {
+						$value = $validated;
+					}
+				}
+
+				$values[ $key ] = $value;
+			}
+
+			$this->values = $values;
+		}
+
+		return $this->values;
+	}
+
+	/**
+	 * Get the validation rules for every setting, keyed by option name.
+	 *
+	 * 'validate' returns the cleaned value, or null when the value is not valid.
+	 * 'sanitize' names the method register_setting() calls on save.
+	 *
+	 * @since 2.0.0
+	 * @return array<string,array{type: string, validate: callable, sanitize: string}>
+	 */
+	private function get_rules(): array {
+		if ( null === $this->rules ) {
+			$validate_boolean = fn( mixed $value ): ?bool => $this->validate_boolean( $value );
+			$validate_quality = fn( mixed $value ): ?int => $this->validate_range( $value, QUALITY_MIN, QUALITY_MAX );
+
+			$this->rules = array(
+				OPTION_LIMITS_MAX_EDGE                 => array(
+					'type'     => 'integer',
+					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, EDGE_MIN, EDGE_MAX ),
+					'sanitize' => 'sanitize_max_edge',
+				),
+				OPTION_LIMITS_MAX_BYTES                => array(
+					'type'     => 'integer',
+					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, BYTES_MIN, BYTES_MAX ),
+					'sanitize' => 'sanitize_max_bytes',
+				),
+				OPTION_FORMAT_LOSSY_TARGET             => array(
+					'type'     => 'string',
+					'validate' => fn( mixed $value ): ?string => $this->validate_choice( $value, $this->get_lossy_target_mimes() ),
+					'sanitize' => 'sanitize_lossy_target',
+				),
+				OPTION_FORMAT_LOSSY_QUALITY            => array(
+					'type'     => 'integer',
+					'validate' => $validate_quality,
+					'sanitize' => 'sanitize_lossy_quality',
+				),
+				OPTION_FORMAT_ALPHA_TARGET             => array(
+					'type'     => 'string',
+					'validate' => fn( mixed $value ): ?string => $this->validate_choice( $value, $this->get_alpha_target_mimes() ),
+					'sanitize' => 'sanitize_alpha_target',
+				),
+				OPTION_FORMAT_ALPHA_QUALITY            => array(
+					'type'     => 'integer',
+					'validate' => $validate_quality,
+					'sanitize' => 'sanitize_alpha_quality',
+				),
+				OPTION_FORMAT_JPEG_QUALITY             => array(
+					'type'     => 'integer',
+					'validate' => $validate_quality,
+					'sanitize' => 'sanitize_jpeg_quality',
+				),
+				OPTION_BEHAVIOUR_DRY_RUN               => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_STRIP_EXIF            => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_BACKUP_ORIGINALS      => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS  => array(
+					'type'     => 'integer',
+					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, TRASH_RETENTION_DAYS_MIN, TRASH_RETENTION_DAYS_MAX ),
+					'sanitize' => 'sanitize_trash_retention_days',
+				),
+				OPTION_BEHAVIOUR_EXCLUDED_MIMES        => array(
+					'type'     => 'array',
+					'validate' => fn( mixed $value ): ?array => $this->validate_mime_list( $value ),
+					'sanitize' => 'sanitize_mime_list',
+				),
+				OPTION_BEHAVIOUR_SR_POSTS              => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_SR_POSTMETA           => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+			);
+		}
+
+		return $this->rules;
+	}
+
+	/**
+	 * Validate an integer within a range; numeric strings are accepted.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $value   Value to check.
+	 * @param int   $minimum Lowest accepted value.
+	 * @param int   $maximum Highest accepted value.
+	 * @return ?int The integer, or null if it is not an integer in range.
+	 */
+	private function validate_range( mixed $value, int $minimum, int $maximum ): ?int {
+		$number = filter_var(
+			$value,
+			FILTER_VALIDATE_INT,
+			array(
+				'options' => array(
+					'min_range' => $minimum,
+					'max_range' => $maximum,
+				),
+			)
+		);
+
+		return false === $number ? null : $number;
+	}
+
+	/**
+	 * Validate a boolean; '1', 'yes', 'on', 'true' and their opposites are accepted.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $value Value to check.
+	 * @return ?bool The boolean, or null if the value is not recognisably one.
+	 */
+	private function validate_boolean( mixed $value ): ?bool {
+		return filter_var( $value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+	}
+
+	/**
+	 * Validate a string against a list of allowed values.
+	 *
+	 * @since 2.0.0
+	 * @param mixed             $value   Value to check.
+	 * @param array<int,string> $choices Allowed values.
+	 * @return ?string The value, or null if it is not one of $choices.
+	 */
+	private function validate_choice( mixed $value, array $choices ): ?string {
+		return is_string( $value ) && in_array( $value, $choices, true ) ? $value : null;
+	}
+
+	/**
+	 * Validate a list of MIME types, keeping only known image types.
+	 *
+	 * @since 2.0.0
+	 * @param mixed $value Value to check.
+	 * @return ?array<int,string> The surviving types, or null if the value is not an array.
+	 */
+	private function validate_mime_list( mixed $value ): ?array {
+		$mimes = null;
+
+		if ( is_array( $value ) ) {
+			$strings = array_filter( $value, 'is_string' );
+			$mimes   = array_values( array_unique( array_intersect( $strings, $this->get_known_image_mimes() ) ) );
+		}
+
+		return $mimes;
+	}
+
+	/**
+	 * Log a settings problem unless the same message was already logged this request.
+	 *
+	 * @since 2.0.0
+	 * @param string $message Message to log.
+	 */
+	private function log_error_once( string $message ): void {
+		if ( ! array_key_exists( $message, $this->logged_errors ) ) {
+			$this->logged_errors[ $message ] = true;
+			log_error( 'Settings: ' . $message );
+		}
 	}
 }

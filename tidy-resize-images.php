@@ -16,13 +16,6 @@
  * @package Tidy_Resize_Images
  */
 
-/*
- * Entry-point file stays in the root namespace so that the plugin path
- * constants below are accessible without qualification from any caller
- * (themes, mu-plugins, drop-ins). All implementation classes live under
- * the Tidy_Resize_Images namespace inside includes/.
- */
-
 defined( 'ABSPATH' ) || die();
 
 define( 'TRI_PLUGIN_FILE', __FILE__ );
@@ -57,54 +50,41 @@ if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_C
 }
 
 /**
- * Bootstrap the plugin: instantiate the orchestrator and register hooks.
+ * Write default settings and schedule the daily cron events.
  *
- * Stored on a global so other code can reach it via tri_get_plugin()
- * without re-instantiating.
- *
- * @since 0.1.0
- *
- * @return void
- */
-function tri_plugin_run(): void {
-	global $tri_plugin_instance;
-
-	$tri_plugin_instance = new \Tidy_Resize_Images\Plugin();
-	$tri_plugin_instance->run();
-}
-tri_plugin_run();
-
-/**
- * Activation hook: schedule the daily bulk-processor cron.
- *
- * Idempotent — only schedules if not already scheduled. Initial run is
- * delayed by an hour so activation doesn't immediately spike CPU.
+ * Activation doesn't fire for must-use installs; Plugin::check_first_run() covers those.
  *
  * @since 0.1.0
- *
- * @return void
  */
 function tri_plugin_activate(): void {
-	if ( ! wp_next_scheduled( \Tidy_Resize_Images\CRON_HOOK_BULK ) ) {
-		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\CRON_HOOK_BULK );
-	}
+	Tidy_Resize_Images\write_default_settings();
 
-	if ( ! wp_next_scheduled( \Tidy_Resize_Images\CRON_HOOK_TRASH ) ) {
-		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', \Tidy_Resize_Images\CRON_HOOK_TRASH );
+	foreach ( array( Tidy_Resize_Images\CRON_HOOK_BULK, Tidy_Resize_Images\CRON_HOOK_TRASH ) as $tri_cron_hook ) {
+		if ( ! wp_next_scheduled( $tri_cron_hook ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', $tri_cron_hook );
+		}
 	}
 }
 
 /**
- * Deactivation hook: clear the scheduled cron event.
+ * Clear the scheduled cron events.
  *
  * @since 0.1.0
- *
- * @return void
  */
 function tri_plugin_deactivate(): void {
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_BULK );
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_TRASH );
+	wp_clear_scheduled_hook( Tidy_Resize_Images\CRON_HOOK_BULK );
+	wp_clear_scheduled_hook( Tidy_Resize_Images\CRON_HOOK_TRASH );
 }
 
 register_activation_hook( __FILE__, 'tri_plugin_activate' );
 register_deactivation_hook( __FILE__, 'tri_plugin_deactivate' );
+
+/**
+ * Start the plugin.
+ *
+ * @since 0.1.0
+ */
+function tri_plugin_run(): void {
+	Tidy_Resize_Images\Plugin::instance()->run();
+}
+tri_plugin_run();

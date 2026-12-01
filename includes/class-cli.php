@@ -561,7 +561,7 @@ class CLI {
 			return (bool) $flag;
 		}
 
-		return (bool) get_plugin()->get_settings()->get( OPTION_BEHAVIOUR_DRY_RUN );
+		return Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
 	}
 
 	/**

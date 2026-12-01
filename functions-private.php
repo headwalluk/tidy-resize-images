@@ -1,12 +1,9 @@
 <?php
 /**
- * Internal helper functions for the plugin.
- *
- * Namespaced to Tidy_Resize_Images so symbols don't leak to the global
- * scope. Use tri_* aliases (in the entry-point file) only when a caller
- * cannot reach into our namespace.
+ * Helper functions private to the plugin.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -14,15 +11,72 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Get the global plugin instance.
+ * Get every setting's default, keyed by option name.
  *
- * @since 0.1.0
- *
- * @return Plugin
+ * @since 2.0.0
+ * @return array<string,mixed>
  */
-function get_plugin(): Plugin {
-	global $tri_plugin_instance;
-	return $tri_plugin_instance;
+function get_default_settings(): array {
+	static $default_settings = null;
+
+	if ( null === $default_settings ) {
+		$default_settings = array(
+			OPTION_LIMITS_MAX_EDGE                 => DEFAULT_MAX_EDGE,
+			OPTION_LIMITS_MAX_BYTES                => DEFAULT_MAX_BYTES,
+			OPTION_FORMAT_LOSSY_TARGET             => DEFAULT_LOSSY_TARGET,
+			OPTION_FORMAT_LOSSY_QUALITY            => DEFAULT_LOSSY_QUALITY,
+			OPTION_FORMAT_ALPHA_TARGET             => DEFAULT_ALPHA_TARGET,
+			OPTION_FORMAT_ALPHA_QUALITY            => DEFAULT_ALPHA_QUALITY,
+			OPTION_FORMAT_JPEG_QUALITY             => DEFAULT_JPEG_QUALITY,
+			OPTION_BEHAVIOUR_DRY_RUN               => DEFAULT_DRY_RUN,
+			OPTION_BEHAVIOUR_STRIP_EXIF            => DEFAULT_STRIP_EXIF,
+			OPTION_BEHAVIOUR_BACKUP_ORIGINALS      => DEFAULT_BACKUP_ORIGINALS,
+			OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS  => DEFAULT_TRASH_RETENTION_DAYS,
+			OPTION_BEHAVIOUR_EXCLUDED_MIMES        => DEFAULT_EXCLUDED_MIMES,
+			OPTION_BEHAVIOUR_SR_POSTS              => DEFAULT_SR_POSTS,
+			OPTION_BEHAVIOUR_SR_POSTMETA           => DEFAULT_SR_POSTMETA,
+			OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => DEFAULT_DELETE_DATA_ON_UNINSTALL,
+		);
+	}
+
+	return $default_settings;
+}
+
+/**
+ * Write every missing setting's default and record the plugin version.
+ *
+ * @since 2.0.0
+ */
+function write_default_settings(): void {
+	foreach ( get_default_settings() as $key => $value ) {
+		if ( false === get_option( $key ) ) {
+			add_option( $key, $value );
+		}
+	}
+
+	update_option( OPTION_VERSION, TRI_PLUGIN_VERSION );
+}
+
+/**
+ * Log routine flow tracing; written only when WP_DEBUG is on.
+ *
+ * @since 2.0.0
+ * @param string $message Message to log.
+ */
+function log( string $message ): void {
+	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		error_log( __NAMESPACE__ . ': ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Flow tracing under WP_DEBUG only.
+	}
+}
+
+/**
+ * Log a failure; always written, whatever WP_DEBUG says.
+ *
+ * @since 2.0.0
+ * @param string $message Message to log.
+ */
+function log_error( string $message ): void {
+	error_log( __NAMESPACE__ . ' [error]: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Failures log unconditionally.
 }
 
 /**
@@ -189,8 +243,7 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
  * @return void
  */
 function run_bulk_cron(): void {
-	$settings = get_plugin()->get_settings();
-	$dry_run  = (bool) $settings->get( OPTION_BEHAVIOUR_DRY_RUN );
+	$dry_run = Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
 
 	$bp = new Bulk_Processor();
 	$bp->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
@@ -213,8 +266,7 @@ function run_bulk_cron(): void {
  * @return void
  */
 function run_trash_retention_cron(): void {
-	$settings  = get_plugin()->get_settings();
-	$retention = (int) $settings->get( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
+	$retention = Plugin::instance()->get_settings()->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
 
 	Trash_Manager::purge_expired( $retention, false );
 }

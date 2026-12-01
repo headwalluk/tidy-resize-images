@@ -26,9 +26,9 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 
 $tri_bp         = new Bulk_Processor();
 $tri_candidates = $tri_bp->count_candidates();
-$tri_settings   = get_plugin()->get_settings();
-$tri_dry_run    = (bool) $tri_settings->get( OPTION_BEHAVIOUR_DRY_RUN );
-$tri_backup     = (bool) $tri_settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_settings   = Plugin::instance()->get_settings();
+$tri_dry_run    = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_backup     = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 // --- Page heading + intro ------------------------------------------------.
 

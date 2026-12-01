@@ -10,15 +10,19 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Plugin orchestrator.
- *
- * Owns the plugin lifecycle: lazy-instantiates collaborators and registers
- * WordPress hooks. Add new top-level features by adding a new collaborator
- * accessor (get_*) and wiring its hooks in run().
+ * Plugin orchestrator: wires every hook and owns the shared instances.
  *
  * @since 0.1.0
  */
 class Plugin {
+
+	/**
+	 * Single instance of the class.
+	 *
+	 * @since 2.0.0
+	 * @var ?Plugin
+	 */
+	private static ?Plugin $instance = null;
 
 	/**
 	 * Lazy-loaded admin hooks collaborator.
@@ -30,11 +34,7 @@ class Plugin {
 	private ?Admin_Hooks $admin_hooks = null;
 
 	/**
-	 * Lazy-loaded settings collaborator.
-	 *
-	 * Per the project's settings-API pattern, this must be instantiated
-	 * before admin_init fires so register_setting() calls land in time.
-	 * `run()` resolves it eagerly inside the is_admin() branch.
+	 * Settings instance; created on first use by get_settings().
 	 *
 	 * @var Settings|null
 	 */
@@ -61,6 +61,20 @@ class Plugin {
 	private ?Media_Library_Hooks $media_library_hooks = null;
 
 	/**
+	 * Get the single instance of the class.
+	 *
+	 * @since 2.0.0
+	 * @return Plugin
+	 */
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
 	 * Register all WordPress hooks.
 	 *
 	 * Front-end runs only the textdomain loader. Admin-only collaborators
@@ -72,7 +86,14 @@ class Plugin {
 	 * @return void
 	 */
 	public function run(): void {
+		$settings = $this->get_settings();
+
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+
+		// Settings: reload validated values after any write.
+		add_action( 'added_option', array( $settings, 'flush_cache' ) );
+		add_action( 'updated_option', array( $settings, 'flush_cache' ) );
+		add_action( 'deleted_option', array( $settings, 'flush_cache' ) );
 
 		// Upload handler must register globally — uploads can originate from
 		// front-end forms (REST endpoints, plugin upload widgets, etc.).
@@ -97,11 +118,12 @@ class Plugin {
 		}
 
 		if ( is_admin() ) {
-			$settings      = $this->get_settings();
 			$admin_hooks   = $this->get_admin_hooks();
 			$media_library = $this->get_media_library_hooks();
 
-			add_action( 'admin_init', array( $settings, 'register' ) );
+			// Defaults for must-use installs, where the activation hook never fires.
+			add_action( 'admin_init', array( $this, 'check_first_run' ), 1 );
+			add_action( 'admin_init', array( $settings, 'register_settings' ) );
 			add_action( 'admin_menu', array( $admin_hooks, 'register_menu' ) );
 			add_action( 'admin_notices', array( $admin_hooks, 'render_notices' ) );
 			add_action( 'admin_enqueue_scripts', array( $admin_hooks, 'enqueue_assets' ) );
@@ -132,16 +154,27 @@ class Plugin {
 	/**
 	 * Load the plugin's translations.
 	 *
-	 * The text-domain literal is intentionally not abstracted to a constant.
-	 * WordPress's i18n tooling (and the WordPress.WP.I18n PHPCS sniff) both
-	 * expect the literal string to appear at the call site.
-	 *
 	 * @since 0.1.0
-	 *
-	 * @return void
 	 */
 	public function load_textdomain(): void {
-		load_plugin_textdomain( 'tidy-resize-images', false, TRI_PLUGIN_BASENAME . '/languages' );
+		load_plugin_textdomain( 'tidy-resize-images', false, dirname( TRI_PLUGIN_BASENAME ) . '/languages' );
+	}
+
+	/**
+	 * Write defaults on the first admin request after install, and record version changes.
+	 *
+	 * @since 2.0.0
+	 */
+	public function check_first_run(): void {
+		$stored_version = get_option( OPTION_VERSION );
+
+		if ( false === $stored_version ) {
+			write_default_settings();
+		} elseif ( TRI_PLUGIN_VERSION !== $stored_version ) {
+			update_option( OPTION_VERSION, TRI_PLUGIN_VERSION );
+		} else {
+			// Stored version is already current.
+		}
 	}
 
 	/**

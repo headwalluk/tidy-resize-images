@@ -170,9 +170,10 @@ Both short keys (e.g. `max_edge`) and full `wp_options` names (e.g.
 
 ### `wp tidy-images settings set <key> <value>`
 
-Write a setting. Values route through the same sanitisers the admin
-UI uses, so out-of-range numbers get clamped, unknown enum values
-get rejected, etc.
+Write a setting. Values are validated exactly as the admin settings page
+validates them. An out-of-range number or an unknown choice is rejected
+with an error and nothing is stored. Add `--dry-run` to validate a value
+without storing it.
 
 ```bash
 wp tidy-images settings set max_edge 2560
@@ -204,6 +205,7 @@ Booleans accept any of `1 / 0 / true / false / yes / no / on / off`.
 | `excluded_mimes`       | `tri_behaviour_excluded_mimes`          | array  |
 | `sr_posts`             | `tri_behaviour_sr_posts`                | bool   |
 | `sr_postmeta`          | `tri_behaviour_sr_postmeta`             | bool   |
+| `delete_data_on_uninstall` | `tri_behaviour_delete_data_on_uninstall` | bool |
 
 ## Pipeline recipes
 

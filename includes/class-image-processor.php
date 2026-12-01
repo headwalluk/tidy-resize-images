@@ -139,18 +139,18 @@ class Image_Processor {
 	 */
 	public static function from_settings( ?Settings $settings = null ): array {
 		if ( is_null( $settings ) ) {
-			$settings = get_plugin()->get_settings();
+			$settings = Plugin::instance()->get_settings();
 		}
 
 		return array(
-			'max_edge'       => (int) $settings->get( OPTION_LIMITS_MAX_EDGE ),
-			'lossy_target'   => (string) $settings->get( OPTION_FORMAT_LOSSY_TARGET ),
-			'lossy_quality'  => (int) $settings->get( OPTION_FORMAT_LOSSY_QUALITY ),
-			'alpha_target'   => (string) $settings->get( OPTION_FORMAT_ALPHA_TARGET ),
-			'alpha_quality'  => (int) $settings->get( OPTION_FORMAT_ALPHA_QUALITY ),
-			'jpeg_quality'   => (int) $settings->get( OPTION_FORMAT_JPEG_QUALITY ),
-			'strip_exif'     => (bool) $settings->get( OPTION_BEHAVIOUR_STRIP_EXIF ),
-			'excluded_mimes' => (array) $settings->get( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
+			'max_edge'       => $settings->get_int( OPTION_LIMITS_MAX_EDGE ),
+			'lossy_target'   => $settings->get_string( OPTION_FORMAT_LOSSY_TARGET ),
+			'lossy_quality'  => $settings->get_int( OPTION_FORMAT_LOSSY_QUALITY ),
+			'alpha_target'   => $settings->get_string( OPTION_FORMAT_ALPHA_TARGET ),
+			'alpha_quality'  => $settings->get_int( OPTION_FORMAT_ALPHA_QUALITY ),
+			'jpeg_quality'   => $settings->get_int( OPTION_FORMAT_JPEG_QUALITY ),
+			'strip_exif'     => $settings->get_bool( OPTION_BEHAVIOUR_STRIP_EXIF ),
+			'excluded_mimes' => $settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
 		);
 	}
 

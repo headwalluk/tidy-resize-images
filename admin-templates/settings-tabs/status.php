@@ -21,7 +21,7 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-$tri_settings = get_plugin()->get_settings();
+$tri_settings = Plugin::instance()->get_settings();
 $tri_caps     = new Capabilities();
 $tri_summary  = $tri_caps->get_summary();
 $tri_rules    = Image_Processor::from_settings( $tri_settings );

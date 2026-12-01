@@ -10,10 +10,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Updates through WordPress's update screen, from GitHub Releases. The `tri_updater_enabled`
   filter turns this off for a site (`docs/developers/hooks-and-filters.md`).
+- **Settings → Behaviour → Uninstall** (`delete_data_on_uninstall`): opt in to deleting the
+  plugin's settings and per-image records when it is deleted. Off by default.
+- `wp tidy-images settings set` takes `--dry-run`.
 
 ### Changed
+- **`wp tidy-images settings set` rejects an invalid value** with an error and stores
+  nothing. It used to clamp an out-of-range number silently. Unknown MIME types in
+  `excluded_mimes` are reported and left out.
+- A setting stored with an invalid value (edited directly in the database) now falls back
+  to its default and is logged, instead of being used as it was.
 - `readme.txt` is gone. Its install steps and FAQ are now in `docs/getting-started.md` and
   `docs/faq.md`.
+
+### Fixed
+- Translations were loaded from a path that doesn't exist
+  (`tidy-resize-images.php/languages`). They now load from the plugin's `languages/`
+  directory. (since 0.1.0)
+- On a must-use install, where activation never runs, defaults are now written on the
+  first admin request.
+
+### Removed
+- The `$tri_plugin_instance` global. Nothing documented it; code that needs the plugin
+  should use its hooks.
 
 ## [1.0.0] - 2026-09-02
 

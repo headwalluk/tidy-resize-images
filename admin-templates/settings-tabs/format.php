@@ -18,13 +18,13 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-$tri_settings       = get_plugin()->get_settings();
+$tri_settings       = Plugin::instance()->get_settings();
 $tri_caps           = new Capabilities();
-$tri_lossy_target   = (string) $tri_settings->get( OPTION_FORMAT_LOSSY_TARGET );
-$tri_lossy_quality  = (int) $tri_settings->get( OPTION_FORMAT_LOSSY_QUALITY );
-$tri_alpha_target   = (string) $tri_settings->get( OPTION_FORMAT_ALPHA_TARGET );
-$tri_alpha_quality  = (int) $tri_settings->get( OPTION_FORMAT_ALPHA_QUALITY );
-$tri_jpeg_quality   = (int) $tri_settings->get( OPTION_FORMAT_JPEG_QUALITY );
+$tri_lossy_target   = $tri_settings->get_string( OPTION_FORMAT_LOSSY_TARGET );
+$tri_lossy_quality  = $tri_settings->get_int( OPTION_FORMAT_LOSSY_QUALITY );
+$tri_alpha_target   = $tri_settings->get_string( OPTION_FORMAT_ALPHA_TARGET );
+$tri_alpha_quality  = $tri_settings->get_int( OPTION_FORMAT_ALPHA_QUALITY );
+$tri_jpeg_quality   = $tri_settings->get_int( OPTION_FORMAT_JPEG_QUALITY );
 $tri_avif_supported = $tri_caps->supports( MIME_AVIF );
 
 /**
@@ -102,7 +102,7 @@ echo '<table class="form-table" role="presentation"><tbody>';
 // --- Lossy target ---------------------------------------------------------.
 $tri_lossy_select = $tri_render_target_select(
 	OPTION_FORMAT_LOSSY_TARGET,
-	Settings::lossy_target_mimes(),
+	$tri_settings->get_lossy_target_mimes(),
 	$tri_lossy_target,
 	$tri_caps,
 	$tri_mime_label
@@ -131,7 +131,7 @@ printf(
 // --- Alpha-preserving target ---------------------------------------------.
 $tri_alpha_select = $tri_render_target_select(
 	OPTION_FORMAT_ALPHA_TARGET,
-	Settings::alpha_target_mimes(),
+	$tri_settings->get_alpha_target_mimes(),
 	$tri_alpha_target,
 	$tri_caps,
 	$tri_mime_label

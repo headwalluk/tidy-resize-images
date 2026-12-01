@@ -139,13 +139,13 @@ class Upload_Handler {
 			return false;
 		}
 
-		$settings = get_plugin()->get_settings();
+		$settings = Plugin::instance()->get_settings();
 
 		// Dry-run setting suppresses upload-time processing entirely — operator
 		// who's previewing should not have new uploads silently processed.
 		// Bulk runs honour dry-run via the Result, but uploads have no UI to
 		// surface a planned action, so we just no-op.
-		if ( (bool) $settings->get( OPTION_BEHAVIOUR_DRY_RUN ) ) {
+		if ( $settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN ) ) {
 			return false;
 		}
 

@@ -121,10 +121,10 @@ class Attachment_Processor {
 			return $result;
 		}
 
-		$settings       = get_plugin()->get_settings();
+		$settings       = Plugin::instance()->get_settings();
 		$rules          = Image_Processor::from_settings( $settings );
 		$hash           = Image_Processor::settings_hash( $rules );
-		$backup_enabled = (bool) $settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+		$backup_enabled = $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 		// Skip-memo: previous attempt already discarded under these settings.
 		if ( Skip_Memo::should_skip( $id, $hash ) ) {
@@ -332,7 +332,7 @@ class Attachment_Processor {
 		// existing attachments with content references.
 		if ( $filename_changed && ! empty( $orig_metadata ) && ! empty( $new_meta ) ) {
 			$sr = new Search_Replace();
-			$sr->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $settings->sr_scope(), false );
+			$sr->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $settings->get_search_replace_scope(), false );
 		}
 
 		update_post_meta( $id, META_PROCESSED_AT, now_formatted() );

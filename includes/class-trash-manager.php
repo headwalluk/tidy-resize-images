@@ -300,7 +300,7 @@ class Trash_Manager {
 					// restored state — Search_Replace::rewrite_attachment_rename
 					// derives the right pairs from the metadata diff.
 					if ( $filename_changed && is_array( $pre_restore_meta ) && is_array( $metadata ) ) {
-						$scope = get_plugin()->get_settings()->sr_scope();
+						$scope = Plugin::instance()->get_settings()->get_search_replace_scope();
 						$sr    = new Search_Replace();
 						$sr->rewrite_attachment_rename( $attachment_id, $pre_restore_meta, $metadata, $scope, false );
 					}

@@ -79,7 +79,7 @@ foreach ( $tri_tabs as $tri_slug => $tri_label ) {
 // --- Settings API form ----------------------------------------------------.
 
 ob_start();
-settings_fields( Settings::option_group() );
+settings_fields( SETTINGS_GROUP );
 $tri_settings_fields_html = ob_get_clean();
 
 ob_start();

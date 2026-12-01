@@ -19,14 +19,15 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-$tri_settings       = get_plugin()->get_settings();
-$tri_dry_run        = (bool) $tri_settings->get( OPTION_BEHAVIOUR_DRY_RUN );
-$tri_strip_exif     = (bool) $tri_settings->get( OPTION_BEHAVIOUR_STRIP_EXIF );
-$tri_backup         = (bool) $tri_settings->get( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
-$tri_retention_days = (int) $tri_settings->get( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
-$tri_excluded_mimes = (array) $tri_settings->get( OPTION_BEHAVIOUR_EXCLUDED_MIMES );
-$tri_sr_posts       = (bool) $tri_settings->get( OPTION_BEHAVIOUR_SR_POSTS );
-$tri_sr_postmeta    = (bool) $tri_settings->get( OPTION_BEHAVIOUR_SR_POSTMETA );
+$tri_settings       = Plugin::instance()->get_settings();
+$tri_dry_run        = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_strip_exif     = $tri_settings->get_bool( OPTION_BEHAVIOUR_STRIP_EXIF );
+$tri_backup         = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_retention_days = $tri_settings->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
+$tri_excluded_mimes = $tri_settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_MIMES );
+$tri_sr_posts       = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS );
+$tri_sr_postmeta    = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA );
+$tri_is_delete_data = $tri_settings->get_bool( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL );
 
 /**
  * Friendly display label for a MIME type used in the excluded-MIMEs list.
@@ -102,7 +103,7 @@ printf(
 // --- Excluded MIMEs -------------------------------------------------------.
 $tri_mime_checkboxes = '';
 
-foreach ( Settings::known_image_mimes() as $tri_mime ) {
+foreach ( $tri_settings->get_known_image_mimes() as $tri_mime ) {
 	$tri_is_excluded      = in_array( $tri_mime, $tri_excluded_mimes, true );
 	$tri_mime_checkboxes .= sprintf(
 		'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s[]" value="%2$s"%3$s /> <code>%2$s</code> &nbsp; %4$s</label>',
@@ -142,5 +143,15 @@ printf(
 	esc_html__( 'When the processor renames a file (e.g. PNG → WebP), references in these tables are rewritten. Disable a scope only if you know references will be updated by another mechanism. wp_options and multisite tables are out of v1 scope.', 'tidy-resize-images' )
 );
 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+
+// --- Delete data on uninstall ---------------------------------------------.
+printf(
+	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
+	esc_html__( 'Uninstall', 'tidy-resize-images' ),
+	esc_attr( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL ),
+	checked( $tri_is_delete_data, true, false ),
+	esc_html__( 'Delete all plugin data when the plugin is deleted', 'tidy-resize-images' ),
+	esc_html__( 'Removes the settings and the per-image records (protection flags, processing logs, backup records). Backed-up originals in wp-content/uploads/tri-trash/ are never deleted; purge them from the Trash page first if you want them gone. Leave this off to keep everything for a reinstall.', 'tidy-resize-images' )
+);
 
 echo '</tbody></table>';

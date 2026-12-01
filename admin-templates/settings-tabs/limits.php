@@ -16,9 +16,9 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-$tri_settings  = get_plugin()->get_settings();
-$tri_max_edge  = (int) $tri_settings->get( OPTION_LIMITS_MAX_EDGE );
-$tri_max_bytes = (int) $tri_settings->get( OPTION_LIMITS_MAX_BYTES );
+$tri_settings  = Plugin::instance()->get_settings();
+$tri_max_edge  = $tri_settings->get_int( OPTION_LIMITS_MAX_EDGE );
+$tri_max_bytes = $tri_settings->get_int( OPTION_LIMITS_MAX_BYTES );
 
 printf(
 	'<h2>%s</h2><p class="tri-help">%s</p>',
