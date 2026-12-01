@@ -16,3 +16,12 @@ Trash**. Deleting the plugin leaves that directory in place.
 
 Yes, where the server's PHP supports it (GD with libavif, or Imagick with AVIF support). The
 plugin checks at runtime and falls back to WebP otherwise.
+
+## What happens when I delete the plugin?
+
+By default, nothing is removed except its scheduled tasks: settings and per-image records
+(protection flags, processing logs, backup records) stay, ready for a reinstall. To remove
+them as well, tick **Settings → Behaviour → Uninstall** before deleting the plugin.
+
+Backed-up originals in `wp-content/uploads/tri-trash/` are never deleted by uninstalling.
+Purge them from **Tidy Images → Trash** first if you want them gone.

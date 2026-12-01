@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`wp tidy-images settings set` rejects an invalid value** with an error and stores
   nothing. It used to clamp an out-of-range number silently. Unknown MIME types in
   `excluded_mimes` are reported and left out.
+- **Deleting the plugin no longer deletes its data unless you opt in** (Settings →
+  Behaviour → Uninstall). It used to delete every setting and per-image record. Backed-up
+  originals are still never deleted.
 - A setting stored with an invalid value (edited directly in the database) now falls back
   to its default and is logged, instead of being used as it was.
 - `readme.txt` is gone. Its install steps and FAQ are now in `docs/getting-started.md` and

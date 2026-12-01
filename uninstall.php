@@ -1,82 +1,75 @@
 <?php
 /**
- * Uninstall routine for Tidy Resize Images.
+ * Uninstaller.
  *
- * Runs only when the operator deletes the plugin from the Plugins screen
- * (or via `wp plugin uninstall`). Removes every option and post-meta key
- * the plugin created, and clears its scheduled cron events.
- *
- * Deliberately NOT removed: the backed-up originals under
- * `wp-content/uploads/tri-trash/`. Those are the operator's source
- * images — deleting the plugin must never destroy the one copy of a file
- * we were trusted to safeguard. Originals are purged explicitly from the
- * Trash page (or by removing the directory) before or after uninstalling.
- *
- * WordPress loads only this file during uninstall — not the plugin
- * bootstrap — so we pull in `constants.php` for the option/meta key names
- * rather than hard-coding (and risking drift from) their literals.
+ * Runs when the plugin is deleted from the Plugins screen, not on deactivation. Deletes
+ * nothing unless the "Delete all plugin data" setting is on, and never deletes the
+ * backed-up originals in wp-content/uploads/tri-trash/.
  *
  * @package Tidy_Resize_Images
+ * @since 0.6.0
  */
+
+namespace Tidy_Resize_Images;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || die();
 
 require_once __DIR__ . '/constants.php';
+require_once __DIR__ . '/includes/class-github-updater.php';
 
 /**
- * Remove all plugin options, post meta, and scheduled events for the
- * current site.
+ * Delete the current site's options, post meta and updater cache, if the site opted in.
  *
  * @since 0.6.0
- *
- * @return void
  */
-function tri_uninstall_cleanup_site() {
-	$options = array(
-		\Tidy_Resize_Images\OPTION_LIMITS_MAX_EDGE,
-		\Tidy_Resize_Images\OPTION_LIMITS_MAX_BYTES,
-		\Tidy_Resize_Images\OPTION_FORMAT_LOSSY_TARGET,
-		\Tidy_Resize_Images\OPTION_FORMAT_LOSSY_QUALITY,
-		\Tidy_Resize_Images\OPTION_FORMAT_ALPHA_TARGET,
-		\Tidy_Resize_Images\OPTION_FORMAT_ALPHA_QUALITY,
-		\Tidy_Resize_Images\OPTION_FORMAT_JPEG_QUALITY,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_DRY_RUN,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_STRIP_EXIF,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_BACKUP_ORIGINALS,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_EXCLUDED_MIMES,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_SR_POSTS,
-		\Tidy_Resize_Images\OPTION_BEHAVIOUR_SR_POSTMETA,
+function uninstall_site(): void {
+	global $wpdb;
+
+	wp_clear_scheduled_hook( CRON_HOOK_BULK );
+	wp_clear_scheduled_hook( CRON_HOOK_TRASH );
+
+	$is_delete_data = (bool) filter_var(
+		get_option( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL, DEFAULT_DELETE_DATA_ON_UNINSTALL ),
+		FILTER_VALIDATE_BOOLEAN
 	);
 
-	foreach ( $options as $option ) {
-		delete_option( $option );
+	if ( $is_delete_data ) {
+		// Keys are found by prefix so data from older versions goes too; each is then
+		// deleted through the WordPress API so object caches are cleared with it.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off prefix lookup at uninstall; there is no API for it.
+		$meta_keys = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE %s",
+				$wpdb->esc_like( META_PREFIX ) . '%'
+			)
+		);
+
+		$option_names = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( OPTION_PREFIX ) . '%'
+			)
+		);
+		// phpcs:enable
+
+		foreach ( $meta_keys as $meta_key ) {
+			delete_post_meta_by_key( $meta_key );
+		}
+
+		foreach ( $option_names as $option_name ) {
+			delete_option( $option_name );
+		}
+
+		Github_Updater::delete_cache( basename( __DIR__ ) );
 	}
-
-	$meta_keys = array(
-		\Tidy_Resize_Images\META_PROTECTED,
-		\Tidy_Resize_Images\META_PROCESSED_AT,
-		\Tidy_Resize_Images\META_PROCESSING_LOG,
-		\Tidy_Resize_Images\META_BACKUP,
-		\Tidy_Resize_Images\META_CONVERSION_SKIPPED,
-	);
-
-	foreach ( $meta_keys as $meta_key ) {
-		delete_post_meta_by_key( $meta_key );
-	}
-
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_BULK );
-	wp_clear_scheduled_hook( \Tidy_Resize_Images\CRON_HOOK_TRASH );
 }
 
 if ( is_multisite() ) {
-	$tri_site_ids = get_sites( array( 'fields' => 'ids' ) );
-
-	foreach ( $tri_site_ids as $tri_site_id ) {
+	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $tri_site_id ) {
 		switch_to_blog( (int) $tri_site_id );
-		tri_uninstall_cleanup_site();
+		uninstall_site();
 		restore_current_blog();
 	}
 } else {
-	tri_uninstall_cleanup_site();
+	uninstall_site();
 }
