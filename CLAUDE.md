@@ -150,7 +150,7 @@ wp eval 'echo TRI_PLUGIN_VERSION;'
 | Changelog                            | `CHANGELOG.md`                                |
 | Operator/developer docs              | `docs/` (populated late in project)           |
 
-<!-- wp-translate:begin v=1.1.0 hash=5dfbee136248522998e9d08a909d4b3c8dded5657fac5795eb6849ba73946bd2 -->
+<!-- wp-translate:begin v=1.2.0 hash=751b99be6071ab747f45fadbc089c02f139112825fd9cae70999cab575105c52 -->
 ## Translating this plugin (wp-translate conventions)
 
 This plugin's `.po`/`.mo` files are generated from source by
@@ -190,14 +190,51 @@ printf( esc_html__( 'Welcome back, %s', 'tidy-resize-images' ), $name );
 Never split a sentence across multiple translation calls — word order differs
 between languages.
 
-### 3. Acronyms and technical tokens
+### 3. Use `_n()` for anything that can be counted
+
+Never build a count-dependent sentence by hand, and never settle for a single
+form that reads correctly only for one number. Languages differ in how many
+plural forms they have — English and German have two, French treats 0 as
+singular, Polish and Russian have three, Japanese has one, Arabic has six — and
+`_n()` is the only way to express that.
+
+```php
+// Wrong — "1 reviews", and untranslatable into languages with other forms
+printf( esc_html__( '%d reviews', 'tidy-resize-images' ), $count );
+
+// Right — wp-translate fills every form the target locale needs
+printf(
+    esc_html( _n( '%d review', '%d reviews', $count, 'tidy-resize-images' ) ),
+    $count
+);
+```
+
+Keep the placeholder in **both** forms, even when the singular reads fine
+without it (`'%d review'`, not `'One review'`) — some locales use the singular
+slot for other numbers too.
+
+For a short or ambiguous countable noun, use `_nx()` — the plural equivalent of
+`_x()` — so the context reaches DeepL:
+
+```php
+// "Review" alone is ambiguous: critique? opinion? inspection?
+_nx( '%d review', '%d reviews', $count, 'customer feedback on a company', 'tidy-resize-images' );
+```
+
+**Locales needing more than two forms will have their extra slots left empty for
+a human translator.** DeepL supplies a singular and a plural; nobody can invent
+Polish's third form from those, and wp-translate deliberately leaves it blank
+rather than filling it with a plausible guess. Expect to see empty
+`msgstr[2]` entries in `pl_PL` — that is correct behaviour, not a failure.
+
+### 4. Acronyms and technical tokens
 
 wp-translate keeps common acronyms (`TLS`, `API`, `SMTP`, `URL`, `ID`, `UTC`, …)
 verbatim automatically. If you introduce an unusual acronym or product name that
 must not be translated, keep it as its own standalone string so it is recognised,
 or ask the maintainer to add it to the tool's acronym list.
 
-### 4. Don't translate dates — let WordPress localise them
+### 5. Don't translate dates — let WordPress localise them
 
 Never add month or day-of-week names (full or abbreviated) as translatable
 strings. DeepL frequently mistranslates short forms like `Mon`, `Tue`, `Jan`,
@@ -215,7 +252,7 @@ $wp_locale->get_weekday_abbrev( $weekday_name ); // "Mon"
 For formatted dates, prefer `wp_date()` / `date_i18n()`, which localise month and
 day names automatically.
 
-### 5. English source dialect
+### 6. English source dialect
 
 Write source strings in standard English. wp-translate handles English targets
 locally (no DeepL): `en`/`en_US` use the source as-is, and `en_GB`/`en_AU`/… get
