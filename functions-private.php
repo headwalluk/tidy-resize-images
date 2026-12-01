@@ -149,6 +149,35 @@ function is_attachment_protected( int $attachment_id ): bool {
 }
 
 /**
+ * Check whether a value is an image attachment post.
+ *
+ * @since 2.0.0
+ * @param mixed $post Value to check.
+ * @return bool
+ */
+function is_image_attachment( mixed $post ): bool {
+	return $post instanceof \WP_Post
+		&& 'attachment' === $post->post_type
+		&& str_starts_with( (string) $post->post_mime_type, 'image/' );
+}
+
+/**
+ * Get the URL of a plugin asset, forced to https on an https request.
+ *
+ * The plugins_url() scheme comes from siteurl, so behind a TLS-terminating proxy that doesn't
+ * set HTTPS it returns http URLs, which browsers block as mixed content.
+ *
+ * @since 2.0.0
+ * @param string $relative_path Path from the plugin root, e.g. 'assets/admin/tri-admin.js'.
+ * @return string
+ */
+function get_asset_url( string $relative_path ): string {
+	$url = plugins_url( $relative_path, TRI_PLUGIN_FILE );
+
+	return is_ssl() ? set_url_scheme( $url, 'https' ) : $url;
+}
+
+/**
  * Current time as a human-readable string with timezone, per house style.
  *
  * Used by collaborators that record `_tri_processed_at` and similar

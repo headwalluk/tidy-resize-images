@@ -47,80 +47,64 @@ defined( 'ABSPATH' ) || die();
 class Media_Library_Hooks {
 
 	/**
-	 * Insert the "Tidy" column into the Media Library list-table just
-	 * before the date column (or appended if no date column is present).
-	 *
-	 * Hook: `manage_upload_columns`.
+	 * Insert the Tidy column before the date column, or at the end when there is none.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param array<string, string> $columns Existing columns.
+	 * @param mixed $columns Column labels keyed by column key.
 	 *
-	 * @return array<string, string>
+	 * @return mixed
 	 */
-	public function register_columns( array $columns ): array {
-		$new_columns = array();
-		$inserted    = false;
+	public function register_columns( mixed $columns ): mixed {
+		$result = $columns;
 
-		foreach ( $columns as $key => $label ) {
-			if ( 'date' === $key && ! $inserted ) {
-				$new_columns['tri_tidy'] = __( 'Tidy', 'tidy-resize-images' );
-				$inserted                = true;
+		if ( is_array( $columns ) ) {
+			$label  = __( 'Tidy', 'tidy-resize-images' );
+			$result = array();
+
+			foreach ( $columns as $key => $column_label ) {
+				if ( 'date' === $key ) {
+					$result[ MEDIA_COLUMN_KEY ] = $label;
+				}
+
+				$result[ $key ] = $column_label;
 			}
 
-			$new_columns[ $key ] = $label;
+			if ( ! array_key_exists( MEDIA_COLUMN_KEY, $result ) ) {
+				$result[ MEDIA_COLUMN_KEY ] = $label;
+			}
 		}
 
-		if ( ! $inserted ) {
-			$new_columns['tri_tidy'] = __( 'Tidy', 'tidy-resize-images' );
-		}
-
-		return $new_columns;
+		return $result;
 	}
 
 	/**
-	 * Render the "Tidy" column for a row.
-	 *
-	 * Hook: `manage_media_custom_column`.
+	 * Render the Tidy column cell for a row.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param string $column  Column key being rendered.
-	 * @param int    $post_id Attachment post ID.
-	 *
-	 * @return void
+	 * @param mixed $column  Column key being rendered.
+	 * @param mixed $post_id Attachment post ID.
 	 */
-	public function render_column( $column, $post_id ): void {
-		if ( 'tri_tidy' !== $column ) {
-			return;
+	public function render_column( mixed $column, mixed $post_id ): void {
+		if ( MEDIA_COLUMN_KEY === $column && is_numeric( $post_id ) ) {
+			echo $this->column_html_for( (int) $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- column_html_for() returns escaped HTML.
 		}
-
-		echo $this->column_html_for( (int) $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- column_html_for() returns pre-escaped fragments.
 	}
 
 	/**
-	 * Build the column-cell HTML for a single attachment.
-	 *
-	 * Public so the AJAX handlers can return the same HTML after a state
-	 * change — keeps the rendering logic in one place.
+	 * Build the Tidy column cell for an attachment; the AJAX handlers return it after a change.
 	 *
 	 * @since 0.2.0
 	 *
 	 * @param int $post_id Attachment post ID.
 	 *
-	 * @return string
+	 * @return string Escaped HTML.
 	 */
 	public function column_html_for( int $post_id ): string {
 		$icons = $this->state_icons( $post_id );
 
-		if ( '' === $icons ) {
-			// Render a plain em-dash for visual parity with WP's other
-			// "no-state" columns (Author etc). Avoid `&nbsp;` — the dash is
-			// more discoverable as "this row has no Tidy state".
-			return '<span class="tri-tidy-empty" aria-hidden="true">—</span>';
-		}
-
-		return $icons;
+		return '' === $icons ? '<span class="tri-tidy-empty" aria-hidden="true">—</span>' : $icons;
 	}
 
 	/**
@@ -186,237 +170,135 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Add the Tidy row actions to image attachments in the Media Library.
+	 * Add Optimize Now, Protect or Unprotect, and Restore Original to image rows.
 	 *
-	 * Hook: `media_row_actions`. Only image attachments get actions;
-	 * non-images (PDFs, audio, etc.) are not in our scope. Capability is
-	 * checked here so non-admins don't see UI affordances they can't use;
-	 * AJAX handlers re-check before mutating.
-	 *
-	 * Three actions appear (conditionally):
-	 *   - Optimize Now — only when not protected
-	 *   - Protect / Unprotect — always (label reflects current state)
-	 *   - Restore Original — only when a backup exists
+	 * Optimize Now is hidden on protected images; Restore Original shows only when there is a
+	 * backup. The AJAX handlers check capability again before changing anything.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param array<string, string> $actions Existing row actions.
-	 * @param mixed                 $post    WP_Post for the row's attachment.
+	 * @param mixed $actions Row action links keyed by slug.
+	 * @param mixed $post    Attachment the row is for.
 	 *
-	 * @return array<string, string>
+	 * @return mixed
 	 */
-	public function register_row_actions( $actions, $post ): array {
-		$actions = is_array( $actions ) ? $actions : array();
+	public function register_row_actions( mixed $actions, mixed $post = null ): mixed {
+		if ( is_array( $actions ) && is_image_attachment( $post ) && current_user_can( ADMIN_CAPABILITY ) ) {
+			$is_protected = is_attachment_protected( $post->ID );
+			$has_backup   = ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post->ID ) );
 
-		if ( ! is_a( $post, '\WP_Post' ) || 'attachment' !== $post->post_type ) {
-			return $actions;
-		}
+			if ( ! $is_protected ) {
+				$actions['tri_optimize'] = $this->row_action_link( $post->ID, 'optimize', __( 'Optimize Now', 'tidy-resize-images' ) );
+			}
 
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
-			return $actions;
-		}
+			$protect_label          = $is_protected ? __( 'Unprotect', 'tidy-resize-images' ) : __( 'Protect', 'tidy-resize-images' );
+			$actions['tri_protect'] = $this->row_action_link( $post->ID, 'protect', $protect_label );
 
-		if ( 0 !== strpos( (string) $post->post_mime_type, 'image/' ) ) {
-			return $actions;
-		}
-
-		$is_protected = is_attachment_protected( $post->ID );
-		$has_backup   = ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post->ID ) );
-
-		// Optimize Now — hidden when the operator has marked the attachment
-		// protected. Protection is "hands off, including manual." Operators
-		// who want to re-process must Unprotect first.
-		if ( ! $is_protected ) {
-			$actions['tri_optimize'] = $this->row_action_link(
-				$post->ID,
-				'optimize',
-				__( 'Optimize Now', 'tidy-resize-images' )
-			);
-		}
-
-		$protect_label          = $is_protected
-			? __( 'Unprotect', 'tidy-resize-images' )
-			: __( 'Protect', 'tidy-resize-images' );
-		$actions['tri_protect'] = $this->row_action_link( $post->ID, 'protect', $protect_label );
-
-		// Restore Original — surfaced only when there's actually a backup
-		// to restore. The dedicated Trash page also offers "Restore &
-		// protect"; here we keep the row UX simple — operator can click
-		// Restore Original then Protect, or use the Trash page if they
-		// want the combined action.
-		if ( $has_backup ) {
-			$actions['tri_restore'] = $this->row_action_link(
-				$post->ID,
-				'restore',
-				__( 'Restore Original', 'tidy-resize-images' )
-			);
+			if ( $has_backup ) {
+				$actions['tri_restore'] = $this->row_action_link( $post->ID, 'restore', __( 'Restore Original', 'tidy-resize-images' ) );
+			}
 		}
 
 		return $actions;
 	}
 
 	/**
-	 * Add Tidy entries to the upload.php bulk-actions dropdown.
+	 * Add Protect and Unprotect to the Media Library bulk actions.
 	 *
-	 * Hook: `bulk_actions-upload`. Two actions only:
-	 *
-	 *   - tri_protect   — set _tri_protected on every selected image
-	 *   - tri_unprotect — clear _tri_protected on every selected image
-	 *
-	 * Bulk Restore and bulk Optimize are intentionally absent. Restore is
-	 * destructive (loses the optimised version); doing 50 in one click
-	 * is a foot-gun, so the row action stays single-shot. Bulk Optimize
-	 * is covered by the dedicated Bulk page (Tidy Images → Bulk) which
-	 * has progress, abort, and cron — better tooling for the workflow.
+	 * Bulk Optimize lives on the Bulk page; see docs/developers/internals.md, "Bulk actions".
 	 *
 	 * @since 0.3.0
 	 *
-	 * @param array<string, string> $actions Existing bulk-action labels keyed by slug.
+	 * @param mixed $actions Bulk action labels keyed by slug.
 	 *
-	 * @return array<string, string>
+	 * @return mixed
 	 */
-	public function register_bulk_actions( array $actions ): array {
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
-			return $actions;
+	public function register_bulk_actions( mixed $actions ): mixed {
+		if ( is_array( $actions ) && current_user_can( ADMIN_CAPABILITY ) ) {
+			$actions[ BULK_ACTION_PROTECT ]   = __( 'Tidy: Protect', 'tidy-resize-images' );
+			$actions[ BULK_ACTION_UNPROTECT ] = __( 'Tidy: Unprotect', 'tidy-resize-images' );
 		}
-
-		$actions['tri_protect']   = __( 'Tidy: Protect', 'tidy-resize-images' );
-		$actions['tri_unprotect'] = __( 'Tidy: Unprotect', 'tidy-resize-images' );
 
 		return $actions;
 	}
 
 	/**
-	 * Apply a Tidy bulk action to the selected attachment IDs.
+	 * Protect or unprotect the selected images, and add the count to the redirect for the notice.
 	 *
-	 * Hook: `handle_bulk_actions-upload`. WP passes us a redirect URL,
-	 * the action slug, and the array of selected post IDs. We mutate
-	 * meta for image attachments only and append `tri_bulk` and
-	 * `tri_count` to the redirect URL so `render_bulk_notices` can
-	 * surface the result.
-	 *
-	 * Non-image attachments and posts the operator can't edit are
-	 * silently skipped.
+	 * Non-images are skipped.
 	 *
 	 * @since 0.3.0
 	 *
-	 * @param string     $sendback Redirect URL to append to.
-	 * @param string     $action   Bulk action slug.
-	 * @param array<int> $ids      Selected post IDs.
+	 * @param mixed $sendback Redirect URL.
+	 * @param mixed $action   Bulk action slug.
+	 * @param mixed $ids      Selected post IDs.
 	 *
-	 * @return string Redirect URL.
+	 * @return mixed Redirect URL.
 	 */
-	public function handle_bulk_actions( $sendback, $action, $ids ): string {
-		$sendback = (string) $sendback;
-		$action   = (string) $action;
-		$ids      = array_map( 'intval', (array) $ids );
+	public function handle_bulk_actions( mixed $sendback, mixed $action = '', mixed $ids = array() ): mixed {
+		$result        = $sendback;
+		$is_ours       = BULK_ACTION_PROTECT === $action || BULK_ACTION_UNPROTECT === $action;
+		$changed_count = 0;
 
-		if ( 'tri_protect' !== $action && 'tri_unprotect' !== $action ) {
-			return $sendback;
+		if ( $is_ours && is_string( $sendback ) && is_array( $ids ) && current_user_can( ADMIN_CAPABILITY ) ) {
+			foreach ( $ids as $id ) {
+				$post = is_numeric( $id ) ? get_post( (int) $id ) : null;
+
+				if ( ! is_image_attachment( $post ) ) {
+					continue;
+				}
+
+				if ( BULK_ACTION_PROTECT === $action ) {
+					update_post_meta( $post->ID, META_PROTECTED, '1' );
+				} else {
+					delete_post_meta( $post->ID, META_PROTECTED );
+				}
+
+				++$changed_count;
+			}
+
+			$result = add_query_arg(
+				array(
+					QUERY_ARG_BULK_ACTION => $action,
+					QUERY_ARG_BULK_COUNT  => $changed_count,
+				),
+				$sendback
+			);
 		}
 
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
-			return $sendback;
-		}
-
-		$changed = 0;
-
-		foreach ( $ids as $id ) {
-			if ( $id <= 0 ) {
-				continue;
-			}
-
-			$post = get_post( $id );
-
-			if ( is_null( $post ) || 'attachment' !== $post->post_type ) {
-				continue;
-			}
-
-			if ( 0 !== strpos( (string) $post->post_mime_type, 'image/' ) ) {
-				continue;
-			}
-
-			if ( 'tri_protect' === $action ) {
-				update_post_meta( $id, META_PROTECTED, '1' );
-			} else {
-				delete_post_meta( $id, META_PROTECTED );
-			}
-
-			++$changed;
-		}
-
-		return add_query_arg(
-			array(
-				'tri_bulk'  => $action,
-				'tri_count' => $changed,
-			),
-			$sendback
-		);
+		return $result;
 	}
 
 	/**
-	 * Render the success notice after a Tidy bulk action ran.
-	 *
-	 * Hook: `admin_notices`, scoped to the upload screen. Reads the
-	 * `tri_bulk` and `tri_count` query args set by `handle_bulk_actions`.
+	 * Show the result of a Protect or Unprotect bulk action on the Media Library screen.
 	 *
 	 * @since 0.3.0
-	 *
-	 * @return void
 	 */
 	public function render_bulk_notices(): void {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 
-		if ( is_null( $screen ) || 'upload' !== $screen->id ) {
-			return;
-		}
-
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only flash from our own redirect.
-		if ( ! isset( $_GET['tri_bulk'] ) ) {
-			return;
-		}
-
-		$action = sanitize_key( wp_unslash( $_GET['tri_bulk'] ) );
-		$count  = isset( $_GET['tri_count'] ) ? (int) $_GET['tri_count'] : 0;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only flash from this plugin's own redirect.
+		$action = isset( $_GET[ QUERY_ARG_BULK_ACTION ] ) ? sanitize_key( wp_unslash( $_GET[ QUERY_ARG_BULK_ACTION ] ) ) : '';
+		$count  = isset( $_GET[ QUERY_ARG_BULK_COUNT ] ) ? absint( $_GET[ QUERY_ARG_BULK_COUNT ] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$message = '';
 
-		switch ( $action ) {
-			case 'tri_protect':
-				$message = sprintf(
-					/* translators: %d: number of attachments protected */
-					_n(
-						'%d attachment marked as protected by Tidy.',
-						'%d attachments marked as protected by Tidy.',
-						$count,
-						'tidy-resize-images'
-					),
-					$count
-				);
-				break;
-			case 'tri_unprotect':
-				$message = sprintf(
-					/* translators: %d: number of attachments unprotected */
-					_n(
-						'%d attachment unprotected.',
-						'%d attachments unprotected.',
-						$count,
-						'tidy-resize-images'
-					),
-					$count
-				);
-				break;
+		if ( ! $screen instanceof \WP_Screen || 'upload' !== $screen->id ) {
+			// Not the Media Library screen.
+		} elseif ( BULK_ACTION_PROTECT === $action ) {
+			/* translators: %d: number of attachments protected */
+			$message = sprintf( _n( '%d attachment marked as protected by Tidy.', '%d attachments marked as protected by Tidy.', $count, 'tidy-resize-images' ), $count );
+		} elseif ( BULK_ACTION_UNPROTECT === $action ) {
+			/* translators: %d: number of attachments unprotected */
+			$message = sprintf( _n( '%d attachment unprotected.', '%d attachments unprotected.', $count, 'tidy-resize-images' ), $count );
+		} else {
+			// No bulk action of this plugin's just ran.
 		}
 
-		if ( '' === $message ) {
-			return;
+		if ( '' !== $message ) {
+			printf( '<div class="notice notice-success is-dismissible"><p>%s</p></div>', esc_html( $message ) );
 		}
-
-		printf(
-			'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-			esc_html( $message )
-		);
 	}
 
 	/**
@@ -452,11 +334,9 @@ class Media_Library_Hooks {
 	 * @since 0.3.0
 	 *
 	 * @param mixed $post WP_Post for the attachment being edited.
-	 *
-	 * @return void
 	 */
-	public function render_meta_box( $post ): void {
-		if ( ! is_a( $post, '\WP_Post' ) ) {
+	public function render_meta_box( mixed $post ): void {
+		if ( ! $post instanceof \WP_Post ) {
 			return;
 		}
 
@@ -497,111 +377,61 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Add a "Protected" checkbox to the Media Library grid-mode edit form.
+	 * Add the Protect checkbox to the attachment details modal opened from the grid view.
 	 *
-	 * Hook: `attachment_fields_to_edit`. The filter is the only path WP
-	 * offers for surfacing custom fields in the modal that opens from the
-	 * grid view — meta boxes (used by `register_meta_box`) only appear on
-	 * the classic edit screen at `post.php?post=N&action=edit`. Operators
-	 * who never switch the Media Library to list mode reach this surface
-	 * to toggle Tidy protection.
+	 * Meta boxes only show on the classic edit screen. A hidden marker field tells
+	 * save_grid_mode_field() that this form included the checkbox, since an unticked box
+	 * posts nothing.
 	 *
 	 * @since 0.3.0
 	 *
-	 * @param array<string, mixed> $form_fields Existing fields, keyed by
-	 *                                          field slug.
-	 * @param mixed                $post        WP_Post for the attachment.
+	 * @param mixed $form_fields Fields keyed by slug.
+	 * @param mixed $post        Attachment being edited.
 	 *
-	 * @return array<string, mixed>
+	 * @return mixed
 	 */
-	public function add_grid_mode_field( $form_fields, $post ): array {
-		$form_fields = is_array( $form_fields ) ? $form_fields : array();
-
-		if ( ! is_a( $post, '\WP_Post' ) || 'attachment' !== $post->post_type ) {
-			return $form_fields;
+	public function add_grid_mode_field( mixed $form_fields, mixed $post = null ): mixed {
+		if ( is_array( $form_fields ) && is_image_attachment( $post ) && current_user_can( ADMIN_CAPABILITY ) ) {
+			$form_fields['tri_protected'] = array(
+				'label' => __( 'Tidy: Protect', 'tidy-resize-images' ),
+				'input' => 'html',
+				'html'  => sprintf(
+					'<input type="hidden" name="attachments[%1$d][tri_protected_present]" value="1" />'
+					. '<label><input type="checkbox" name="attachments[%1$d][tri_protected]" id="attachments-%1$d-tri_protected" value="1"%2$s /> %3$s</label>',
+					(int) $post->ID,
+					checked( is_attachment_protected( $post->ID ), true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns ' checked="checked"' or ''.
+					esc_html__( 'Tidy will never modify this file.', 'tidy-resize-images' )
+				),
+				'helps' => __( 'Marks the attachment as do-not-touch. Bulk runs and the upload handler will skip it.', 'tidy-resize-images' ),
+			);
 		}
-
-		if ( 0 !== strpos( (string) $post->post_mime_type, 'image/' ) ) {
-			return $form_fields;
-		}
-
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
-			return $form_fields;
-		}
-
-		$is_protected = is_attachment_protected( $post->ID );
-
-		$form_fields['tri_protected'] = array(
-			'label' => __( 'Tidy: Protect', 'tidy-resize-images' ),
-			'input' => 'html',
-			'html'  => sprintf(
-				// Hidden marker tells the save handler this form rendered our
-				// field — needed to distinguish "operator unticked the box"
-				// (tri_protected absent on submit) from "the filter fired
-				// without our field rendering" (don't touch meta).
-				'<input type="hidden" name="attachments[%1$d][tri_protected_present]" value="1" />'
-				. '<label><input type="checkbox" name="attachments[%1$d][tri_protected]" id="attachments-%1$d-tri_protected" value="1"%2$s /> %3$s</label>',
-				(int) $post->ID,
-				checked( $is_protected, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns ' checked="checked"' or empty.
-				esc_html__( 'Tidy will never modify this file.', 'tidy-resize-images' )
-			),
-			'helps' => __( 'Marks the attachment as do-not-touch. Bulk runs and the upload handler will skip it.', 'tidy-resize-images' ),
-		);
 
 		return $form_fields;
 	}
 
 	/**
-	 * Persist the grid-mode protection checkbox to attachment meta.
-	 *
-	 * Hook: `attachment_fields_to_save`. WP passes us the existing $post
-	 * (which we return unmodified — we only need the side-effect of
-	 * writing META_PROTECTED) and the form's $attachment payload.
+	 * Save the grid-view Protect checkbox; the post array passes through unchanged.
 	 *
 	 * @since 0.3.0
 	 *
-	 * @param mixed                $post       Post array (with ID).
-	 * @param array<string, mixed> $attachment Form fields submitted.
+	 * @param mixed $post       Post array, with ID.
+	 * @param mixed $attachment Submitted attachment fields.
 	 *
 	 * @return mixed
 	 */
-	public function save_grid_mode_field( $post, $attachment ): array {
-		$post_arr = is_array( $post ) ? $post : array();
+	public function save_grid_mode_field( mixed $post, mixed $attachment = array() ): mixed {
+		$post_object = is_array( $post ) && isset( $post['ID'] ) && is_numeric( $post['ID'] ) ? get_post( (int) $post['ID'] ) : null;
+		$is_ours     = is_array( $attachment ) && ! empty( $attachment['tri_protected_present'] );
 
-		if ( ! isset( $post_arr['ID'] ) ) {
-			return $post_arr;
+		if ( $is_ours && is_image_attachment( $post_object ) && current_user_can( ADMIN_CAPABILITY ) ) {
+			if ( ! empty( $attachment['tri_protected'] ) ) {
+				update_post_meta( $post_object->ID, META_PROTECTED, '1' );
+			} else {
+				delete_post_meta( $post_object->ID, META_PROTECTED );
+			}
 		}
 
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
-			return $post_arr;
-		}
-
-		// The field only renders for image attachments — but the save
-		// filter fires for every attachment edit, so re-check.
-		$post_object = get_post( (int) $post_arr['ID'] );
-
-		if ( is_null( $post_object ) || 0 !== strpos( (string) $post_object->post_mime_type, 'image/' ) ) {
-			return $post_arr;
-		}
-
-		// HTML convention: an unchecked checkbox submits nothing. So we can't
-		// distinguish "form rendered, operator unticked" from "form did not
-		// render at all" by the checkbox alone. The hidden `tri_protected_present`
-		// marker (added by add_grid_mode_field) flags the former — if it's
-		// absent we bail, treating this as a non-Tidy save context.
-		if ( empty( $attachment['tri_protected_present'] ) ) {
-			return $post_arr;
-		}
-
-		$protected = ! empty( $attachment['tri_protected'] );
-
-		if ( $protected ) {
-			update_post_meta( (int) $post_arr['ID'], META_PROTECTED, '1' );
-		} else {
-			delete_post_meta( (int) $post_arr['ID'], META_PROTECTED );
-		}
-
-		return $post_arr;
+		return $post;
 	}
 
 	/**
@@ -613,12 +443,10 @@ class Media_Library_Hooks {
 	 *
 	 * @since 0.3.0
 	 *
-	 * @param int $attachment_id Attachment post ID.
-	 *
-	 * @return void
+	 * @param mixed $attachment_id Attachment post ID.
 	 */
-	public function save_meta_box( $attachment_id ): void {
-		$attachment_id = (int) $attachment_id;
+	public function save_meta_box( mixed $attachment_id ): void {
+		$attachment_id = is_numeric( $attachment_id ) ? (int) $attachment_id : 0;
 
 		if ( $attachment_id <= 0 ) {
 			return;
@@ -656,13 +484,13 @@ class Media_Library_Hooks {
 	 * @return string Pre-escaped HTML fragment.
 	 */
 	private function format_log_entry( array $entry ): string {
-		$at      = (string) ( $entry['at'] ?? '' );
-		$action  = (string) ( $entry['action'] ?? '' );
-		$reason  = (string) ( $entry['reason'] ?? '' );
-		$source  = (string) ( $entry['source_mime'] ?? '' );
-		$target  = (string) ( $entry['target_mime'] ?? '' );
-		$bytes   = (int) ( $entry['savings_bytes'] ?? 0 );
-		$percent = (float) ( $entry['savings_percent'] ?? 0 );
+		$logged_at = (string) ( $entry['at'] ?? '' );
+		$action    = (string) ( $entry['action'] ?? '' );
+		$reason    = (string) ( $entry['reason'] ?? '' );
+		$source    = (string) ( $entry['source_mime'] ?? '' );
+		$target    = (string) ( $entry['target_mime'] ?? '' );
+		$bytes     = (int) ( $entry['savings_bytes'] ?? 0 );
+		$percent   = (float) ( $entry['savings_percent'] ?? 0 );
 
 		$action_label = $action;
 
@@ -682,6 +510,9 @@ class Media_Library_Hooks {
 			case 'planned':
 				$action_label = __( 'Planned (dry-run)', 'tidy-resize-images' );
 				break;
+			default:
+				// An unknown action shows as stored.
+				break;
 		}
 
 		$detail_parts = array();
@@ -690,6 +521,8 @@ class Media_Library_Hooks {
 			$detail_parts[] = sprintf( '%s → %s', $source, $target );
 		} elseif ( '' !== $target ) {
 			$detail_parts[] = $target;
+		} else {
+			// No format information to show.
 		}
 
 		if ( $bytes > 0 ) {
@@ -701,6 +534,8 @@ class Media_Library_Hooks {
 			);
 		} elseif ( '' !== $reason && 'committed' !== $reason ) {
 			$detail_parts[] = $reason;
+		} else {
+			// Nothing saved and no reason worth showing.
 		}
 
 		$detail = ! empty( $detail_parts ) ? implode( ', ', $detail_parts ) : '';
@@ -713,7 +548,7 @@ class Media_Library_Hooks {
 			. '</li>',
 			esc_attr( $this->log_entry_colour( $action ) ),
 			esc_html( $action_label ),
-			esc_html( $at ),
+			esc_html( $logged_at ),
 			esc_html( $detail )
 		);
 	}
@@ -743,6 +578,9 @@ class Media_Library_Hooks {
 			case 'planned':
 				$colour = '#2271b1';
 				break;
+			default:
+				// Skipped and unknown actions stay grey.
+				break;
 		}
 
 		return $colour;
@@ -760,11 +598,10 @@ class Media_Library_Hooks {
 	 * @return void
 	 */
 	public function ajax_set_protected(): void {
-		$post_id             = $this->verify_ajax_request();
-		$currently_protected = is_attachment_protected( $post_id );
-		$new_state           = ! $currently_protected;
+		$post_id          = $this->verify_ajax_request();
+		$is_now_protected = ! is_attachment_protected( $post_id );
 
-		if ( $new_state ) {
+		if ( $is_now_protected ) {
 			update_post_meta( $post_id, META_PROTECTED, '1' );
 		} else {
 			delete_post_meta( $post_id, META_PROTECTED );
@@ -772,8 +609,8 @@ class Media_Library_Hooks {
 
 		wp_send_json_success(
 			array(
-				'protected'   => $new_state,
-				'label'       => $new_state
+				'protected'   => $is_now_protected,
+				'label'       => $is_now_protected
 					? __( 'Unprotect', 'tidy-resize-images' )
 					: __( 'Protect', 'tidy-resize-images' ),
 				'column_html' => $this->column_html_for( $post_id ),
@@ -843,9 +680,7 @@ class Media_Library_Hooks {
 			);
 		}
 
-		$ok = Plugin::instance()->get_trash_manager()->restore( $post_id );
-
-		if ( ! $ok ) {
+		if ( ! Plugin::instance()->get_trash_manager()->restore( $post_id ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Restore failed. The original file may be missing from the trash directory.', 'tidy-resize-images' ),
@@ -862,75 +697,32 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Enqueue the Media Library JS / CSS on `upload.php`.
-	 *
-	 * Scoped tightly — we don't bleed onto the rest of the admin. The
-	 * `dashicons` style is declared as a dependency so the column icons
-	 * are guaranteed-loaded even on customised admins that disable the
-	 * default font.
+	 * Enqueue the Media Library script and styles on upload.php only.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param string $hook_suffix Current admin page hook suffix.
-	 *
-	 * @return void
+	 * @param mixed $hook_suffix Current admin page hook suffix.
 	 */
-	public function enqueue_assets( $hook_suffix ): void {
-		if ( 'upload.php' !== $hook_suffix ) {
-			return;
+	public function enqueue_assets( mixed $hook_suffix ): void {
+		if ( 'upload.php' === $hook_suffix ) {
+			wp_enqueue_style( 'tri-media-library', get_asset_url( 'assets/admin/tri-media-library.css' ), array( 'dashicons' ), TRI_PLUGIN_VERSION );
+			wp_enqueue_script( 'tri-media-library', get_asset_url( 'assets/admin/tri-media-library.js' ), array(), TRI_PLUGIN_VERSION, true );
+
+			wp_localize_script(
+				'tri-media-library',
+				'triMediaLibrary',
+				array(
+					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+					'nonce'   => wp_create_nonce( NONCE_MEDIA_LIBRARY ),
+					'i18n'    => array(
+						'failed'      => __( 'Tidy could not complete that action. Please refresh the page and try again.', 'tidy-resize-images' ),
+						'optimizeNow' => __( 'Optimize Now', 'tidy-resize-images' ),
+					),
+				)
+			);
 		}
-
-		wp_enqueue_style(
-			'tri-media-library',
-			$this->asset_url( 'assets/admin/tri-media-library.css' ),
-			array( 'dashicons' ),
-			TRI_PLUGIN_VERSION
-		);
-
-		wp_enqueue_script(
-			'tri-media-library',
-			$this->asset_url( 'assets/admin/tri-media-library.js' ),
-			array(),
-			TRI_PLUGIN_VERSION,
-			true
-		);
-
-		wp_localize_script(
-			'tri-media-library',
-			'triMediaLibrary',
-			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( NONCE_MEDIA_LIBRARY ),
-				'i18n'    => array(
-					'failed'      => __( 'Tidy could not complete that action. Please refresh the page and try again.', 'tidy-resize-images' ),
-					'optimizeNow' => __( 'Optimize Now', 'tidy-resize-images' ),
-				),
-			)
-		);
 	}
 
-	/**
-	 * Build a plugin asset URL that respects the current request's scheme.
-	 *
-	 * Mirrors the helper in Admin_Hooks — we keep both copies because the
-	 * surfaces are otherwise unrelated and a one-line shared helper isn't
-	 * worth a cross-class dependency.
-	 *
-	 * @since 0.2.0
-	 *
-	 * @param string $relative Relative path from the plugin root.
-	 *
-	 * @return string
-	 */
-	private function asset_url( string $relative ): string {
-		$url = plugins_url( $relative, TRI_PLUGIN_FILE );
-
-		if ( is_ssl() ) {
-			$url = set_url_scheme( $url, 'https' );
-		}
-
-		return $url;
-	}
 
 	/**
 	 * Verify nonce + capability + post ID for a row-action AJAX request.
@@ -957,7 +749,7 @@ class Media_Library_Hooks {
 
 		$post = get_post( $post_id );
 
-		if ( is_null( $post ) || 'attachment' !== $post->post_type ) {
+		if ( ! $post instanceof \WP_Post || 'attachment' !== $post->post_type ) {
 			wp_send_json_error( array( 'message' => __( 'Attachment not found.', 'tidy-resize-images' ) ), 404 );
 		}
 

@@ -81,6 +81,17 @@ const META_BACKUP             = '_tri_backup';
 const META_CONVERSION_SKIPPED = '_tri_conversion_skipped';
 
 /**
+ * Media Library list column key, bulk action slugs, and the query args that carry a bulk result.
+ *
+ * @since 2.0.0
+ */
+const MEDIA_COLUMN_KEY      = 'tri_tidy';
+const BULK_ACTION_PROTECT   = 'tri_protect';
+const BULK_ACTION_UNPROTECT = 'tri_unprotect';
+const QUERY_ARG_BULK_ACTION = 'tri_bulk';
+const QUERY_ARG_BULK_COUNT  = 'tri_count';
+
+/**
  * Image MIME types.
  *
  * @since 0.1.0

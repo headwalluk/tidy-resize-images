@@ -34,3 +34,11 @@ and renders correctly untagged, and the profile bytes can go. If the conversion 
 original profile is put back: a slightly larger image beats one with the wrong colour. Images
 with no profile are already read as sRGB and are left alone. SVG is skipped; stripping XML
 metadata is a different problem.
+
+## Bulk actions
+
+The Media Library's bulk actions are only Protect and Unprotect. Bulk Optimize belongs on the
+Bulk page (Tidy Images → Bulk), which has progress, a stop button, a trial run and the daily
+cron. Bulk Restore is on the Trash page, where the selection is deliberate and the confirmation
+names the count: restoring throws away the optimised version, so it shouldn't be one click
+away from the Media Library's selection checkboxes.
