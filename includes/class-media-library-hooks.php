@@ -462,7 +462,7 @@ class Media_Library_Hooks {
 
 		$is_protected = ! empty( get_post_meta( $post->ID, META_PROTECTED, true ) );
 
-		wp_nonce_field( 'tri_attachment_meta_' . $post->ID, 'tri_attachment_nonce' );
+		wp_nonce_field( NONCE_ATTACHMENT_META . $post->ID, NONCE_ATTACHMENT_META_FIELD );
 
 		printf(
 			'<p><label><input type="checkbox" name="tri_protected" value="1"%1$s /> %2$s</label></p>',
@@ -624,13 +624,7 @@ class Media_Library_Hooks {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified just below.
-		$nonce = isset( $_POST['tri_attachment_nonce'] )
-			? sanitize_text_field( wp_unslash( $_POST['tri_attachment_nonce'] ) )
-			: '';
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
-
-		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'tri_attachment_meta_' . $attachment_id ) ) {
+		if ( ! verify_page_nonce( NONCE_ATTACHMENT_META . $attachment_id, NONCE_ATTACHMENT_META_FIELD ) ) {
 			return;
 		}
 
@@ -638,11 +632,9 @@ class Media_Library_Hooks {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified above.
-		$protected = ! empty( $_POST['tri_protected'] );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$is_protected = ! empty( $_POST['tri_protected'] );
 
-		if ( $protected ) {
+		if ( $is_protected ) {
 			update_post_meta( $attachment_id, META_PROTECTED, '1' );
 		} else {
 			delete_post_meta( $attachment_id, META_PROTECTED );
@@ -908,7 +900,7 @@ class Media_Library_Hooks {
 			'triMediaLibrary',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'tri_media_library' ),
+				'nonce'   => wp_create_nonce( NONCE_MEDIA_LIBRARY ),
 				'i18n'    => array(
 					'failed'      => __( 'Tidy could not complete that action. Please refresh the page and try again.', 'tidy-resize-images' ),
 					'optimizeNow' => __( 'Optimize Now', 'tidy-resize-images' ),
@@ -951,15 +943,13 @@ class Media_Library_Hooks {
 	 * @return int
 	 */
 	private function verify_ajax_request(): int {
-		check_ajax_referer( 'tri_media_library', 'nonce' );
+		check_ajax_referer( NONCE_MEDIA_LIBRARY, 'nonce' );
 
 		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- check_ajax_referer above.
 		$post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( $post_id <= 0 ) {
 			wp_send_json_error( array( 'message' => __( 'Missing attachment ID.', 'tidy-resize-images' ) ), 400 );

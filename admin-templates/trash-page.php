@@ -165,15 +165,15 @@ foreach ( $tri_ids as $tri_id ) {
 
 	$tri_restore_url         = wp_nonce_url(
 		admin_url( 'admin-post.php?action=tri_trash_restore&attachment_id=' . $tri_id . $tri_paged_arg ),
-		'tri_trash_action_' . $tri_id
+		NONCE_TRASH_ACTION . $tri_id
 	);
 	$tri_restore_protect_url = wp_nonce_url(
 		admin_url( 'admin-post.php?action=tri_trash_restore_protect&attachment_id=' . $tri_id . $tri_paged_arg ),
-		'tri_trash_action_' . $tri_id
+		NONCE_TRASH_ACTION . $tri_id
 	);
 	$tri_purge_url           = wp_nonce_url(
 		admin_url( 'admin-post.php?action=tri_trash_purge&attachment_id=' . $tri_id . $tri_paged_arg ),
-		'tri_trash_action_' . $tri_id
+		NONCE_TRASH_ACTION . $tri_id
 	);
 	$tri_edit_url            = (string) get_edit_post_link( $tri_id );
 

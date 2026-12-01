@@ -80,6 +80,38 @@ function log_error( string $message ): void {
 }
 
 /**
+ * Check the nonce posted with a form.
+ *
+ * A namespaced function rather than a method, so phpcs.xml can declare it to the
+ * NonceVerification sniff.
+ *
+ * @since 2.0.0
+ * @param string $action Nonce action name.
+ * @param string $field  POST field holding the nonce.
+ * @return bool True when a valid nonce for $action was posted.
+ */
+function verify_page_nonce( string $action, string $field = '_wpnonce' ): bool {
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised on the same line.
+	$nonce = isset( $_POST[ $field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) : '';
+
+	return '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
+}
+
+/**
+ * Check the nonce on an admin action link; the GET counterpart of verify_page_nonce().
+ *
+ * @since 2.0.0
+ * @param string $action Nonce action name.
+ * @return bool True when a valid nonce for $action was supplied.
+ */
+function verify_admin_action_nonce( string $action ): bool {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised on the same line.
+	$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+
+	return '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
+}
+
+/**
  * Current time as a human-readable string with timezone, per house style.
  *
  * Used by collaborators that record `_tri_processed_at` and similar

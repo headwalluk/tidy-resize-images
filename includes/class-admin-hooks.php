@@ -216,7 +216,7 @@ class Admin_Hooks {
 	 * @return void
 	 */
 	public function ajax_bulk_count(): void {
-		check_ajax_referer( 'tri_bulk_action', 'nonce' );
+		check_ajax_referer( NONCE_BULK, 'nonce' );
 
 		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
@@ -242,17 +242,15 @@ class Admin_Hooks {
 	 * @return void
 	 */
 	public function ajax_bulk_step(): void {
-		check_ajax_referer( 'tri_bulk_action', 'nonce' );
+		check_ajax_referer( NONCE_BULK, 'nonce' );
 
 		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
 		}
 
-        // phpcs:disable WordPress.Security.NonceVerification.Missing -- check_ajax_referer above.
 		$cursor  = isset( $_POST['cursor'] ) ? absint( wp_unslash( $_POST['cursor'] ) ) : 0;
 		$limit   = isset( $_POST['limit'] ) ? max( 1, min( 50, absint( wp_unslash( $_POST['limit'] ) ) ) ) : 5;
 		$dry_run = ! empty( $_POST['dry_run'] );
-        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$bp     = new Bulk_Processor();
 		$result = $bp->run_batch( $cursor, $limit, $dry_run );
@@ -278,16 +276,14 @@ class Admin_Hooks {
 	 * @return void
 	 */
 	public function ajax_trash_bulk_restore(): void {
-		check_ajax_referer( 'tri_trash_bulk_action', 'nonce' );
+		check_ajax_referer( NONCE_TRASH_BULK, 'nonce' );
 
 		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- check_ajax_referer above.
 		$raw_ids = isset( $_POST['ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ids'] ) ) : array();
 		$protect = isset( $_POST['protect'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['protect'] ) );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$ids = array_slice(
 			array_values( array_unique( array_filter( $raw_ids ) ) ),
@@ -362,15 +358,13 @@ class Admin_Hooks {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'tidy-resize-images' ), 403 );
 		}
 
-		$attachment_id = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce verified below.
+		$attachment_id = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce action includes this ID, so it is read first; verified below.
 
 		if ( 0 === $attachment_id ) {
 			wp_die( esc_html__( 'Missing attachment ID.', 'tidy-resize-images' ), 400 );
 		}
 
-		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
-
-		if ( ! wp_verify_nonce( $nonce, 'tri_trash_action_' . $attachment_id ) ) {
+		if ( ! verify_admin_action_nonce( NONCE_TRASH_ACTION . $attachment_id ) ) {
 			wp_die( esc_html__( 'Security check failed. Refresh the Trash page and try again.', 'tidy-resize-images' ), 403 );
 		}
 
@@ -431,7 +425,7 @@ class Admin_Hooks {
 					'triBulk',
 					array(
 						'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-						'nonce'   => wp_create_nonce( 'tri_bulk_action' ),
+						'nonce'   => wp_create_nonce( NONCE_BULK ),
 						'i18n'    => array(
 							'starting'     => __( 'Starting…', 'tidy-resize-images' ),
 							'processing'   => __( 'Processing…', 'tidy-resize-images' ),
@@ -464,7 +458,7 @@ class Admin_Hooks {
 					'triTrash',
 					array(
 						'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-						'nonce'     => wp_create_nonce( 'tri_trash_bulk_action' ),
+						'nonce'     => wp_create_nonce( NONCE_TRASH_BULK ),
 						'batchSize' => 5,
 						'i18n'      => array(
 							'restoring'             => __( 'Restoring…', 'tidy-resize-images' ),

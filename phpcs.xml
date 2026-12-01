@@ -34,6 +34,17 @@
 		<exclude name="Generic.CodeAnalysis.EmptyStatement.DetectedElse"/>
 	</rule>
 
+	<!-- Nonce checks go through verify_page_nonce() and verify_admin_action_nonce()
+	     (functions-private.php); declaring them keeps the sniff working. -->
+	<rule ref="WordPress.Security.NonceVerification">
+		<properties>
+			<property name="customNonceVerificationFunctions" type="array">
+				<element value="verify_page_nonce"/>
+				<element value="verify_admin_action_nonce"/>
+			</property>
+		</properties>
+	</rule>
+
 	<!-- Allowed prefixes for global symbols. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
