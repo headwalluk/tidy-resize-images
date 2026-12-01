@@ -128,7 +128,7 @@ foreach ( $tri_ids as $tri_id ) {
 	$tri_orig_width  = (int) ( $tri_backup['width'] ?? 0 );
 	$tri_orig_height = (int) ( $tri_backup['height'] ?? 0 );
 	$tri_orig_mime   = (string) ( $tri_backup['mime'] ?? '' );
-	$tri_trashed_at  = (string) ( $tri_backup['trashed_at'] ?? '' );
+	$tri_trashed_at  = format_stored_time( $tri_backup['trashed_at'] ?? '' );
 
 	$tri_savings_bytes = $tri_orig_bytes - $tri_current_bytes;
 	$tri_savings_pct   = $tri_orig_bytes > 0 ? round( ( $tri_savings_bytes / $tri_orig_bytes ) * 100, 1 ) : 0.0;

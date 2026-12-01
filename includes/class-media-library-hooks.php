@@ -129,12 +129,12 @@ class Media_Library_Hooks {
 			);
 		}
 
-		$processed_at = (string) get_post_meta( $post_id, META_PROCESSED_AT, true );
+		$processed_at = format_stored_time( get_post_meta( $post_id, META_PROCESSED_AT, true ) );
 
 		if ( '' !== $processed_at ) {
 			$out .= $this->flag_icon(
 				'yes-alt',
-				/* translators: %s: human-readable timestamp like "2026-05-04 18:32:11 BST" */
+				/* translators: %s: date and time, in the site's format */
 				sprintf( __( 'Processed by Tidy on %s.', 'tidy-resize-images' ), $processed_at )
 			);
 		}
@@ -484,7 +484,7 @@ class Media_Library_Hooks {
 	 * @return string Pre-escaped HTML fragment.
 	 */
 	private function format_log_entry( array $entry ): string {
-		$logged_at = (string) ( $entry['at'] ?? '' );
+		$logged_at = format_stored_time( $entry['at'] ?? '' );
 		$action    = (string) ( $entry['action'] ?? '' );
 		$reason    = (string) ( $entry['reason'] ?? '' );
 		$source    = (string) ( $entry['source_mime'] ?? '' );

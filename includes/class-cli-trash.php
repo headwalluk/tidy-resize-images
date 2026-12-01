@@ -89,7 +89,7 @@ class CLI_Trash {
 					'orig_basename'    => (string) ( $backup['orig_basename'] ?? '' ),
 					'mime'             => (string) ( $backup['mime'] ?? '' ),
 					'bytes'            => (int) ( $backup['bytes'] ?? 0 ),
-					'trashed_at'       => (string) ( $backup['trashed_at'] ?? '' ),
+					'trashed_at'       => format_stored_time( $backup['trashed_at'] ?? '', STORED_TIME_FORMAT_1X ),
 					'filename_changed' => ! empty( $backup['filename_changed'] ) ? 'yes' : 'no',
 				);
 			}

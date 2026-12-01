@@ -91,7 +91,7 @@ class Trash_Manager {
 							'bytes'            => $bytes,
 							'width'            => is_array( $size ) ? (int) ( $size[0] ?? 0 ) : 0,
 							'height'           => is_array( $size ) ? (int) ( $size[1] ?? 0 ) : 0,
-							'trashed_at'       => now_formatted(),
+							'trashed_at'       => time(),
 							'filename_changed' => false,
 						)
 					);
@@ -515,12 +515,12 @@ class Trash_Manager {
 	 * @since 0.6.0
 	 *
 	 * @param int  $retention_days Age threshold in days; 0 disables purging.
-	 * @param bool $dry_run        When true, report what would be purged
+	 * @param bool $is_dry_run        When true, report what would be purged
 	 *                             without deleting anything.
 	 *
 	 * @return array<string, mixed> Report: `{examined, purged, purged_ids}`.
 	 */
-	public function purge_expired( int $retention_days, bool $dry_run = false ): array {
+	public function purge_expired( int $retention_days, bool $is_dry_run = false ): array {
 		$report = array(
 			'examined'   => 0,
 			'purged'     => 0,
@@ -536,10 +536,10 @@ class Trash_Manager {
 				if ( ! is_null( $backup ) ) {
 					++$report['examined'];
 
-					$trashed_ts = $this->parse_trashed_at( (string) ( $backup['trashed_at'] ?? '' ) );
+					$trashed_at = parse_stored_time( $backup['trashed_at'] ?? null );
 
-					if ( ! is_null( $trashed_ts ) && $trashed_ts < $cutoff ) {
-						if ( ! $dry_run ) {
+					if ( ! is_null( $trashed_at ) && $trashed_at < $cutoff ) {
+						if ( ! $is_dry_run ) {
 							$this->purge( $attachment_id );
 						}
 
@@ -583,35 +583,6 @@ class Trash_Manager {
 		);
 
 		return array_map( 'intval', (array) $query->posts );
-	}
-
-	/**
-	 * Parse a `trashed_at` string back into a Unix timestamp.
-	 *
-	 * Backups store the trash time as a readable `Y-m-d H:i:s T` string in
-	 * the site timezone (see `now_formatted()`). The trailing timezone
-	 * abbreviation makes the value unambiguous, so the epoch is exact
-	 * regardless of later timezone changes. Returns null when the value is
-	 * empty or unparseable so callers can skip it rather than guess.
-	 *
-	 * @since 0.6.0
-	 *
-	 * @param string $value Stored `trashed_at` string.
-	 *
-	 * @return int|null Unix timestamp, or null when it can't be parsed.
-	 */
-	private function parse_trashed_at( string $value ): ?int {
-		$result = null;
-
-		if ( '' !== $value ) {
-			$parsed = \DateTime::createFromFormat( 'Y-m-d H:i:s T', $value, wp_timezone() );
-
-			if ( false !== $parsed ) {
-				$result = $parsed->getTimestamp();
-			}
-		}
-
-		return $result;
 	}
 
 	/**

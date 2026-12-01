@@ -95,7 +95,7 @@ class Skip_Memo {
 			array(
 				'reason'           => 'result_larger_than_source',
 				'attempted_target' => $attempted_target,
-				'attempted_at'     => now_formatted(),
+				'attempted_at'     => time(),
 				'settings_hash'    => $current_hash,
 			)
 		);

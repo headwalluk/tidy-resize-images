@@ -62,3 +62,12 @@ there are, about 1 s on the same library. The prefix match is a deliberate super
 
 `wp_options` and multisite tables are out of scope. An image referenced only from an option
 (an SEO plugin's default share image, say) breaks when it is renamed; protect such images.
+
+## Stored dates
+
+From 2.0.0 every date the plugin stores is a Unix timestamp: `_tri_processed_at`, a backup
+record's `trashed_at`, a skip memo's `attempted_at`, and each processing-log entry's `at`. 1.x
+stored formatted strings (`2026-05-04 18:32:11 BST`). There is no migration:
+`parse_stored_time()` reads both, so old records keep working, including for trash retention.
+The admin shows dates in the site's date and time format; `wp tidy-images trash list` keeps
+the 1.x format so scripts parsing it don't break.

@@ -178,20 +178,43 @@ function get_asset_url( string $relative_path ): string {
 }
 
 /**
- * Current time as a human-readable string with timezone, per house style.
+ * Read a stored date as a Unix timestamp: a timestamp, or the formatted string 1.x stored.
  *
- * Used by collaborators that record `_tri_processed_at` and similar
- * datetime fields. Storing readable strings (not Unix timestamps) makes
- * postmeta self-documenting when read directly via SQL or wp-cli.
- *
- * @since 0.2.0
- *
- * @return string e.g. '2026-05-04 18:32:11 BST'.
+ * @since 2.0.0
+ * @param mixed $value Stored date.
+ * @return ?int The timestamp, or null when the value isn't a date.
  */
-function now_formatted(): string {
-	$now = new \DateTime( 'now', wp_timezone() );
+function parse_stored_time( mixed $value ): ?int {
+	$timestamp = null;
 
-	return $now->format( 'Y-m-d H:i:s T' );
+	if ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) {
+		$timestamp = (int) $value;
+	} elseif ( is_string( $value ) && '' !== $value ) {
+		$parsed    = \DateTime::createFromFormat( STORED_TIME_FORMAT_1X, $value, wp_timezone() );
+		$timestamp = false === $parsed ? null : $parsed->getTimestamp();
+	} else {
+		// Not a date.
+	}
+
+	return $timestamp;
+}
+
+/**
+ * Format a stored date for display; an unreadable value is shown as stored.
+ *
+ * @since 2.0.0
+ * @param mixed  $value  Stored date.
+ * @param string $format Date format; the site's date and time formats when empty.
+ * @return string
+ */
+function format_stored_time( mixed $value, string $format = '' ): string {
+	$timestamp = parse_stored_time( $value );
+
+	if ( '' === $format ) {
+		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+	}
+
+	return is_null( $timestamp ) ? ( is_scalar( $value ) ? (string) $value : '' ) : (string) wp_date( $format, $timestamp );
 }
 
 /**

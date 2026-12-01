@@ -169,7 +169,7 @@ come up when writing filter code:
 | `MIME_JPEG` / `MIME_PNG` / `MIME_WEBP` / `MIME_AVIF` / `MIME_GIF` / `MIME_HEIC` / `MIME_SVG` | Canonical MIME strings; use these instead of hardcoding |
 | `META_PROTECTED`           | Postmeta key for the do-not-touch flag (`_tri_protected`)         |
 | `META_BACKUP`              | Postmeta key for the trash backup record (`_tri_backup`)          |
-| `META_PROCESSED_AT`        | Postmeta key for the last-processed timestamp                     |
+| `META_PROCESSED_AT`        | Postmeta key for when the image was processed: a Unix timestamp from 2.0.0, a `Y-m-d H:i:s T` string before |
 | `META_PROCESSING_LOG`      | Postmeta key for the per-attachment processing-log array          |
 | `META_CONVERSION_SKIPPED`  | Postmeta key for the skip-memo (`result_larger_than_source`)      |
 

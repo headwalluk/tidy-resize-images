@@ -338,7 +338,7 @@ class Attachment_Processor {
 				Plugin::instance()->get_search_replace()->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $scope, false );
 			}
 
-			update_post_meta( $id, META_PROCESSED_AT, now_formatted() );
+			update_post_meta( $id, META_PROCESSED_AT, time() );
 
 			$result['action']              = 'committed';
 			$result['reason']              = 'committed';
@@ -513,7 +513,7 @@ class Attachment_Processor {
 	 */
 	private function record_log( int $id, array $result ): void {
 		$entry = array(
-			'at'                  => now_formatted(),
+			'at'                  => time(),
 			'action'              => (string) $result['action'],
 			'reason'              => (string) $result['reason'],
 			'source_mime'         => (string) $result['source_mime'],

@@ -112,6 +112,13 @@ const MIME_SVG  = 'image/svg+xml';
 const UNPROTECTED_META_VALUES = array( '', '0', 'false', 'no', 'off' );
 
 /**
+ * Format of the date strings 1.x stored; 2.0 stores Unix timestamps and still reads these.
+ *
+ * @since 2.0.0
+ */
+const STORED_TIME_FORMAT_1X = 'Y-m-d H:i:s T';
+
+/**
  * Setting defaults.
  *
  * @since 0.1.0
