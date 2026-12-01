@@ -133,7 +133,7 @@ class CLI {
 			return;
 		}
 
-		$ids = $this->candidate_ids( $limit );
+		$ids = Plugin::instance()->get_bulk_processor()->find_candidates( 0, $limit );
 
 		if ( 'ids' === $format ) {
 			\WP_CLI::log( implode( ' ', array_map( 'strval', $ids ) ) );
@@ -546,52 +546,5 @@ class CLI {
 		}
 
 		return Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
-	}
-
-	/**
-	 * Find candidate attachment IDs without going through Bulk_Processor's
-	 * private finder.
-	 *
-	 * Mirrors the Bulk_Processor scan filters so `wp tidy-images scan`
-	 * surfaces exactly what `process --all` would touch.
-	 *
-	 * @since 0.5.0
-	 *
-	 * @param int $limit Max IDs.
-	 *
-	 * @return array<int>
-	 */
-	private function candidate_ids( int $limit ): array {
-		global $wpdb;
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery -- Mirror of Bulk_Processor::find_candidates(); not cacheable.
-		$ids = $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p
-				WHERE p.post_type = 'attachment'
-				  AND p.post_status = 'inherit'
-				  AND p.post_mime_type LIKE %s
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m1
-					  WHERE m1.post_id = p.ID
-						AND m1.meta_key = %s
-						AND m1.meta_value NOT IN ( '', '0' )
-				  )
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m2
-					  WHERE m2.post_id = p.ID
-						AND m2.meta_key = %s
-				  )
-				ORDER BY p.ID ASC
-				LIMIT %d",
-				'image/%',
-				META_PROTECTED,
-				META_PROCESSED_AT,
-				$limit
-			)
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery
-
-		return array_map( 'intval', (array) $ids );
 	}
 }

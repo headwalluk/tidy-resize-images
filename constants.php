@@ -94,6 +94,13 @@ const MIME_HEIC = 'image/heic';
 const MIME_SVG  = 'image/svg+xml';
 
 /**
+ * Values of META_PROTECTED that mean "not protected"; any other stored value protects the image.
+ *
+ * @since 2.0.0
+ */
+const UNPROTECTED_META_VALUES = array( '', '0', 'false', 'no', 'off' );
+
+/**
  * Setting defaults.
  *
  * @since 0.1.0

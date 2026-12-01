@@ -55,7 +55,7 @@ $tri_count_with_meta = static function ( string $meta_key, bool $truthy = false 
 		$args['meta_query'] = array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			array(
 				'key'     => $meta_key,
-				'value'   => array( '', '0', 'false' ),
+				'value'   => UNPROTECTED_META_VALUES,
 				'compare' => 'NOT IN',
 			),
 		);

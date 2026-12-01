@@ -138,7 +138,7 @@ class Media_Library_Hooks {
 	private function state_icons( int $post_id ): string {
 		$out = '';
 
-		if ( ! empty( get_post_meta( $post_id, META_PROTECTED, true ) ) ) {
+		if ( is_attachment_protected( $post_id ) ) {
 			$out .= $this->flag_icon(
 				'lock',
 				__( 'Protected — Tidy will never modify this file.', 'tidy-resize-images' )
@@ -220,7 +220,7 @@ class Media_Library_Hooks {
 			return $actions;
 		}
 
-		$is_protected = ! empty( get_post_meta( $post->ID, META_PROTECTED, true ) );
+		$is_protected = is_attachment_protected( $post->ID );
 		$has_backup   = ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post->ID ) );
 
 		// Optimize Now — hidden when the operator has marked the attachment
@@ -460,7 +460,7 @@ class Media_Library_Hooks {
 			return;
 		}
 
-		$is_protected = ! empty( get_post_meta( $post->ID, META_PROTECTED, true ) );
+		$is_protected = is_attachment_protected( $post->ID );
 
 		wp_nonce_field( NONCE_ATTACHMENT_META . $post->ID, NONCE_ATTACHMENT_META_FIELD );
 
@@ -529,7 +529,7 @@ class Media_Library_Hooks {
 			return $form_fields;
 		}
 
-		$is_protected = ! empty( get_post_meta( $post->ID, META_PROTECTED, true ) );
+		$is_protected = is_attachment_protected( $post->ID );
 
 		$form_fields['tri_protected'] = array(
 			'label' => __( 'Tidy: Protect', 'tidy-resize-images' ),
@@ -761,7 +761,7 @@ class Media_Library_Hooks {
 	 */
 	public function ajax_set_protected(): void {
 		$post_id             = $this->verify_ajax_request();
-		$currently_protected = ! empty( get_post_meta( $post_id, META_PROTECTED, true ) );
+		$currently_protected = is_attachment_protected( $post_id );
 		$new_state           = ! $currently_protected;
 
 		if ( $new_state ) {
@@ -797,7 +797,7 @@ class Media_Library_Hooks {
 	public function ajax_optimize_now(): void {
 		$post_id = $this->verify_ajax_request();
 
-		if ( ! empty( get_post_meta( $post_id, META_PROTECTED, true ) ) ) {
+		if ( is_attachment_protected( $post_id ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'This attachment is protected. Unprotect it first to optimise.', 'tidy-resize-images' ),

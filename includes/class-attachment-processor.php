@@ -95,7 +95,7 @@ class Attachment_Processor {
 	 * @since 0.2.0
 	 *
 	 * @param int                       $id            Attachment post ID.
-	 * @param bool                      $dry_run       Plan without mutating.
+	 * @param bool                      $is_dry_run    Plan without mutating.
 	 * @param array<string, mixed>|null $orig_metadata Optional pre-swap
 	 *                                                 metadata. If null the
 	 *                                                 method fetches via
@@ -103,38 +103,57 @@ class Attachment_Processor {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function process( int $id, bool $dry_run, ?array $orig_metadata = null ): array {
-		$result = $this->empty_result( $id );
+	public function process( int $id, bool $is_dry_run, ?array $orig_metadata = null ): array {
+		$result       = $this->empty_result( $id );
+		$current_file = (string) get_attached_file( $id );
+		$settings     = Plugin::instance()->get_settings();
+		$rules        = $settings->get_processing_rules();
+		$hash         = get_rules_hash( $rules );
 
-		// Protected — operator marked do-not-touch.
-		if ( ! empty( get_post_meta( $id, META_PROTECTED, true ) ) ) {
+		if ( is_attachment_protected( $id ) ) {
 			$result['action'] = 'skipped';
 			$result['reason'] = 'protected';
-			return $result;
-		}
-
-		$current_file = (string) get_attached_file( $id );
-
-		if ( '' === $current_file || ! file_exists( $current_file ) ) {
+		} elseif ( '' === $current_file || ! file_exists( $current_file ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'source_unreadable';
-			return $result;
-		}
-
-		$settings       = Plugin::instance()->get_settings();
-		$rules          = $settings->get_processing_rules();
-		$hash           = get_rules_hash( $rules );
-		$backup_enabled = $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
-
-		// Skip-memo: previous attempt already discarded under these settings.
-		if ( Plugin::instance()->get_skip_memo()->should_skip( $id, $hash ) ) {
+		} elseif ( Plugin::instance()->get_skip_memo()->should_skip( $id, $hash ) ) {
 			$result['action'] = 'skipped';
 			$result['reason'] = 'skip_memo_match';
-			return $result;
+		} else {
+			$context = array(
+				'id'                => $id,
+				'current_file'      => $current_file,
+				'rules'             => $rules,
+				'hash'              => $hash,
+				'is_backup_enabled' => $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS ),
+				'orig_metadata'     => $orig_metadata,
+			);
+
+			$result = $this->plan_and_run( $context, $is_dry_run, $result );
 		}
 
+		if ( 'errored' === $result['action'] ) {
+			log_error( sprintf( 'Attachment_Processor: attachment %d errored (%s). %s', $id, $result['reason'], $result['error'] ) );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Plan the change, then stop at a skip or a dry run, or back up and run it.
+	 *
+	 * @since 2.0.0
+	 *
+	 * @param array<string, mixed> $context    Attachment ID, file, rules, hash, backup setting and metadata.
+	 * @param bool                 $is_dry_run Plan without changing anything.
+	 * @param array<string, mixed> $result     Result so far.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function plan_and_run( array $context, bool $is_dry_run, array $result ): array {
+		$id          = (int) $context['id'];
 		$processor   = new Image_Processor();
-		$plan        = $processor->plan( $current_file, $rules );
+		$plan        = $processor->plan( $context['current_file'], $context['rules'] );
 		$source_meta = isset( $plan['source_meta'] ) && is_array( $plan['source_meta'] ) ? $plan['source_meta'] : array();
 
 		$result['source_mime'] = (string) ( $source_meta['mime'] ?? '' );
@@ -145,119 +164,114 @@ class Attachment_Processor {
 		if ( 'skip' === ( $plan['action'] ?? 'skip' ) ) {
 			$result['action'] = 'skipped';
 			$this->record_log( $id, $result );
-			return $result;
-		}
-
-		if ( $dry_run ) {
-			// Planned-but-not-mutated. No log entry — dry-run is a preview,
-			// not a real event in the attachment's history.
+		} elseif ( $is_dry_run ) {
+			// A dry run is a preview, so it leaves no entry in the processing log.
 			$result['action'] = 'planned';
-			return $result;
-		}
-
-		// Mutation phase from here on.
-		if ( $backup_enabled && ! Plugin::instance()->get_trash_manager()->backup( $id ) ) {
+		} elseif ( $context['is_backup_enabled'] && ! Plugin::instance()->get_trash_manager()->backup( $id ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'backup_failed';
 			$this->record_log( $id, $result );
-			return $result;
+		} else {
+			$result = $this->execute_plan( $context, $processor, $plan, $result );
 		}
 
-		$exec = $processor->execute( $plan, $current_file );
+		return $result;
+	}
+
+	/**
+	 * Encode the image, falling back to a source-format recompress, and commit or discard the result.
+	 *
+	 * @since 2.0.0
+	 *
+	 * @param array<string, mixed> $context   Attachment ID, file, rules, hash, backup setting and metadata.
+	 * @param Image_Processor      $processor Processor that made the plan.
+	 * @param array<string, mixed> $plan      Image_Processor::plan() result.
+	 * @param array<string, mixed> $result    Result so far.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function execute_plan( array $context, Image_Processor $processor, array $plan, array $result ): array {
+		$id            = (int) $context['id'];
+		$trash_manager = Plugin::instance()->get_trash_manager();
+		$exec          = $processor->execute( $plan, $context['current_file'] );
 
 		if ( ! $exec['success'] ) {
-			if ( $backup_enabled ) {
-				Plugin::instance()->get_trash_manager()->purge( $id );
+			if ( $context['is_backup_enabled'] ) {
+				$trash_manager->purge( $id );
 			}
+
 			$result['action'] = 'errored';
 			$result['reason'] = 'execute_failed';
 			$result['error']  = (string) ( $exec['error'] ?? '' );
 			$this->record_log( $id, $result );
-			return $result;
-		}
+		} else {
+			if ( ! $exec['committed'] ) {
+				// The conversion came out larger; a recompress in the source format often wins for JPEGs.
+				$fallback = $this->try_recompress_fallback( $processor, $plan, $context['rules'], $context['current_file'] );
 
-		if ( ! $exec['committed'] ) {
-			// Primary `convert` produced a result no smaller than the source.
-			// Before declaring this a discard, give the source-format
-			// recompression a shot — it usually wins for JPEGs that don't
-			// compress well as WebP (already-low-quality, line art, etc.).
-			$fallback = $this->try_recompress_fallback( $processor, $plan, $rules, $current_file );
+				if ( ! is_null( $fallback ) ) {
+					$exec                  = $fallback['exec'];
+					$plan                  = $fallback['plan'];
+					$result['target_mime'] = (string) $plan['target_mime'];
+					$result['quality']     = (int) $plan['quality'];
+				}
+			}
 
-			if ( ! is_null( $fallback ) ) {
-				$exec                  = $fallback['exec'];
-				$plan                  = $fallback['plan'];
-				$result['target_mime'] = (string) $plan['target_mime'];
-				$result['quality']     = (int) $plan['quality'];
-				// (We don't propagate $plan['reason'] here — commit() will
-				// overwrite result['reason'] to 'committed' before
-				// record_log() runs. Operators can identify a fallback
-				// commit from the log by source_mime == target_mime.)
+			if ( ! $exec['committed'] ) {
+				Plugin::instance()->get_skip_memo()->record( $id, (string) ( $plan['target_mime'] ?? '' ), $context['hash'] );
+
+				if ( $context['is_backup_enabled'] ) {
+					$trash_manager->purge( $id );
+				}
+
+				$result['action']        = 'discarded';
+				$result['reason']        = 'result_larger_than_source';
+				$result['savings_bytes'] = (int) ( $exec['savings_bytes'] ?? 0 );
+				$this->record_log( $id, $result );
+			} else {
+				// Upload_Handler passes in-flight metadata, which isn't saved to post meta yet.
+				$orig_metadata = $context['orig_metadata'];
+
+				if ( is_null( $orig_metadata ) ) {
+					$fetched       = wp_get_attachment_metadata( $id );
+					$orig_metadata = is_array( $fetched ) ? $fetched : array();
+				}
+
+				$result = $this->commit( $id, $context['current_file'], $exec, $plan, $orig_metadata, $context['is_backup_enabled'], $result );
 			}
 		}
 
-		if ( ! $exec['committed'] ) {
-			// Either no fallback was applicable (PNG/HEIC source, or the
-			// primary was already a recompress) or the fallback also produced
-			// a larger result. Record the memo and clean up.
-			Plugin::instance()->get_skip_memo()->record( $id, (string) ( $plan['target_mime'] ?? '' ), $hash );
-
-			if ( $backup_enabled ) {
-				Plugin::instance()->get_trash_manager()->purge( $id );
-			}
-
-			$result['action']        = 'discarded';
-			$result['reason']        = 'result_larger_than_source';
-			$result['savings_bytes'] = (int) ( $exec['savings_bytes'] ?? 0 );
-			$this->record_log( $id, $result );
-			return $result;
-		}
-
-		// Take a metadata snapshot if the caller didn't pass one. Upload_Handler
-		// passes the in-flight metadata directly because it isn't saved to
-		// postmeta yet at the point the filter fires.
-		if ( is_null( $orig_metadata ) ) {
-			$fetched       = wp_get_attachment_metadata( $id );
-			$orig_metadata = is_array( $fetched ) ? $fetched : array();
-		}
-
-		return $this->commit( $id, $current_file, $exec, $plan, $orig_metadata, $backup_enabled, $settings, $result );
+		return $result;
 	}
 
 	/**
-	 * Carry out the file swap, regenerate intermediates, run search-replace,
-	 * and record processing meta. Extracted so the planning phase in
-	 * `process()` stays linear.
+	 * Swap the file in, regenerate intermediates, rewrite URLs and record the change.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param int                  $id             Attachment post ID.
-	 * @param string               $current_file   Path of the source file.
-	 * @param array<string, mixed> $exec           Image_Processor::execute() result.
-	 * @param array<string, mixed> $plan           Image_Processor::plan() result.
-	 * @param array<string, mixed> $orig_metadata  Pre-swap metadata.
-	 * @param bool                 $backup_enabled Operator's backup setting.
-	 * @param Settings             $settings       Settings instance for SR scope lookup.
-	 * @param array<string, mixed> $result         Pre-populated Result.
+	 * @param int                  $id                Attachment post ID.
+	 * @param string               $current_file      Path of the source file.
+	 * @param array<string, mixed> $exec              Image_Processor::execute() result.
+	 * @param array<string, mixed> $plan              Image_Processor::plan() result.
+	 * @param array<string, mixed> $orig_metadata     Pre-swap metadata.
+	 * @param bool                 $is_backup_enabled Operator's backup setting.
+	 * @param array<string, mixed> $result            Pre-populated Result.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function commit( int $id, string $current_file, array $exec, array $plan, array $orig_metadata, bool $backup_enabled, Settings $settings, array $result ): array {
-		$output_path      = (string) $exec['output_path'];
-		$output_mime      = (string) ( $exec['output_meta']['mime'] ?? $plan['target_mime'] ?? '' );
-		$source_mime      = (string) ( $plan['source_meta']['mime'] ?? '' );
-		$final_path       = compute_final_path( $current_file, $output_mime );
-		$filename_changed = ( $output_mime !== $source_mime );
+	private function commit( int $id, string $current_file, array $exec, array $plan, array $orig_metadata, bool $is_backup_enabled, array $result ): array {
+		$output_path         = (string) $exec['output_path'];
+		$output_mime         = (string) ( $exec['output_meta']['mime'] ?? $plan['target_mime'] ?? '' );
+		$source_mime         = (string) ( $plan['source_meta']['mime'] ?? '' );
+		$final_path          = compute_final_path( $current_file, $output_mime );
+		$is_filename_changed = ( $output_mime !== $source_mime );
+		$trash_manager       = Plugin::instance()->get_trash_manager();
 
-		// On the rename branch, snapshot every old derivative file into
-		// trash before they're wiped. This lets `Trash_Manager::restore()`
-		// put them back on disk and lets us write the old metadata back
-		// directly — preserving theme-registered orphan size entries that
-		// WP would otherwise drop on regeneration.
-		if ( $filename_changed && $backup_enabled ) {
-			Plugin::instance()->get_trash_manager()->backup_derivatives( $id, $orig_metadata );
+		// Back up the old derivatives before they are deleted, so restore() can put them back.
+		if ( $is_filename_changed && $is_backup_enabled ) {
+			$trash_manager->backup_derivatives( $id, $orig_metadata );
 		}
 
-		// Stale intermediates — derived from the old format / dimensions.
 		delete_intermediate_files( $current_file, $orig_metadata );
 
 		if ( $current_file !== $final_path && file_exists( $current_file ) ) {
@@ -265,86 +279,76 @@ class Attachment_Processor {
 		}
 
 		if ( $output_path !== $final_path ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths under wp-content/uploads/; rename failure is handled by the file_exists check below.
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; a failure is caught by the file_exists() check below.
 			@rename( $output_path, $final_path );
 		}
 
 		if ( ! file_exists( $final_path ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'swap_failed';
+			$result['error']  = sprintf( 'Could not move %s to %s.', $output_path, $final_path );
 			$this->record_log( $id, $result );
-			return $result;
-		}
+		} else {
+			update_attached_file( $id, $final_path );
 
-		update_attached_file( $id, $final_path );
+			if ( $is_filename_changed ) {
+				wp_update_post(
+					array(
+						'ID'             => $id,
+						'post_mime_type' => $output_mime,
+					)
+				);
 
-		if ( $filename_changed ) {
-			wp_update_post(
-				array(
-					'ID'             => $id,
-					'post_mime_type' => $output_mime,
-				)
-			);
-
-			if ( $backup_enabled ) {
-				$backup = Plugin::instance()->get_trash_manager()->get_backup( $id );
+				$backup = $is_backup_enabled ? $trash_manager->get_backup( $id ) : null;
 
 				if ( ! is_null( $backup ) ) {
 					$backup['filename_changed'] = true;
 					update_post_meta( $id, META_BACKUP, $backup );
 				}
 			}
-		}
 
-		if ( ! function_exists( 'wp_create_image_subsizes' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/image.php';
-		}
-
-		// Re-entry guard around the regenerate call. Upload_Handler's
-		// wp_generate_attachment_metadata listener checks is_running() and
-		// bails to avoid re-processing the just-swapped file.
-		$this->is_running = true;
-		$new_meta         = wp_create_image_subsizes( $final_path, $id );
-		$this->is_running = false;
-
-		if ( ! is_array( $new_meta ) ) {
-			$new_meta = array();
-		}
-
-		// Gap-fill: regenerate any size that lived in the old metadata but
-		// is no longer registered with WP, so theme-registered orphan
-		// derivatives don't 404 after a format conversion.
-		$derivatives_renamed = 0;
-
-		if ( $filename_changed && ! empty( $orig_metadata['sizes'] ) && ! empty( $new_meta ) ) {
-			$gap_result = $this->fill_orphan_derivatives( $final_path, $output_mime, $plan, $orig_metadata, $new_meta );
-			$new_meta   = $gap_result['new_meta'];
-
-			$derivatives_renamed = $gap_result['count'];
-
-			if ( $gap_result['count'] > 0 ) {
-				wp_update_attachment_metadata( $id, $new_meta );
+			if ( ! function_exists( 'wp_create_image_subsizes' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/image.php';
 			}
+
+			// Upload_Handler checks is_running() so the regenerate below doesn't re-process the new file.
+			$this->is_running = true;
+			$new_meta         = wp_create_image_subsizes( $final_path, $id );
+			$this->is_running = false;
+
+			if ( ! is_array( $new_meta ) ) {
+				$new_meta = array();
+			}
+
+			// Sizes in the old metadata that are no longer registered would 404 after a rename.
+			$derivatives_renamed = 0;
+
+			if ( $is_filename_changed && ! empty( $orig_metadata['sizes'] ) && ! empty( $new_meta ) ) {
+				$gap_result          = $this->fill_orphan_derivatives( $final_path, $output_mime, $plan, $orig_metadata, $new_meta );
+				$new_meta            = $gap_result['new_meta'];
+				$derivatives_renamed = $gap_result['count'];
+
+				if ( $gap_result['count'] > 0 ) {
+					wp_update_attachment_metadata( $id, $new_meta );
+				}
+			}
+
+			if ( $is_filename_changed && ! empty( $orig_metadata ) && ! empty( $new_meta ) ) {
+				$scope = Plugin::instance()->get_settings()->get_search_replace_scope();
+				Plugin::instance()->get_search_replace()->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $scope, false );
+			}
+
+			update_post_meta( $id, META_PROCESSED_AT, now_formatted() );
+
+			$result['action']              = 'committed';
+			$result['reason']              = 'committed';
+			$result['savings_bytes']       = (int) ( $exec['savings_bytes'] ?? 0 );
+			$result['savings_percent']     = (float) ( $exec['savings_percent'] ?? 0.0 );
+			$result['output_meta']         = $new_meta;
+			$result['derivatives_renamed'] = $derivatives_renamed;
+
+			$this->record_log( $id, $result );
 		}
-
-		// Search-replace runs unconditionally when the filename changed —
-		// no-op for fresh uploads (no DB references yet); essential for
-		// existing attachments with content references.
-		if ( $filename_changed && ! empty( $orig_metadata ) && ! empty( $new_meta ) ) {
-			$sr = Plugin::instance()->get_search_replace();
-			$sr->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $settings->get_search_replace_scope(), false );
-		}
-
-		update_post_meta( $id, META_PROCESSED_AT, now_formatted() );
-
-		$result['action']              = 'committed';
-		$result['reason']              = 'committed';
-		$result['savings_bytes']       = (int) ( $exec['savings_bytes'] ?? 0 );
-		$result['savings_percent']     = (float) ( $exec['savings_percent'] ?? 0.0 );
-		$result['output_meta']         = $new_meta;
-		$result['derivatives_renamed'] = $derivatives_renamed;
-
-		$this->record_log( $id, $result );
 
 		return $result;
 	}
@@ -469,31 +473,28 @@ class Attachment_Processor {
 	 * @return array{exec: array<string, mixed>, plan: array<string, mixed>}|null
 	 */
 	private function try_recompress_fallback( Image_Processor $processor, array $plan, array $rules, string $current_file ): ?array {
+		$fallback      = null;
 		$fallback_plan = $processor->recompress_plan( $plan, $rules );
 
-		if ( is_null( $fallback_plan ) ) {
-			return null;
-		}
+		if ( ! is_null( $fallback_plan ) ) {
+			$fallback_exec = $processor->execute( $fallback_plan, $current_file );
 
-		$fallback_exec = $processor->execute( $fallback_plan, $current_file );
+			if ( $fallback_exec['success'] && $fallback_exec['committed'] ) {
+				$fallback = array(
+					'exec' => $fallback_exec,
+					'plan' => $fallback_plan,
+				);
+			} else {
+				// execute() removes its own temp file when the result is larger; this covers anything else.
+				$temp_output_path = (string) ( $fallback_exec['output_path'] ?? '' );
 
-		if ( ! $fallback_exec['success'] || ! $fallback_exec['committed'] ) {
-			// Defensive cleanup — Image_Processor::execute already deletes
-			// its own temp on the larger-than-source path, so this only
-			// fires for unusual error states.
-			$tmp = (string) ( $fallback_exec['output_path'] ?? '' );
-
-			if ( '' !== $tmp && file_exists( $tmp ) ) {
-				wp_delete_file( $tmp );
+				if ( '' !== $temp_output_path && file_exists( $temp_output_path ) ) {
+					wp_delete_file( $temp_output_path );
+				}
 			}
-
-			return null;
 		}
 
-		return array(
-			'exec' => $fallback_exec,
-			'plan' => $fallback_plan,
-		);
+		return $fallback;
 	}
 
 	/**

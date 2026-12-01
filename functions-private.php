@@ -136,6 +136,19 @@ function get_rules_hash( array $rules ): string {
 }
 
 /**
+ * Check whether an attachment is marked do-not-touch; unrecognised values count as protected.
+ *
+ * @since 2.0.0
+ * @param int $attachment_id Attachment post ID.
+ * @return bool
+ */
+function is_attachment_protected( int $attachment_id ): bool {
+	$value = get_post_meta( $attachment_id, META_PROTECTED, true );
+
+	return ! is_scalar( $value ) || ! in_array( strtolower( trim( (string) $value ) ), UNPROTECTED_META_VALUES, true );
+}
+
+/**
  * Current time as a human-readable string with timezone, per house style.
  *
  * Used by collaborators that record `_tri_processed_at` and similar

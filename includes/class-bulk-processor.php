@@ -10,73 +10,45 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Bulk Processor.
- *
- * The headline workflow for this plugin. Single shared `run_batch()`
- * method consumed by:
- *
- *   - The interactive admin AJAX runner (M7.2/3/4)
- *   - The scheduled daily cron (M7.5)
- *   - The `wp tidy-images process` WP-CLI command (M9)
- *
- * Cursor-based pagination via `ID > $cursor` keeps batches memory-bounded
- * and resumable. Each batch returns a Result with totals, the new cursor,
- * a `done` flag, and a per-attachment log.
- *
- * Scan filters (in SQL):
- *   - post_type = 'attachment', post_status = 'inherit'
- *   - post_mime_type LIKE 'image/%'
- *   - NO `_tri_protected` meta (or empty/'0')
- *   - NO `_tri_processed_at` meta
- *   - ID > cursor
- *
- * Per-attachment processing delegates to `Attachment_Processor::process()`
- * — same pipeline used by Upload_Handler and the M8 "Optimize Now" row
- * action — and we map its Result onto the log-row shape consumed by the
- * Bulk page's JS driver.
+ * Finds unprocessed, unprotected image attachments and runs them through Attachment_Processor
+ * in ID-ordered batches, for the Bulk page, the daily cron and `wp tidy-images process`.
  *
  * @since 0.1.0
  */
 class Bulk_Processor {
 
 	/**
-	 * Count attachments that match the scan criteria (would be processed).
-	 *
-	 * Used by the admin UI to show the upfront total before a run starts.
+	 * Count the attachments a bulk run would process.
 	 *
 	 * @since 0.1.0
-	 *
 	 * @return int
 	 */
 	public function count_candidates(): int {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery -- Bulk-scan COUNT inherently scans posts + meta; cache invalidation not relevant for a count.
-		$count = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->posts} p
-				WHERE p.post_type = 'attachment'
-				  AND p.post_status = 'inherit'
-				  AND p.post_mime_type LIKE %s
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m1
-					  WHERE m1.post_id = p.ID
-						AND m1.meta_key = %s
-						AND m1.meta_value NOT IN ( '', '0' )
-				  )
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m2
-					  WHERE m2.post_id = p.ID
-						AND m2.meta_key = %s
-				  )",
-				'image/%',
-				META_PROTECTED,
-				META_PROCESSED_AT
-			)
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery
+		$where = $this->get_candidate_where( 0 );
 
-		return $count;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bulk scan over posts and meta; $where is built by $wpdb->prepare() in get_candidate_where().
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" );
+	}
+
+	/**
+	 * Find the IDs of attachments a bulk run would process, after $cursor, in ID order.
+	 *
+	 * @since 0.1.0
+	 * @param int $cursor Largest ID already processed.
+	 * @param int $limit  Most IDs to return.
+	 * @return array<int,int>
+	 */
+	public function find_candidates( int $cursor, int $limit ): array {
+		global $wpdb;
+
+		$where = $this->get_candidate_where( $cursor );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bulk scan over posts and meta; $where is built by $wpdb->prepare() in get_candidate_where().
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} ORDER BY p.ID ASC LIMIT %d", $limit ) );
+
+		return array_map( 'intval', (array) $ids );
 	}
 
 	/**
@@ -106,25 +78,19 @@ class Bulk_Processor {
 	 *
 	 * @param int  $cursor  Largest ID already processed; this batch starts at ID > $cursor.
 	 * @param int  $limit   Max attachments to process this call.
-	 * @param bool $dry_run When true, plan without mutating.
+	 * @param bool $is_dry_run When true, plan without mutating.
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function run_batch( int $cursor, int $limit, bool $dry_run ): array {
-		$result = $this->empty_result();
-		$ids    = $this->find_candidates( $cursor, $limit );
-
-		if ( empty( $ids ) ) {
-			$result['done'] = true;
-			return $result;
-		}
+	public function run_batch( int $cursor, int $limit, bool $is_dry_run ): array {
+		$result    = $this->empty_result();
+		$ids       = $this->find_candidates( $cursor, $limit );
+		$processor = Plugin::instance()->get_attachment_processor();
 
 		$result['attachments_examined'] = count( $ids );
 
-		$processor = Plugin::instance()->get_attachment_processor();
-
 		foreach ( $ids as $id ) {
-			$process_result        = $processor->process( $id, $dry_run );
+			$process_result        = $processor->process( $id, $is_dry_run );
 			$log_entry             = $this->log_entry_from_result( $id, $process_result );
 			$result['log'][]       = $log_entry;
 			$result['last_cursor'] = $id;
@@ -152,49 +118,43 @@ class Bulk_Processor {
 	}
 
 	/**
-	 * Find candidate attachment IDs.
+	 * Build the prepared WHERE clause for candidates: unprotected, unprocessed images after $cursor.
 	 *
-	 * @since 0.1.0
-	 *
-	 * @param int $cursor Largest ID already processed.
-	 * @param int $limit  Max IDs to return.
-	 *
-	 * @return array<int>
+	 * @since 2.0.0
+	 * @param int $cursor Largest ID already processed; 0 for all.
+	 * @return string
 	 */
-	private function find_candidates( int $cursor, int $limit ): array {
+	private function get_candidate_where( int $cursor ): string {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery -- Bulk scan inherently scans posts + meta; not cacheable.
-		$ids = $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p
-				WHERE p.post_type = 'attachment'
-				  AND p.post_status = 'inherit'
-				  AND p.post_mime_type LIKE %s
-				  AND p.ID > %d
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m1
-					  WHERE m1.post_id = p.ID
-						AND m1.meta_key = %s
-						AND m1.meta_value NOT IN ( '', '0' )
-				  )
-				  AND NOT EXISTS (
-					  SELECT 1 FROM {$wpdb->postmeta} m2
-					  WHERE m2.post_id = p.ID
-						AND m2.meta_key = %s
-				  )
-				ORDER BY p.ID ASC
-				LIMIT %d",
-				'image/%',
-				$cursor,
-				META_PROTECTED,
-				META_PROCESSED_AT,
-				$limit
+		$unprotected_placeholders = implode( ', ', array_fill( 0, count( UNPROTECTED_META_VALUES ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $unprotected_placeholders is a list of %s placeholders, filled from the array of replacements.
+		$where = $wpdb->prepare(
+			"p.post_type = 'attachment'
+			AND p.post_status = 'inherit'
+			AND p.post_mime_type LIKE %s
+			AND p.ID > %d
+			AND NOT EXISTS (
+				SELECT 1 FROM {$wpdb->postmeta} protected_meta
+				WHERE protected_meta.post_id = p.ID
+				AND protected_meta.meta_key = %s
+				AND LOWER( TRIM( protected_meta.meta_value ) ) NOT IN ( {$unprotected_placeholders} )
+			)
+			AND NOT EXISTS (
+				SELECT 1 FROM {$wpdb->postmeta} processed_meta
+				WHERE processed_meta.post_id = p.ID
+				AND processed_meta.meta_key = %s
+			)",
+			array_merge(
+				array( $wpdb->esc_like( 'image/' ) . '%', $cursor, META_PROTECTED ),
+				UNPROTECTED_META_VALUES,
+				array( META_PROCESSED_AT )
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery
+		// phpcs:enable
 
-		return array_map( 'intval', (array) $ids );
+		return $where;
 	}
 
 	/**
