@@ -1,15 +1,6 @@
 <?php
 /**
- * Settings — Format tab.
- *
- * Simple/Auto mode controls (v1). Expert mode is a placeholder.
- *
- * AVIF target options are runtime-gated: if the host's GD/Imagick build
- * cannot write AVIF, the option is rendered with `disabled` and an
- * explanatory tooltip, so the operator sees the option exists but
- * understands why it is unavailable.
- *
- * Code-first per house style.
+ * Settings page, Format tab: lossy and alpha targets and qualities. AVIF options are disabled when the server can't write AVIF.
  *
  * @package Tidy_Resize_Images
  */

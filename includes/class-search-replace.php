@@ -1,8 +1,9 @@
 <?php
 /**
- * DB Search & Replace: rewrite URL references when an attachment file is renamed.
+ * Search_Replace class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,48 +11,11 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Search & Replace.
+ * Rewrites a renamed attachment's URLs in post content and post meta, raw and JSON-escaped.
  *
- * Updates references to a renamed attachment URL across `wp_posts.post_content`
- * and `wp_postmeta.meta_value`. Two URL forms are handled at every string leaf:
- *
- *   - Raw:           https://site.tld/wp-content/uploads/.../logo.png
- *   - JSON-escaped:  https:\/\/site.tld\/wp-content\/uploads\/...\/logo.png
- *
- * The escaped form covers values stored inside JSON-encoded blobs — Elementor
- * `_elementor_data`, Gutenberg block JSON, ACF flexible-content fields, etc.
- *
- * Postmeta values are unserialised, recursively walked, and reserialised to
- * preserve PHP serialisation semantics. Plain (non-serialised) string meta
- * values are str_replaced directly. Objects are not descended into for v1 —
- * they are rare in practice and walking private/protected properties is
- * risky.
- *
- * **Prefix prefilter.** A single attachment rename produces many URL pairs
- * (full-size + every intermediate size + the scaled original). Each lookup is
- * a leading-wildcard `LIKE`, which can't use an index, so the DB evaluates
- * every condition against every (often huge) row. The dominant cost is
- * therefore `rows × conditions` — ORing one `LIKE` per URL for a 12-size
- * attachment is ~24 conditions per row and does not scale on large sites
- * (measured ~12s on a 5.9k-row Elementor `_elementor_data` library). Since
- * all of an attachment's URLs share a common prefix (upload dir + filename
- * stem), the workers take an **array of pairs** but prefilter on that single
- * prefix — two conditions (raw + JSON-escaped) regardless of the size count
- * (~1s on the same library). The prefilter is a deliberate superset;
- * `rewrite_string()` then applies each pair's exact replacement to the matched
- * rows. The public single-pair `rewrite()` is a thin wrapper over the same path.
- *
- * The full URLs in a pair set are never substrings of one another (the
- * full-size and size filenames differ), so applying replacements in sequence
- * is order-independent.
- *
- * **Out of scope for v1:**
- * - `wp_options` rewrites
- * - Multisite tables (`wp_*_posts`, `wp_*_postmeta`)
- * - Our own `_tri_*` meta keys are skipped to avoid mutating backup state
- *
- * Always supports a `dry_run` mode that produces the same Report shape with
- * `dry_run=true` and no actual DB writes.
+ * Serialised meta is walked and serialised again; the plugin's own _tri_ meta is never
+ * rewritten. Every method takes a dry-run flag. See docs/developers/internals.md,
+ * "Search-replace".
  *
  * @since 0.1.0
  */
@@ -124,10 +88,7 @@ class Search_Replace {
 	 * intermediate size + the WP-core `original_image` (when present) —
 	 * then rewrites all pairs in a single combined scan.
 	 *
-	 * Intended for the M5 / M7 / M8 commit step: when the processor
-	 * changes a file's MIME, the caller passes the original metadata
-	 * (captured before the swap) and the new metadata (from
-	 * `wp_create_image_subsizes()` on the converted file).
+	 * Called when a conversion changes the MIME type, and in reverse on restore.
 	 *
 	 * @since 0.1.0
 	 *

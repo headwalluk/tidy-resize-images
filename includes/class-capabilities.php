@@ -1,8 +1,9 @@
 <?php
 /**
- * Runtime capability detection for image processing.
+ * Capabilities class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,16 +11,9 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Detects what the current PHP install can actually do with images.
+ * Detects which image formats GD and Imagick can read and write on this server.
  *
- * Used to:
- * - Decide whether AVIF / WebP / HEIC targets are viable on this host
- *   (the operator may select an unavailable target in settings; we fall
- *   back gracefully and surface a notice).
- * - Power the future Status tab and `wp tidy-images caps` command.
- *
- * All checks are pure (no side effects) and cheap to call. Results are
- * memoised on the instance so repeated calls cost nothing.
+ * Results are cached on the instance; Plugin shares one instance.
  *
  * @since 0.1.0
  */

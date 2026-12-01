@@ -1,12 +1,6 @@
 <?php
 /**
- * Trash admin page.
- *
- * Lists attachments that currently have a `_tri_backup` record, with
- * per-row Restore and Purge actions. Action POSTs go to admin-post.php
- * and are handled by the M4.4 handlers.
- *
- * Code-first per house style.
+ * Trash page: backed-up originals, with Restore, Restore & protect and Purge per row and a bulk restore.
  *
  * @package Tidy_Resize_Images
  */

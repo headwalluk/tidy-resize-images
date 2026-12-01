@@ -1,13 +1,6 @@
 <?php
 /**
- * Settings — Limits tab.
- *
- * Two fields: max longest edge (px) and max file size (bytes). Both are
- * thresholds used by the bulk scanner (M7) to decide which attachments
- * are candidates for processing — they do NOT cause an attachment to be
- * skipped during processing if it happens to be smaller than the limits.
- *
- * Code-first per house style.
+ * Settings page, Limits tab: maximum longest edge and maximum file size.
  *
  * @package Tidy_Resize_Images
  */

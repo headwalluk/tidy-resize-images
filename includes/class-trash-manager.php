@@ -1,8 +1,9 @@
 <?php
 /**
- * Trash Manager: original-file backup, restore, and purge.
+ * Trash_Manager class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,31 +11,10 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Trash Manager.
+ * Backs up originals before they are changed, and restores or purges them.
  *
- * When the image processor (M2) decides to mutate an attachment, the
- * caller (upload handler in M5, bulk processor in M7) must first call
- * `Trash_Manager::backup()` to preserve the original file. Restoration
- * later reverses the file-level changes.
- *
- * Trash directory layout:
- *
- *   wp-content/uploads/tri-trash/{year}/{month}/{attachment_id}-{timestamp}-{basename}
- *
- * The {attachment_id}-{timestamp} prefix ensures uniqueness without
- * hashing — same attachment can be backed up again later (after a
- * `purge()`) without filename collision.
- *
- * Per-attachment meta key `_tri_backup` carries the restore record.
- *
- * Caveat: the file-level restore implemented here puts the original
- * file back in place and rebuilds attachment metadata. If the
- * processor renamed the file during conversion (e.g. logo.png →
- * logo.webp), the DB content (post_content, postmeta) may still hold
- * URLs pointing to the renamed file. The DB-side rewriting belongs to
- * Search_Replace (M6). Trash_Manager surfaces this via the
- * `filename_changed` flag in the backup record so the Trash admin
- * page (M4.3) can warn before restoring.
+ * Backups live in wp-content/uploads/tri-trash/; the record is the _tri_backup meta. See
+ * docs/developers/internals.md, "Trash".
  *
  * @since 0.1.0
  */
@@ -215,24 +195,9 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Restore an attachment to its backed-up state.
+	 * Restore an attachment's original file, metadata and URLs, and make it a candidate again.
 	 *
-	 * Steps:
-	 * 1. Read the backup meta — return false if none.
-	 * 2. Verify the backup file exists on disk.
-	 * 3. Delete the current file plus any intermediate sizes.
-	 * 4. Move the backup file back to its original path.
-	 * 5. Update `_wp_attached_file` and rebuild `_wp_attachment_metadata`
-	 *    (which also regenerates intermediate sizes for the original
-	 *    format).
-	 * 6. Clear the `_tri_backup` meta.
-	 * 7. Clear the gating meta (`_tri_processed_at`,
-	 *    `_tri_conversion_skipped`) so the bulk scanner treats the
-	 *    restored attachment as a fresh candidate. The `_tri_processing_log`
-	 *    history is intentionally left in place as a round-trip record.
-	 *
-	 * Caveat: DB content references (post_content, postmeta) are NOT
-	 * rewritten here — that's Search_Replace's job (M6).
+	 * The processing log is kept. See docs/developers/internals.md, "Trash".
 	 *
 	 * @since 0.1.0
 	 *
@@ -263,9 +228,6 @@ class Trash_Manager {
 				if ( @rename( $trash_path, $orig_path ) ) {
 					update_attached_file( $attachment_id, $orig_path );
 
-					// M11: replay each backed-up derivative back to its
-					// original path. Pre-M11 records have no 'derivatives'
-					// field; the loop is a no-op for those.
 					$this->restore_derivatives( $backup );
 
 					$snapshot = isset( $backup['metadata'] ) && is_array( $backup['metadata'] )
@@ -315,12 +277,7 @@ class Trash_Manager {
 
 					delete_post_meta( $attachment_id, META_BACKUP );
 
-					// Clear the gating meta so the bulk scanner picks the
-					// attachment up again. Restore is an explicit "let's try
-					// this image again" gesture; carrying the previous
-					// processed-at marker would silently keep the attachment
-					// out of subsequent runs even after the file has been
-					// reverted.
+					// Without these the restored image would stay out of every later bulk run.
 					delete_post_meta( $attachment_id, META_PROCESSED_AT );
 					Plugin::instance()->get_skip_memo()->clear( $attachment_id );
 
@@ -716,18 +673,9 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Replay backed-up derivative files from trash to their original
-	 * upload-tree paths.
+	 * Move backed-up size files back to their original paths; records from before 0.5.0 have none.
 	 *
-	 * Reads the M11+ `derivatives` map on the backup record (basename
-	 * keyed → `{trash_path, orig_path}`) and renames each one back into
-	 * place. Missing or invalid entries are skipped silently — restore
-	 * is best-effort for derivatives, since the parent file (which is
-	 * what content references most often hit) has already been put back
-	 * by the caller.
-	 *
-	 * Pre-M11 backup records have no `derivatives` field; the loop is a
-	 * no-op for those.
+	 * Best effort: the main file is already back, and a failed size is logged.
 	 *
 	 * @since 0.5.0
 	 *

@@ -1,8 +1,9 @@
 <?php
 /**
- * `wp tidy-images trash` — list and purge backup records.
+ * CLI_Trash class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.5.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,7 +11,7 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * `wp tidy-images trash` — list and purge backup records.
+ * The `wp tidy-images trash` command: list and purge backups.
  *
  * @since 0.5.0
  */

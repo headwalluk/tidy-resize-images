@@ -1,9 +1,9 @@
 <?php
 /**
- * Attachment Processor: shared end-to-end commit pipeline used by
- * Upload_Handler, Bulk_Processor, and the M8 "Optimize Now" row action.
+ * Attachment_Processor class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.2.0
  */
 
 namespace Tidy_Resize_Images;
@@ -11,38 +11,12 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Attachment Processor.
+ * Processes one attachment end to end, for uploads, bulk runs, the CLI and Optimize Now.
  *
- * Single shared `process()` entry point owns the destructive flow:
- *
- *   1. Guard checks (protected, source readable, skip-memo)
- *   2. Plan via Image_Processor
- *   3. Dry-run short-circuit (returns Result with action='planned')
- *   4. Backup original to trash (if enabled)
- *   5. Execute transformation to a temp file
- *   6. Discard if result was larger than source (records skip-memo)
- *   7. Swap temp file into place, delete stale intermediates
- *   8. Regenerate WP intermediate sizes for the new file
- *   9. Search-replace DB references when filename changed
- *  10. Append `_tri_processed_at` + `_tri_processing_log` meta
- *
- * Callers may pass an optional `$orig_metadata` so Upload_Handler can hand
- * in the metadata WP just generated (which is in flight inside the
- * `wp_generate_attachment_metadata` filter and not yet saved to postmeta).
- * Bulk_Processor and "Optimize Now" pass null and we fetch via
- * `wp_get_attachment_metadata()`.
- *
- * Returns a single Result shape regardless of outcome — callers map to
- * whatever surface they need (filter return, log row, AJAX response).
- *
- * Search-replace runs unconditionally on filename changes. For a fresh
- * upload there are no DB references yet so the queries are no-ops; the
- * cost buys a uniform contract for third-party hooks.
- *
- * Re-entry guard: `wp_create_image_subsizes()` fires the
- * `wp_generate_attachment_metadata` filter that Upload_Handler hooks. We
- * set a per-request static flag while regenerating so the upload handler
- * can detect and skip self-induced recursion.
+ * In order: guards (protected, readable, skip memo), plan, stop for a dry run, back up,
+ * encode, discard a larger result (recording a skip memo), swap the file in, regenerate
+ * sizes, rewrite URLs when the filename changed, and record the result. is_running() is
+ * true while sizes regenerate, so Upload_Handler ignores that metadata filter call.
  *
  * @since 0.2.0
  */

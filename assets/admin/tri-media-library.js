@@ -1,20 +1,7 @@
 /*
- * Tidy Resize Images — Media Library list-mode JS.
- *
- * Handles three row actions (Protect/Unprotect, Optimize Now, Restore
- * Original) without a full page reload. Each link carries a
- * data-tri-action attribute; this script maps that to a WordPress AJAX
- * action, posts the request, and updates the row in place.
- *
- * Live updates are deliberately partial:
- *   - Protect/Unprotect: link label toggles between "Protect" and "Unprotect".
- *   - Restore Original: the clicked link's wrapping span is removed.
- *   - Optimize Now: the link label resets to "Optimize Now"; the column
- *     icons reflect the new state. The freshly-applicable Restore Original
- *     link will NOT appear without a page refresh — accepted v1 limitation.
- *
- * Vanilla JS (no jQuery), uses fetch + URLSearchParams. Event delegation
- * on document so the handler keeps working if WP rebuilds the table.
+ * Media Library row actions (Protect/Unprotect, Optimize Now, Restore Original) over AJAX,
+ * updating the row in place. After Optimize Now, a newly available Restore Original link
+ * appears only after a page refresh.
  */
 ( function () {
 	'use strict';

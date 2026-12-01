@@ -1,17 +1,9 @@
 <?php
 /**
- * WP-CLI commands.
- *
- * Wraps the M2-M8 service surface so the operator can drive the plugin
- * from the command line. Three command namespaces are registered:
- *
- *   wp tidy-images <subcommand>           — top-level: caps, scan,
- *                                           process, protect, unprotect,
- *                                           restore.
- *   wp tidy-images trash <subcommand>     — list, purge.
- *   wp tidy-images settings <subcommand>  — get, set.
+ * CLI class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.5.0
  */
 
 namespace Tidy_Resize_Images;
@@ -19,7 +11,7 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Top-level `wp tidy-images` command.
+ * The top-level `wp tidy-images` command: caps, scan, process, protect, unprotect, restore.
  *
  * @since 0.5.0
  */

@@ -1,18 +1,6 @@
 <?php
 /**
- * Settings — Status tab.
- *
- * Read-only view of:
- *  - Detected GD/Imagick capabilities and per-MIME support
- *  - Counts of attachments by tracking-meta presence (processed,
- *    protected, has-backup, conversion-skipped)
- *  - Current settings hash (used to invalidate failed-conversion memos)
- *
- * Counts will all be zero until M5 (upload handler) and M7 (bulk
- * processor) start writing the tracking meta. An explanatory note
- * tells the operator that's expected.
- *
- * Code-first per house style.
+ * Settings page, Status tab: GD and Imagick support per format, attachment counts by state, and the current rules hash.
  *
  * @package Tidy_Resize_Images
  */

@@ -2,8 +2,7 @@
 /**
  * Admin notice listing active competing image-optimization plugins.
  *
- * Expects $conflicts in scope: array<string, string> plugin_path => display_name.
- * Code-first per house style.
+ * @var array<string, string> $conflicts Display name of each active conflicting plugin, keyed by plugin path.
  *
  * @package Tidy_Resize_Images
  */

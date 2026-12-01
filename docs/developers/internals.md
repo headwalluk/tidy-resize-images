@@ -71,3 +71,17 @@ stored formatted strings (`2026-05-04 18:32:11 BST`). There is no migration:
 `parse_stored_time()` reads both, so old records keep working, including for trash retention.
 The admin shows dates in the site's date and time format; `wp tidy-images trash list` keeps
 the 1.x format so scripts parsing it don't break.
+
+## Trash
+
+Before an original is changed it is copied to
+`wp-content/uploads/tri-trash/{year}/{month}/{attachment_id}-{timestamp}-{basename}`; the ID
+and timestamp keep names unique when an image is backed up again after a purge. The
+`_tri_backup` meta records the paths, MIME type, size and dimensions, and `filename_changed`
+when a conversion renamed the file. When it did, the old size files are backed up too, with
+the full pre-conversion metadata, so a restore puts back sizes the theme no longer registers.
+
+Restoring deletes the current files, moves the original back, writes the old metadata back,
+reverses the URL rewrites, and clears `_tri_processed_at` and the skip memo, so the image is
+a candidate again. Purging deletes the backup files and record and prunes empty directories.
+Uninstalling never deletes the trash.

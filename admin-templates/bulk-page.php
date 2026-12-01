@@ -1,17 +1,6 @@
 <?php
 /**
- * Bulk admin page.
- *
- * Operator-driven bulk runner. Renders a control panel with two
- * "start" buttons (dry-run / live), a stop button, progress totals,
- * and an append-only log table that the JS driver populates from
- * AJAX responses.
- *
- * The actual work is done by `Bulk_Processor::run_batch()`, called
- * via `wp_ajax_tri_bulk_step` in batches of 5 attachments per
- * request. JS loops until the runner reports `done=true`.
- *
- * Code-first per house style.
+ * Bulk page: dry-run, trial and live runs, driven in batches over AJAX by tri-admin.js.
  *
  * @package Tidy_Resize_Images
  */

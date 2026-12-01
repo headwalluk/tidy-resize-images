@@ -269,12 +269,7 @@ function mime_to_extension( string $mime ): string {
 }
 
 /**
- * Swap the extension on a basename or path.
- *
- * Used by the M11 derivative-rename path when computing the new
- * basename for an orphan derivative: e.g. `foo-300x200.jpg` becomes
- * `foo-300x200.webp` for `$new_ext = 'webp'`. Returns the input
- * unchanged when there is no extension to swap.
+ * Swap the extension on a basename or path (`foo-300x200.jpg` → `foo-300x200.webp`); no extension, no change.
  *
  * @since 0.5.0
  *

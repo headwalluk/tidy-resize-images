@@ -1,40 +1,24 @@
 <?php
 /**
- * Thin wrapper around WP_Image_Editor with raw GD/Imagick reach-through.
+ * Image_Library class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-// This class reads raw bytes from arbitrary image files to inspect format
-// headers (PNG IHDR, WebP VP8X, GIF blocks). WP_Filesystem is not appropriate
-// for byte-level reads of user-uploaded media. fopen/fread/fclose and
-// file_get_contents failures are checked explicitly with strict comparisons.
+// Format sniffing reads raw header bytes from uploaded files, which WP_Filesystem is not for;
+// each read's result is checked.
 // phpcs:disable WordPress.WP.AlternativeFunctions
 // phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged
 
 /**
- * Image library wrapper.
- *
- * Defaults to WordPress's WP_Image_Editor abstraction for read/resize/encode
- * — that buys us its backend selection logic (Imagick > GD) and consistent
- * error handling. We reach into raw Imagick (or file headers) for things
- * WP_Image_Editor does not expose:
- *
- *   - Alpha-channel detection (needed before deciding lossy vs alpha target)
- *   - Animated-image detection (we never touch animated GIFs)
- *   - EXIF stripping with predictable behaviour across backends
- *
- * Usage:
- *
- *   $lib  = new Image_Library( $path );
- *   $meta = $lib->get_meta();             // mime / dims / bytes / has_alpha / is_animated
- *   $lib->resize( 2560 );                 // proportional, no-op if already smaller
- *   $tmp  = $lib->encode( 'image/webp', 80, true, $tmp_path );
- *   $lib->close();
+ * Reads, resizes and encodes one image file through WP_Image_Editor, using GD, Imagick or
+ * the file's own headers for what the editor doesn't expose: alpha and animation detection,
+ * and converting to sRGB before stripping metadata.
  *
  * @since 0.1.0
  */

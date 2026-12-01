@@ -1,17 +1,6 @@
 <?php
 /**
- * Settings page — tabbed shell.
- *
- * Each tab loads a partial from `admin-templates/settings-tabs/<slug>.php`.
- * If the partial doesn't exist yet (work-in-progress milestones), a
- * "coming soon" placeholder is shown instead.
- *
- * Single form spanning all tabs: every tab's fields are saved by one
- * "Save Changes" button at the bottom. Form action is `options.php` —
- * the WordPress Settings API endpoint, with nonce/option_page handling
- * supplied by `settings_fields()`.
- *
- * Code-first per house style.
+ * Settings page: one Settings API form across the tabs in admin-templates/settings-tabs/.
  *
  * @package Tidy_Resize_Images
  */
@@ -53,15 +42,7 @@ foreach ( $tri_tabs as $tri_slug => $tri_label ) {
 
 	ob_start();
 
-	if ( file_exists( $tri_template ) ) {
-		require $tri_template;
-	} else {
-		printf(
-			'<h2>%s</h2><p class="tri-help">%s</p>',
-			esc_html( $tri_label ),
-			esc_html__( 'This tab is being built — content lands in a subsequent milestone.', 'tidy-resize-images' )
-		);
-	}
+	require $tri_template;
 
 	$tri_panel_content = ob_get_clean();
 

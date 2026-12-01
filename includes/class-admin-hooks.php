@@ -1,8 +1,9 @@
 <?php
 /**
- * Admin hooks: menu registration, admin notices, and (later) asset enqueueing.
+ * Admin_Hooks class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,18 +11,8 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Registers admin-side surfaces.
- *
- * Responsibilities:
- * - Register the top-level admin menu entry plus the Settings and Trash
- *   submenus, routing render callbacks to the appropriate templates.
- * - Render admin notices, including the conflict notice when competing
- *   image-optimization plugins are active alongside this one.
- * - Enqueue the plugin's admin CSS / JS, scoped to our pages so we
- *   don't bleed assets onto unrelated admin screens.
- * - Handle admin-post.php form submissions for the Trash page (restore
- *   and purge actions). Each handler verifies capability, attachment
- *   ID, and nonce before delegating to Trash_Manager.
+ * The admin pages (Settings, Bulk, Trash), their notices and assets, the Trash page's
+ * admin-post actions, and the Bulk and Trash AJAX handlers.
  *
  * @since 0.1.0
  */

@@ -1,16 +1,6 @@
 <?php
 /**
- * Settings — Behaviour tab.
- *
- * Operational toggles that apply across all processing paths: dry-run,
- * EXIF stripping, originals backup, trash retention, and the always-skip
- * MIME list.
- *
- * The "DB search-replace scope" controls (mentioned in the M3 tracker
- * entry) land in M6 alongside the search-replace implementation — the
- * UI without the underlying code would be a foot-gun.
- *
- * Code-first per house style.
+ * Settings page, Behaviour tab: dry run, metadata stripping, backups, trash retention, excluded types, search-replace scope and uninstall.
  *
  * @package Tidy_Resize_Images
  */

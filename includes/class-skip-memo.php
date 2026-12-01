@@ -1,8 +1,9 @@
 <?php
 /**
- * Per-attachment "we already tried, don't retry" memoisation.
+ * Skip_Memo class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,27 +11,10 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Skip memo.
+ * Remembers images whose conversion came out larger, so later runs skip them.
  *
- * When Image_Processor::execute() discards a re-encoded result because it
- * grew larger than the source (and no dimension change occurred), we record
- * a skip memo on the attachment. Subsequent processing runs consult the
- * memo and short-circuit before re-doing the work.
- *
- * The memo is invalidated automatically when the operator changes any
- * setting that affects output bytes — comparison is by settings hash, not
- * by timestamp, so memos are deterministic with respect to configuration.
- *
- * Memo shape (stored as a serialised array under META_CONVERSION_SKIPPED):
- *
- *   array(
- *     'reason'           => 'result_larger_than_source',
- *     'attempted_target' => 'image/webp',
- *     'attempted_at'     => 'Y-m-d H:i:s T',
- *     'settings_hash'    => sha1(...),
- *   )
- *
- * Static rather than injected — there is no instance state to carry.
+ * A memo holds the rules hash it was made under and is ignored once the hash changes. See
+ * docs/developers/internals.md, "Skip memo".
  *
  * @since 0.1.0
  */

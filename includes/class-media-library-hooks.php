@@ -1,8 +1,9 @@
 <?php
 /**
- * Media Library list-mode hooks: custom column, row actions, AJAX handlers.
+ * Media_Library_Hooks class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.2.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,37 +11,11 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Media Library Hooks.
+ * The Media Library integration: the Tidy column, row actions, Protect and Unprotect bulk
+ * actions, the attachment meta box, the grid-view checkbox, and their AJAX handlers.
  *
- * Surfaces this plugin's per-attachment state inside the standard
- * `upload.php` list view: a "Tidy" column with up-to-four state icons,
- * plus three row actions (Protect/Unprotect, Optimize Now, Restore
- * Original). Grid mode is intentionally unsupported in v1 — see the M8
- * grid-mode note in the project tracker.
- *
- * State icons rendered in the column:
- *
- *   - lock     (protected)              from META_PROTECTED
- *   - yes-alt  (processed)              from META_PROCESSED_AT
- *   - backup   (original is in trash)   from META_BACKUP
- *   - warning  (conversion skipped)     from META_CONVERSION_SKIPPED
- *
- * Each icon carries a `title` attribute (tooltip on hover) and
- * `aria-label` for accessibility.
- *
- * Row actions surface only when applicable:
- *
- *   - Protect / Unprotect    — always on image attachments.
- *   - Optimize Now           — hidden on protected attachments (per the
- *                              M8a kickoff: protection is "hands off,
- *                              including manual"; operator must
- *                              Unprotect first).
- *   - Restore Original       — only when META_BACKUP exists.
- *
- * AJAX endpoints are nonce-checked against `tri_media_library` and
- * capability-gated to ADMIN_CAPABILITY. Each returns a fresh
- * `column_html` so the JS handler can update the row's Tidy cell
- * without a full page reload.
+ * The column shows a lock (protected), a tick (processed), a backup icon (original in the
+ * trash) and a warning (skip memo). AJAX handlers return the column HTML for the row.
  *
  * @since 0.2.0
  */
@@ -621,11 +596,8 @@ class Media_Library_Hooks {
 	/**
 	 * AJAX: run Attachment_Processor against a single attachment.
 	 *
-	 * Always live (per the M8a kickoff Q5: a single deliberate click on
-	 * "Optimize Now" ignores the global dry-run setting). The protected
-	 * check is duplicated here as defense in depth — the row-actions
-	 * filter hides the link, but a determined caller could still POST
-	 * the AJAX action.
+	 * Always live: one deliberate click ignores the dry-run setting. Protected images are
+	 * refused here too, since the hidden link doesn't stop a direct request.
 	 *
 	 * @since 0.3.0
 	 *
