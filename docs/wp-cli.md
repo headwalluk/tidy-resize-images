@@ -213,6 +213,8 @@ Booleans accept any of `1 / 0 / true / false / yes / no / on / off`.
 | `sr_posts`             | `tri_behaviour_sr_posts`                | bool   |
 | `sr_postmeta`          | `tri_behaviour_sr_postmeta`             | bool   |
 | `delete_data_on_uninstall` | `tri_behaviour_delete_data_on_uninstall` | bool |
+| `abilities_enabled` | `tri_behaviour_abilities_enabled` | bool |
+| `abilities_batch_max` | `tri_behaviour_abilities_batch_max` | int (1–50) |
 
 ## Pipeline recipes
 

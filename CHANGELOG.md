@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **AI agents (Abilities API).** With **Settings → Behaviour → Allow AI agents** on, an
+  administrator's AI agent can find images (by the posts that use them, uploader, upload date,
+  format, size or state), preview and run conversions, protect images and undo conversions,
+  over the REST API or MCP. Off by default. Conversions and restores are dry runs unless the
+  agent asks otherwise, run at most *AI agent batch size* images per call (default 10), and live
+  conversions need backups on. Purging the trash and changing settings are not available to
+  agents. See `docs/ai-agents.md` and `docs/developers/abilities.md`.
+- `tri_abilities_capability` filter: the capability the abilities need (default
+  `manage_options`).
+
 ## [2.0.0] - 2026-12-01
 
 **Breaking changes.** Requires WordPress 6.9 or later. Deleting the plugin no longer deletes

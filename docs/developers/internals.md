@@ -85,3 +85,25 @@ Restoring deletes the current files, moves the original back, writes the old met
 reverses the URL rewrites, and clears `_tri_processed_at` and the skip memo, so the image is
 a candidate again. Purging deletes the backup files and record and prunes empty directories.
 Uninstalling never deletes the trash.
+
+## Finding images
+
+`Image_Finder` backs the `find-images` ability. For `used_by_post_ids` it collects, for each post
+(any post type, up to 100):
+
+- the featured image (`_thumbnail_id`)
+- images attached to the post (`post_parent`)
+- the WooCommerce product gallery (`_product_image_gallery`)
+- in `post_content` and Elementor's `_elementor_data`: `wp-image-N` classes, `data-id`
+  attributes, `[gallery ids="…"]`, the `id`, `mediaId` or `ids` attributes of core image,
+  cover, media-text and gallery blocks, and Elementor image controls
+- upload URLs in that content, raw or JSON-escaped: size and `-scaled` suffixes are removed
+  and the rest looked up with `attachment_url_to_postid()`, at most 200 distinct URLs per post
+
+Every candidate ID is then checked to be an image attachment by the main query, so an ID that
+points at something else drops out. Images referenced only from options, widgets or theme
+settings are not found.
+
+The other filters run in one `WP_Query`. Size filters (`min_bytes`, `min_longest_edge`) need
+the attachment metadata, so up to 2,000 images matching the other filters are loaded and
+checked in PHP; `is_truncated` reports when there were more.

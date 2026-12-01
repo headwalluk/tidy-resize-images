@@ -124,6 +124,19 @@ add_filter(
 );
 ```
 
+### `tri_abilities_capability`
+
+The capability a user needs to run the plugin's [abilities](abilities.md).
+
+**Parameters:** `string $capability`, `'manage_options'` by default.
+
+**Returns:** `string`. An empty or non-string value falls back to `manage_options`.
+
+```php
+// Let shop managers' agents use the abilities.
+add_filter( 'tri_abilities_capability', fn() => 'manage_woocommerce' );
+```
+
 ### `tri_updater_enabled`
 
 Turns off the in-plugin GitHub updater, for a staging site or to pin a site to its current
@@ -178,9 +191,9 @@ namespace.
 
 ## A note on stability
 
-The filter contract documented here is the only stable extension
-surface. Internal classes (`Image_Processor`, `Attachment_Processor`,
-`Trash_Manager`, etc.) have public methods, but those are
-internal-public — they may change between releases. If you need to
-extend the plugin in a way the filter doesn't cover, open an issue
-so the surface can be extended deliberately.
+The filters documented here and the [abilities](abilities.md) are the
+stable extension surface. Internal classes (`Image_Processor`,
+`Attachment_Processor`, `Trash_Manager`, etc.) have public methods, but
+those are internal-public and may change between releases. If you need
+to extend the plugin in a way these don't cover, open an issue so the
+surface can be extended deliberately.

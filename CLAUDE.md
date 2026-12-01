@@ -59,7 +59,9 @@ Work in progress, the plan and the decisions behind it live in
 2. **Bulk page:** AJAX (`tri_bulk_count`, `tri_bulk_step`) walks candidates in batches
    through `Bulk_Processor`
 3. **Cron:** `tri_bulk_cron` (daily batch) and `tri_trash_cron` (trash retention purge)
-4. **WP-CLI:** `wp tidy-images` (`scan`, `process`, `protect`, `unprotect`, `restore`, `caps`),
+4. **Abilities API:** nine `tidy-resize-images/*` abilities for AI agents over REST/MCP, when
+   the setting is on (`Abilities`, `Image_Finder`; `docs/developers/abilities.md`)
+5. **WP-CLI:** `wp tidy-images` (`scan`, `process`, `protect`, `unprotect`, `restore`, `caps`),
    `wp tidy-images trash`, `wp tidy-images settings`
 
 `Attachment_Processor::process()` plans with `Image_Processor`, backs up with
@@ -82,6 +84,8 @@ meta with `Search_Replace`.
 | `includes/class-search-replace.php` | Serialisation-aware URL rewrite in posts and post meta |
 | `includes/class-skip-memo.php` | Memo of conversions that would grow the file |
 | `includes/class-bulk-processor.php` | Candidate query and batch runner |
+| `includes/class-abilities.php` | Abilities API registration, schemas, permission and executes |
+| `includes/class-image-finder.php` | Media Library query for `find-images`, incl. images used by posts |
 | `includes/class-media-library-hooks.php` | Media Library column, row and bulk actions, meta box |
 | `includes/class-admin-hooks.php` | Admin menu, pages, notices, assets, admin-post and AJAX handlers |
 | `includes/class-cli*.php` | WP-CLI commands |
@@ -100,7 +104,9 @@ meta with `Search_Replace`.
 
 Besides the skill's general list:
 
-- Filter `tri_format_decision` (`docs/hooks-and-filters.md`)
+- Filters `tri_format_decision`, `tri_abilities_capability`, `tri_updater_enabled`
+  (`docs/developers/hooks-and-filters.md`)
+- Ability names and their input/output fields (`docs/developers/abilities.md`)
 - WP-CLI `wp tidy-images …` (`docs/wp-cli.md`)
 - Admin page slugs `tidy-resize-images`, `tidy-resize-images-bulk`, `tidy-resize-images-trash`
 - Every option and meta key above, and the `tri-trash` directory layout: a backup record
@@ -114,8 +120,9 @@ No access control, money or personal data. The destructive paths are
 
 ## Testing
 
-Six harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
-`test-hook-callbacks.php`, `test-processing.php`, `test-cli.php` and `test-plugin-class.php`.
+Seven harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
+`test-hook-callbacks.php`, `test-processing.php`, `test-cli.php`, `test-plugin-class.php` and
+`test-abilities.php` (needs `abilities_enabled` on before WordPress loads).
 Run each from the dev site's docroot with
 `wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php`; all must pass
 before a release. `test-processing.php` creates, converts, restores and deletes real images and
