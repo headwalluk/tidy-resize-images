@@ -316,7 +316,7 @@ class Image_Library {
 				$written = (string) $result['path'];
 
 				if ( $strip_exif && ! $this->normalise_profile_and_strip_metadata( $written, $target_mime ) ) {
-					// Strip failed but encode succeeded — keep the file, surface the warning.
+					// The encoded file is kept; normalise_profile_and_strip_metadata() has logged why.
 					$this->last_error = new \WP_Error(
 						'tri_strip_exif_failed',
 						__( 'Encoded successfully but EXIF strip failed.', 'tidy-resize-images' ),
@@ -497,6 +497,8 @@ class Image_Library {
 					$result = (bool) ( $flags & 0x10 );
 				} elseif ( 'VP8L' === $chunk ) {
 					$result = true;
+				} else {
+					// VP8: lossy, no alpha.
 				}
 			}
 		}
@@ -505,9 +507,7 @@ class Image_Library {
 	}
 
 	/**
-	 * Check whether an animated GIF has more than one frame.
-	 *
-	 * Counts image descriptor blocks (0x2C) up to a small cap. Cheap.
+	 * Check whether a GIF is animated: two or more Graphic Control Extension blocks (0x21 0xF9).
 	 *
 	 * @since 0.1.0
 	 *
@@ -520,16 +520,19 @@ class Image_Library {
 		$contents = @file_get_contents( $path );
 
 		if ( false !== $contents ) {
-			$frames = 0;
-			$length = strlen( $contents );
+			$frame_count = 0;
+			$length      = strlen( $contents );
+			$byte_index  = 0;
 
-			for ( $i = 0; $i < $length - 1 && $frames < 2; $i++ ) {
-				if ( 0x21 === ord( $contents[ $i ] ) && 0xF9 === ord( $contents[ $i + 1 ] ) ) {
-					++$frames;
+			while ( $byte_index < $length - 1 && $frame_count < 2 ) {
+				if ( 0x21 === ord( $contents[ $byte_index ] ) && 0xF9 === ord( $contents[ $byte_index + 1 ] ) ) {
+					++$frame_count;
 				}
+
+				++$byte_index;
 			}
 
-			$result = $frames >= 2;
+			$result = $frame_count >= 2;
 		}
 
 		return $result;
@@ -556,16 +559,19 @@ class Image_Library {
 		$contents = @file_get_contents( $path );
 
 		if ( false !== $contents ) {
-			$length = strlen( $contents );
+			$length     = strlen( $contents );
+			$byte_index = 0;
 
-			for ( $i = 0; $i < $length - 3 && ! $result; $i++ ) {
-				if ( 0x21 === ord( $contents[ $i ] )
-					&& 0xF9 === ord( $contents[ $i + 1 ] )
-					&& 0x04 === ord( $contents[ $i + 2 ] )
+			while ( $byte_index < $length - 3 && ! $result ) {
+				if ( 0x21 === ord( $contents[ $byte_index ] )
+					&& 0xF9 === ord( $contents[ $byte_index + 1 ] )
+					&& 0x04 === ord( $contents[ $byte_index + 2 ] )
 				) {
-					$packed = ord( $contents[ $i + 3 ] );
+					$packed = ord( $contents[ $byte_index + 3 ] );
 					$result = (bool) ( $packed & 0x01 );
 				}
+
+				++$byte_index;
 			}
 		}
 
@@ -617,11 +623,12 @@ class Image_Library {
 
 		if ( $this->caps->has_imagick() ) {
 			try {
-				$im = new \Imagick();
-				$im->pingImage( $path );
-				$result = (bool) $im->getImageAlphaChannel();
-				$im->clear();
-			} catch ( \ImagickException $e ) {
+				$imagick = new \Imagick();
+				$imagick->pingImage( $path );
+				$result = (bool) $imagick->getImageAlphaChannel();
+				$imagick->clear();
+			} catch ( \ImagickException $exception ) {
+				log_error( sprintf( 'Image_Library: Imagick could not read the alpha channel of %s; treating it as opaque. %s', $path, $exception->getMessage() ) );
 				$result = false;
 			}
 		}
@@ -630,63 +637,44 @@ class Image_Library {
 	}
 
 	/**
-	 * Convert to sRGB, then strip EXIF / XMP / IPTC metadata, in place.
+	 * Convert to sRGB, then strip EXIF, XMP and IPTC metadata, in place.
 	 *
-	 * `Imagick::stripImage()` removes *every* embedded profile — not just the
-	 * EXIF/XMP/IPTC we want gone, but the ICC colour profile too. An untagged
-	 * image is read as sRGB by every browser, so stripping the profile off a
-	 * wide-gamut file silently reinterprets its pixels through a narrower
-	 * gamut. The image comes out visibly flat and desaturated while the stored
-	 * RGB numbers never changed — only their meaning did.
-	 *
-	 * ProPhoto RGB sources (common from mis-configured Lightroom exports) are
-	 * the worst case: measured across representative photographic colours, a
-	 * stripped ProPhoto file renders with ~41% less chroma than it should.
-	 *
-	 * So: convert the pixels into sRGB *before* stripping. The output is then
-	 * genuinely sRGB and renders correctly untagged, which also means we get
-	 * to drop the profile bytes rather than carry them. If the conversion
-	 * can't be done we put the original profile back instead — an image that
-	 * is slightly larger than intended beats one whose colour is wrong.
-	 *
-	 * Images with no ICC profile are left alone: untagged already means sRGB.
-	 *
-	 * SVG (and any other vector format that might appear) is excluded —
-	 * stripping XML metadata is a different problem and out of scope for v1.
+	 * If the conversion fails the original ICC profile is put back. Untagged images and SVG are
+	 * left alone. See docs/developers/internals.md, "Colour profiles".
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param string $path Path to the file to normalise and strip.
 	 * @param string $mime MIME type of the file.
 	 *
-	 * @return bool True on success (including no-op when GD is the backend).
+	 * @return bool True on success, including when the backend is GD and there is nothing to do.
 	 */
 	private function normalise_profile_and_strip_metadata( string $path, string $mime ): bool {
 		$success = true;
 
 		if ( MIME_SVG !== $mime && $this->caps->has_imagick() && $this->caps->imagick_supports( $mime ) ) {
 			try {
-				$im = new \Imagick( $path );
+				$imagick = new \Imagick( $path );
 
-				$profiles   = $im->getImageProfiles( 'icc', true );
-				$source_icc = (string) ( $profiles['icc'] ?? '' );
-				$converted  = false;
+				$profiles     = $imagick->getImageProfiles( 'icc', true );
+				$source_icc   = (string) ( $profiles['icc'] ?? '' );
+				$is_converted = false;
 
 				if ( '' !== $source_icc ) {
-					$converted = $this->convert_to_srgb( $im );
+					$is_converted = $this->convert_to_srgb( $imagick );
 				}
 
-				$im->stripImage();
+				$imagick->stripImage();
 
-				// Conversion unavailable or failed — restore the profile we
-				// found rather than leave wide-gamut pixels wearing no label.
-				if ( '' !== $source_icc && ! $converted ) {
-					$im->profileImage( 'icc', $source_icc );
+				// stripImage() drops the ICC profile too; an unconverted image needs its own back.
+				if ( '' !== $source_icc && ! $is_converted ) {
+					$imagick->profileImage( 'icc', $source_icc );
 				}
 
-				$im->writeImage( $path );
-				$im->clear();
-			} catch ( \ImagickException $e ) {
+				$imagick->writeImage( $path );
+				$imagick->clear();
+			} catch ( \ImagickException $exception ) {
+				log_error( sprintf( 'Image_Library: could not convert to sRGB or strip metadata in %s. %s', $path, $exception->getMessage() ) );
 				$success = false;
 			}
 		}
@@ -704,12 +692,12 @@ class Image_Library {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param \Imagick $im Open image, carrying an ICC profile.
+	 * @param \Imagick $imagick Open image, carrying an ICC profile.
 	 *
 	 * @return bool True when the pixels are now sRGB.
 	 */
-	private function convert_to_srgb( \Imagick $im ): bool {
-		$converted    = false;
+	private function convert_to_srgb( \Imagick $imagick ): bool {
+		$is_converted = false;
 		$profile_path = TRI_PLUGIN_DIR . self::SRGB_PROFILE_RELPATH;
 
 		if ( is_readable( $profile_path ) ) {
@@ -717,14 +705,19 @@ class Image_Library {
 
 			if ( false !== $srgb_blob && '' !== $srgb_blob ) {
 				try {
-					$im->profileImage( 'icc', $srgb_blob );
-					$converted = true;
-				} catch ( \ImagickException $e ) {
-					$converted = false;
+					$imagick->profileImage( 'icc', $srgb_blob );
+					$is_converted = true;
+				} catch ( \ImagickException $exception ) {
+					log_error( sprintf( 'Image_Library: sRGB conversion failed; keeping the source profile. %s', $exception->getMessage() ) );
+					$is_converted = false;
 				}
+			} else {
+				log_error( sprintf( 'Image_Library: could not read the bundled sRGB profile at %s.', $profile_path ) );
 			}
+		} else {
+			log_error( sprintf( 'Image_Library: the bundled sRGB profile is missing from %s.', $profile_path ) );
 		}
 
-		return $converted;
+		return $is_converted;
 	}
 }

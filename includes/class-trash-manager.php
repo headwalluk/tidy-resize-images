@@ -74,7 +74,8 @@ class Trash_Manager {
 
 				wp_mkdir_p( $trash_dir );
 
-				if ( @copy( $current_file, $trash_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- copy() failure surfaces via the false-return; we record the error path below.
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed copy is logged in the else branch.
+				if ( @copy( $current_file, $trash_path ) ) {
 					$size      = @getimagesize( $current_file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- nullable result; non-image attachments would simply produce zeros.
 					$bytes_raw = filesize( $current_file );
 					$bytes     = is_int( $bytes_raw ) ? $bytes_raw : 0;
@@ -96,7 +97,11 @@ class Trash_Manager {
 					);
 
 					$success = true;
+				} else {
+					log_error( sprintf( 'Trash_Manager: could not back up attachment %d: copy from %s to %s failed.', $attachment_id, $current_file, $trash_path ) );
 				}
+			} else {
+				log_error( sprintf( 'Trash_Manager: could not back up attachment %d: its file %s is missing.', $attachment_id, $current_file ) );
 			}
 		}
 
@@ -145,13 +150,12 @@ class Trash_Manager {
 			// them, so purge() could never find them). This happens when an
 			// already-backed-up attachment is reprocessed (e.g. after an
 			// interrupted bulk run).
-			if ( ! empty( $existing['derivatives'] ) && is_array( $existing['derivatives'] ) ) {
-				return true;
-			}
+			$current_file    = (string) get_attached_file( $attachment_id );
+			$has_derivatives = ! empty( $existing['derivatives'] ) && is_array( $existing['derivatives'] );
 
-			$current_file = (string) get_attached_file( $attachment_id );
-
-			if ( '' !== $current_file ) {
+			if ( $has_derivatives ) {
+				$success = true;
+			} elseif ( '' !== $current_file ) {
 				$base_dir    = trailingslashit( dirname( $current_file ) );
 				$derivatives = array();
 				$basenames   = array();
@@ -184,11 +188,14 @@ class Trash_Manager {
 
 						wp_mkdir_p( dirname( $trash_path ) );
 
-						if ( @copy( $orig_path, $trash_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- copy() failure surfaces via the false-return; we just skip the entry.
+						// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed copy is logged in the else branch.
+						if ( @copy( $orig_path, $trash_path ) ) {
 							$derivatives[ $basename ] = array(
 								'trash_path' => $trash_path,
 								'orig_path'  => $orig_path,
 							);
+						} else {
+							log_error( sprintf( 'Trash_Manager: could not back up derivative %s of attachment %d.', $orig_path, $attachment_id ) );
 						}
 					}
 				}
@@ -199,6 +206,8 @@ class Trash_Manager {
 				update_post_meta( $attachment_id, META_BACKUP, $existing );
 
 				$success = true;
+			} else {
+				log_error( sprintf( 'Trash_Manager: cannot back up derivatives of attachment %d: it has no attached file.', $attachment_id ) );
 			}
 		}
 
@@ -236,21 +245,21 @@ class Trash_Manager {
 		$backup  = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $backup ) ) {
-			$trash_path       = (string) ( $backup['path'] ?? '' );
-			$orig_path        = (string) ( $backup['orig_path'] ?? '' );
-			$filename_changed = ! empty( $backup['filename_changed'] );
+			$trash_path          = (string) ( $backup['path'] ?? '' );
+			$orig_path           = (string) ( $backup['orig_path'] ?? '' );
+			$is_filename_changed = ! empty( $backup['filename_changed'] );
 
 			if ( '' !== $trash_path && '' !== $orig_path && file_exists( $trash_path ) ) {
 				// Capture metadata BEFORE we delete the converted file —
 				// needed by Search_Replace below to compute the reverse
 				// rename pairs (current converted URLs → restored URLs).
-				$pre_restore_meta = $filename_changed ? wp_get_attachment_metadata( $attachment_id ) : null;
+				$pre_restore_meta = $is_filename_changed ? wp_get_attachment_metadata( $attachment_id ) : null;
 
 				$this->delete_current_image_files( $attachment_id );
 
 				wp_mkdir_p( dirname( $orig_path ) );
 
-				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both files are inside wp-content/uploads/; WP_Filesystem is for plugin-managed files requiring credentialed access. rename() failure handled via the false branch below.
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/, so WP_Filesystem adds nothing; a failure is logged in the else branch.
 				if ( @rename( $trash_path, $orig_path ) ) {
 					update_attached_file( $attachment_id, $orig_path );
 
@@ -299,10 +308,9 @@ class Trash_Manager {
 					// "Old" here is the converted state we just deleted, "New" is the
 					// restored state — Search_Replace::rewrite_attachment_rename
 					// derives the right pairs from the metadata diff.
-					if ( $filename_changed && is_array( $pre_restore_meta ) && is_array( $metadata ) ) {
+					if ( $is_filename_changed && is_array( $pre_restore_meta ) && is_array( $metadata ) ) {
 						$scope = Plugin::instance()->get_settings()->get_search_replace_scope();
-						$sr    = Plugin::instance()->get_search_replace();
-						$sr->rewrite_attachment_rename( $attachment_id, $pre_restore_meta, $metadata, $scope, false );
+						Plugin::instance()->get_search_replace()->rewrite_attachment_rename( $attachment_id, $pre_restore_meta, $metadata, $scope, false );
 					}
 
 					delete_post_meta( $attachment_id, META_BACKUP );
@@ -317,8 +325,14 @@ class Trash_Manager {
 					Plugin::instance()->get_skip_memo()->clear( $attachment_id );
 
 					$success = true;
+				} else {
+					log_error( sprintf( 'Trash_Manager: restore of attachment %d failed: could not move %s back to %s. The original is still in the trash; the attachment has no file until it is moved by hand.', $attachment_id, $trash_path, $orig_path ) );
 				}
+			} else {
+				log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: the backed-up file %s is missing.', $attachment_id, $trash_path ) );
 			}
+		} else {
+			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: it has no backup record.', $attachment_id ) );
 		}
 
 		return $success;
@@ -356,13 +370,13 @@ class Trash_Manager {
 				: array();
 
 			foreach ( $derivatives as $entry ) {
-				$d_trash = is_array( $entry ) ? (string) ( $entry['trash_path'] ?? '' ) : '';
+				$derivative_trash_path = is_array( $entry ) ? (string) ( $entry['trash_path'] ?? '' ) : '';
 
-				if ( '' !== $d_trash ) {
-					$trash_dirs[ dirname( $d_trash ) ] = true;
+				if ( '' !== $derivative_trash_path ) {
+					$trash_dirs[ dirname( $derivative_trash_path ) ] = true;
 
-					if ( file_exists( $d_trash ) ) {
-						wp_delete_file( $d_trash );
+					if ( file_exists( $derivative_trash_path ) ) {
+						wp_delete_file( $derivative_trash_path );
 					}
 				}
 			}
@@ -769,26 +783,19 @@ class Trash_Manager {
 
 			wp_mkdir_p( dirname( $orig_path ) );
 
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are inside wp-content/uploads/; rename failure for a single derivative is non-fatal.
-			@rename( $trash_path, $orig_path );
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; a failure is logged and the other derivatives carry on.
+			if ( ! @rename( $trash_path, $orig_path ) ) {
+				log_error( sprintf( 'Trash_Manager: could not restore derivative %s to %s.', $trash_path, $orig_path ) );
+			}
 		}
 	}
 
 	/**
-	 * Delete the current attachment file and all of its intermediate sizes.
-	 *
-	 * Reads `_wp_attachment_metadata` to find the sub-size filenames; also
-	 * deletes the WP-core `original_image` (the unscaled rotation kept by
-	 * `big_image_size_threshold`) when present.
-	 *
-	 * Safe to call on attachments that have no current file or no metadata
-	 * — operations on missing files are silently skipped.
+	 * Delete the attachment's current file, its intermediate sizes and any unscaled original.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @param int $attachment_id Attachment post ID.
-	 *
-	 * @return void
 	 */
 	private function delete_current_image_files( int $attachment_id ): void {
 		$current_file = (string) get_attached_file( $attachment_id );
@@ -797,28 +804,8 @@ class Trash_Manager {
 		if ( '' !== $current_file && file_exists( $current_file ) ) {
 			wp_delete_file( $current_file );
 
-			$base_dir = trailingslashit( dirname( $current_file ) );
-
 			if ( is_array( $metadata ) ) {
-				if ( ! empty( $metadata['sizes'] ) && is_array( $metadata['sizes'] ) ) {
-					foreach ( $metadata['sizes'] as $size ) {
-						if ( ! empty( $size['file'] ) ) {
-							$size_file = $base_dir . $size['file'];
-
-							if ( file_exists( $size_file ) ) {
-								wp_delete_file( $size_file );
-							}
-						}
-					}
-				}
-
-				if ( ! empty( $metadata['original_image'] ) ) {
-					$orig_image = $base_dir . $metadata['original_image'];
-
-					if ( file_exists( $orig_image ) ) {
-						wp_delete_file( $orig_image );
-					}
-				}
+				delete_intermediate_files( $current_file, $metadata );
 			}
 		}
 	}
