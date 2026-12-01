@@ -21,9 +21,14 @@ foreach ( $conflicts as $tri_conflict_name ) {
 }
 
 printf(
-	'<div class="notice notice-warning"><p><strong>%1$s</strong> %2$s</p><ul class="ul-disc">%3$s</ul><p>%4$s</p></div>',
-	esc_html__( 'Tidy Resize Images:', 'tidy-resize-images' ),
-	esc_html__( 'detected the following image-optimization plugins active alongside this one. Running multiple image processors can cause unexpected behaviour. We will not deactivate them — your call.', 'tidy-resize-images' ),
+	'<div class="notice notice-warning"><p>%1$s</p><ul class="ul-disc">%2$s</ul><p>%3$s</p></div>',
+	esc_html(
+		sprintf(
+			/* translators: %s: the plugin's name, Tidy Resize Images */
+			__( '%s found these image optimization plugins active alongside it. Running more than one image processor can cause unexpected results. It will not deactivate them; that decision is yours.', 'tidy-resize-images' ),
+			PLUGIN_NAME
+		)
+	),
 	wp_kses_post( $tri_names_html ),
 	esc_html__( 'Visit Plugins to deactivate any that you no longer need.', 'tidy-resize-images' )
 );

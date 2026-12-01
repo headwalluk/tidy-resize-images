@@ -23,7 +23,8 @@ $tri_ids      = Plugin::instance()->get_trash_manager()->list_trashed( $tri_per_
 
 printf(
 	'<div class="wrap tidy-resize-images-trash"><h1>%s</h1>',
-	esc_html__( 'Tidy Images — Trash', 'tidy-resize-images' )
+	/* translators: %s: the plugin's menu name, Tidy Images */
+	esc_html( sprintf( __( '%s — Trash', 'tidy-resize-images' ), PLUGIN_MENU_NAME ) )
 );
 
 // --- Result-of-last-action notice (set by the admin-post handlers) -------.
@@ -36,10 +37,12 @@ if ( '' !== $tri_notice ) {
 
 	switch ( $tri_notice ) {
 		case 'restored':
-			$tri_notice_text = __( 'Original restored. Tidy will treat this image as a fresh candidate on the next bulk run.', 'tidy-resize-images' );
+			/* translators: %s: the plugin's short name, Tidy */
+			$tri_notice_text = sprintf( __( 'Original restored. %s will treat this image as a fresh candidate on the next bulk run.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME );
 			break;
 		case 'restored_protected':
-			$tri_notice_text = __( 'Original restored and marked do-not-touch. Tidy will skip this image on future runs.', 'tidy-resize-images' );
+			/* translators: %s: the plugin's short name, Tidy */
+			$tri_notice_text = sprintf( __( 'Original restored and marked do-not-touch. %s will skip this image on future runs.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME );
 			break;
 		case 'restore_failed':
 			$tri_notice_text = __( 'Restore failed — see the error log.', 'tidy-resize-images' );
@@ -208,10 +211,12 @@ foreach ( $tri_ids as $tri_id ) {
 		),                                                                                      // 15.
 		esc_html( $tri_trashed_at ),                                                            // 16.
 		esc_url( $tri_restore_url ),                                                            // 17.
-		esc_attr__( 'Put the original file back. Tidy will treat this attachment as a fresh candidate on the next bulk run.', 'tidy-resize-images' ), // 18.
+		/* translators: %s: the plugin's short name, Tidy */
+		esc_attr( sprintf( __( 'Put the original file back. %s will treat this attachment as a fresh candidate on the next bulk run.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ) ), // 18.
 		esc_html__( 'Restore', 'tidy-resize-images' ),                                          // 19.
 		esc_url( $tri_restore_protect_url ),                                                    // 20.
-		esc_attr__( 'Put the original file back AND mark this attachment do-not-touch so Tidy never modifies it again.', 'tidy-resize-images' ), // 21.
+		/* translators: %s: the plugin's short name, Tidy */
+		esc_attr( sprintf( __( 'Put the original file back AND mark this attachment do-not-touch so %s never modifies it again.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ) ), // 21.
 		esc_html__( 'Restore & protect', 'tidy-resize-images' ),                                // 22.
 		esc_url( $tri_purge_url ),                                                              // 23.
 		esc_attr__( 'Permanently delete this backup? Cannot be undone.', 'tidy-resize-images' ),   // 24.

@@ -61,8 +61,8 @@ class Admin_Hooks {
 	 */
 	public function register_menu(): void {
 		add_menu_page(
-			__( 'Tidy Resize Images', 'tidy-resize-images' ),
-			__( 'Tidy Images', 'tidy-resize-images' ),
+			PLUGIN_NAME,
+			PLUGIN_MENU_NAME,
 			ADMIN_CAPABILITY,
 			ADMIN_MENU_SLUG,
 			array( $this, 'render_settings_page' ),
@@ -75,7 +75,8 @@ class Admin_Hooks {
 		// label instead of repeating the parent's "Tidy Images".
 		$this->hook_suffixes['settings'] = (string) add_submenu_page(
 			ADMIN_MENU_SLUG,
-			__( 'Tidy Resize Images — Settings', 'tidy-resize-images' ),
+			/* translators: %s: the plugin's name, Tidy Resize Images */
+			sprintf( __( '%s — Settings', 'tidy-resize-images' ), PLUGIN_NAME ),
 			__( 'Settings', 'tidy-resize-images' ),
 			ADMIN_CAPABILITY,
 			ADMIN_MENU_SLUG,
@@ -84,7 +85,8 @@ class Admin_Hooks {
 
 		$this->hook_suffixes['bulk'] = (string) add_submenu_page(
 			ADMIN_MENU_SLUG,
-			__( 'Tidy Images — Bulk', 'tidy-resize-images' ),
+			/* translators: %s: the plugin's menu name, Tidy Images */
+			sprintf( __( '%s — Bulk', 'tidy-resize-images' ), PLUGIN_MENU_NAME ),
 			__( 'Bulk', 'tidy-resize-images' ),
 			ADMIN_CAPABILITY,
 			self::BULK_MENU_SLUG,
@@ -93,7 +95,8 @@ class Admin_Hooks {
 
 		$this->hook_suffixes['trash'] = (string) add_submenu_page(
 			ADMIN_MENU_SLUG,
-			__( 'Tidy Images — Trash', 'tidy-resize-images' ),
+			/* translators: %s: the plugin's menu name, Tidy Images */
+			sprintf( __( '%s — Trash', 'tidy-resize-images' ), PLUGIN_MENU_NAME ),
 			__( 'Trash', 'tidy-resize-images' ),
 			ADMIN_CAPABILITY,
 			self::TRASH_MENU_SLUG,
@@ -422,8 +425,13 @@ class Admin_Hooks {
 							'none'                  => __( 'Select at least one row first.', 'tidy-resize-images' ),
 							/* translators: %d: number of selected attachments. */
 							'confirmRestore'        => __( 'Restore %d selected original(s)? Their optimised versions will be discarded.', 'tidy-resize-images' ),
-							/* translators: %d: number of selected attachments. */
-							'confirmRestoreProtect' => __( 'Restore %d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and Tidy will skip them on future runs.', 'tidy-resize-images' ),
+							// The script fills in the count (%1$d); only the name is replaced here.
+							'confirmRestoreProtect' => str_replace(
+								'%2$s',
+								PLUGIN_SHORT_NAME,
+								/* translators: 1: number of selected attachments. 2: the plugin's short name, Tidy */
+								__( 'Restore %1$d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and %2$s will skip them on future runs.', 'tidy-resize-images' )
+							),
 						),
 					)
 				);

@@ -126,7 +126,8 @@ $tri_count_rows = sprintf(
 	. '<tr><td>%9$s</td><td><strong>%10$d</strong></td></tr>',
 	esc_html__( 'Total attachments', 'tidy-resize-images' ),
 	$tri_total_attachments,
-	esc_html__( 'Processed by Tidy Images', 'tidy-resize-images' ),
+	/* translators: %s: the plugin's menu name, Tidy Images */
+	esc_html( sprintf( __( 'Processed by %s', 'tidy-resize-images' ), PLUGIN_MENU_NAME ) ),
 	$tri_count_processed,
 	esc_html__( 'Protected (do not touch)', 'tidy-resize-images' ),
 	$tri_count_protected,

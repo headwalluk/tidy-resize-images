@@ -23,7 +23,8 @@ $tri_is_backup      = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS
 
 printf(
 	'<div class="wrap tidy-resize-images-bulk"><h1>%s</h1>',
-	esc_html__( 'Tidy Images — Bulk', 'tidy-resize-images' )
+	/* translators: %s: the plugin's menu name, Tidy Images */
+	esc_html( sprintf( __( '%s — Bulk', 'tidy-resize-images' ), PLUGIN_MENU_NAME ) )
 );
 
 printf(

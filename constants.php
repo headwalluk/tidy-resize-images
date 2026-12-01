@@ -11,11 +11,19 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Product name, shown untranslated in admin text.
+ * Product name, passed into admin text untranslated.
  *
  * @since 2.0.0
  */
 const PLUGIN_NAME = 'Tidy Resize Images';
+
+/**
+ * Shorter names: the admin menu label, and the name used inside sentences.
+ *
+ * @since 2.0.0
+ */
+const PLUGIN_MENU_NAME  = 'Tidy Images';
+const PLUGIN_SHORT_NAME = 'Tidy';
 
 /**
  * Admin pages.

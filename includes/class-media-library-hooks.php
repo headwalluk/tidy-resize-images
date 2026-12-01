@@ -34,7 +34,7 @@ class Media_Library_Hooks {
 		$result = $columns;
 
 		if ( is_array( $columns ) ) {
-			$label  = __( 'Tidy', 'tidy-resize-images' );
+			$label  = PLUGIN_SHORT_NAME;
 			$result = array();
 
 			foreach ( $columns as $key => $column_label ) {
@@ -100,7 +100,8 @@ class Media_Library_Hooks {
 		if ( is_attachment_protected( $post_id ) ) {
 			$out .= $this->flag_icon(
 				'lock',
-				__( 'Protected — Tidy will never modify this file.', 'tidy-resize-images' )
+				/* translators: %s: the plugin's short name, Tidy */
+				sprintf( __( 'Protected — %s will never modify this file.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME )
 			);
 		}
 
@@ -109,15 +110,16 @@ class Media_Library_Hooks {
 		if ( '' !== $processed_at ) {
 			$out .= $this->flag_icon(
 				'yes-alt',
-				/* translators: %s: date and time, in the site's format */
-				sprintf( __( 'Processed by Tidy on %s.', 'tidy-resize-images' ), $processed_at )
+				/* translators: 1: the plugin's short name, Tidy. 2: date and time, in the site's format */
+				sprintf( __( 'Processed by %1$s on %2$s.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME, $processed_at )
 			);
 		}
 
 		if ( ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post_id ) ) ) {
 			$out .= $this->flag_icon(
 				'backup',
-				__( 'Original is in the Tidy trash and can be restored.', 'tidy-resize-images' )
+				/* translators: %s: the plugin's short name, Tidy */
+				sprintf( __( 'Original is in the %s trash and can be restored.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME )
 			);
 		}
 
@@ -129,13 +131,15 @@ class Media_Library_Hooks {
 
 			if ( '' !== $target ) {
 				$tooltip = sprintf(
-					/* translators: 1: target MIME e.g. image/webp, 2: machine reason */
-					__( 'Tidy tried to convert this to %1$s but the result was no smaller (%2$s). It will be skipped on future runs unless settings change.', 'tidy-resize-images' ),
+					/* translators: 1: the plugin's short name, Tidy. 2: target MIME type, e.g. image/webp. 3: machine-readable reason */
+					__( '%1$s tried to convert this to %2$s but the result was no smaller (%3$s). It will be skipped on future runs unless settings change.', 'tidy-resize-images' ),
+					PLUGIN_SHORT_NAME,
 					$target,
 					$reason
 				);
 			} else {
-				$tooltip = __( 'Tidy will skip this attachment on future runs (a previous attempt produced no benefit).', 'tidy-resize-images' );
+				/* translators: %s: the plugin's short name, Tidy */
+				$tooltip = sprintf( __( '%s will skip this attachment on future runs (a previous attempt produced no benefit).', 'tidy-resize-images' ), PLUGIN_SHORT_NAME );
 			}
 
 			$out .= $this->flag_icon( 'warning', $tooltip );
@@ -190,8 +194,10 @@ class Media_Library_Hooks {
 	 */
 	public function register_bulk_actions( mixed $actions ): mixed {
 		if ( is_array( $actions ) && current_user_can( ADMIN_CAPABILITY ) ) {
-			$actions[ BULK_ACTION_PROTECT ]   = __( 'Tidy: Protect', 'tidy-resize-images' );
-			$actions[ BULK_ACTION_UNPROTECT ] = __( 'Tidy: Unprotect', 'tidy-resize-images' );
+			/* translators: %s: the plugin's short name, Tidy */
+			$actions[ BULK_ACTION_PROTECT ] = sprintf( _x( '%s: Protect', 'bulk action', 'tidy-resize-images' ), PLUGIN_SHORT_NAME );
+			/* translators: %s: the plugin's short name, Tidy */
+			$actions[ BULK_ACTION_UNPROTECT ] = sprintf( _x( '%s: Unprotect', 'bulk action', 'tidy-resize-images' ), PLUGIN_SHORT_NAME );
 		}
 
 		return $actions;
@@ -262,8 +268,8 @@ class Media_Library_Hooks {
 		if ( ! $screen instanceof \WP_Screen || 'upload' !== $screen->id ) {
 			// Not the Media Library screen.
 		} elseif ( BULK_ACTION_PROTECT === $action ) {
-			/* translators: %d: number of attachments protected */
-			$message = sprintf( _n( '%d attachment marked as protected by Tidy.', '%d attachments marked as protected by Tidy.', $count, 'tidy-resize-images' ), $count );
+			/* translators: 1: number of attachments protected. 2: the plugin's short name, Tidy */
+			$message = sprintf( _n( '%1$d attachment marked as protected by %2$s.', '%1$d attachments marked as protected by %2$s.', $count, 'tidy-resize-images' ), $count, PLUGIN_SHORT_NAME );
 		} elseif ( BULK_ACTION_UNPROTECT === $action ) {
 			/* translators: %d: number of attachments unprotected */
 			$message = sprintf( _n( '%d attachment unprotected.', '%d attachments unprotected.', $count, 'tidy-resize-images' ), $count );
@@ -290,7 +296,7 @@ class Media_Library_Hooks {
 	public function register_meta_box(): void {
 		add_meta_box(
 			'tri_attachment',
-			__( 'Tidy Resize Images', 'tidy-resize-images' ),
+			PLUGIN_NAME,
 			array( $this, 'render_meta_box' ),
 			'attachment',
 			'side',
@@ -322,7 +328,8 @@ class Media_Library_Hooks {
 		printf(
 			'<p><label><input type="checkbox" name="tri_protected" value="1"%1$s /> %2$s</label></p>',
 			checked( $is_protected, true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns ' checked="checked"' or ''.
-			esc_html__( 'Protected — Tidy will never modify this file.', 'tidy-resize-images' )
+			/* translators: %s: the plugin's short name, Tidy */
+			esc_html( sprintf( __( 'Protected — %s will never modify this file.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ) )
 		);
 
 		$log_raw = get_post_meta( $post->ID, META_PROCESSING_LOG, true );
@@ -336,7 +343,8 @@ class Media_Library_Hooks {
 		if ( empty( $log ) ) {
 			printf(
 				'<p class="tidy-resize-images-meta-box-empty">%s</p>',
-				esc_html__( 'No Tidy activity yet for this attachment.', 'tidy-resize-images' )
+				/* translators: %s: the plugin's short name, Tidy */
+				esc_html( sprintf( __( 'No %s activity yet for this attachment.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ) )
 			);
 		} else {
 			echo '<ul class="tidy-resize-images-processing-log">';
@@ -368,14 +376,16 @@ class Media_Library_Hooks {
 	public function add_grid_mode_field( mixed $form_fields, mixed $post = null ): mixed {
 		if ( is_array( $form_fields ) && is_image_attachment( $post ) && current_user_can( ADMIN_CAPABILITY ) ) {
 			$form_fields['tri_protected'] = array(
-				'label' => __( 'Tidy: Protect', 'tidy-resize-images' ),
+				/* translators: %s: the plugin's short name, Tidy */
+				'label' => sprintf( _x( '%s: Protect', 'bulk action', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ),
 				'input' => 'html',
 				'html'  => sprintf(
 					'<input type="hidden" name="attachments[%1$d][tri_protected_present]" value="1" />'
 					. '<label><input type="checkbox" name="attachments[%1$d][tri_protected]" id="attachments-%1$d-tri_protected" value="1"%2$s /> %3$s</label>',
 					(int) $post->ID,
 					checked( is_attachment_protected( $post->ID ), true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns ' checked="checked"' or ''.
-					esc_html__( 'Tidy will never modify this file.', 'tidy-resize-images' )
+					/* translators: %s: the plugin's short name, Tidy */
+					esc_html( sprintf( __( '%s will never modify this file.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ) )
 				),
 				'helps' => __( 'Marks the attachment as do-not-touch. Bulk runs and the upload handler will skip it.', 'tidy-resize-images' ),
 			);
@@ -662,7 +672,8 @@ class Media_Library_Hooks {
 					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 					'nonce'   => wp_create_nonce( NONCE_MEDIA_LIBRARY ),
 					'i18n'    => array(
-						'failed'      => __( 'Tidy could not complete that action. Please refresh the page and try again.', 'tidy-resize-images' ),
+						/* translators: %s: the plugin's short name, Tidy */
+						'failed'      => sprintf( __( '%s could not complete that action. Please refresh the page and try again.', 'tidy-resize-images' ), PLUGIN_SHORT_NAME ),
 						'optimizeNow' => __( 'Optimize Now', 'tidy-resize-images' ),
 					),
 				)

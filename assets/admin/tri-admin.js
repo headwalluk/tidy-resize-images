@@ -596,7 +596,7 @@
         }
         const isProtecting = '1' === btn.dataset.protect;
         const template = isProtecting ? window.triTrash.i18n.confirmRestoreProtect : window.triTrash.i18n.confirmRestore;
-        if (!window.confirm(template.replace('%d', String(ids.length)))) {
+        if (!window.confirm(template.replace('%1$d', String(ids.length)).replace('%d', String(ids.length)))) {
           return;
         }
 
