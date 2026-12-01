@@ -178,6 +178,18 @@ function get_asset_url( string $relative_path ): string {
 }
 
 /**
+ * Register a deprecated script and style handle as an alias that loads the current one.
+ *
+ * @since 2.0.0
+ * @param string $deprecated_handle Old handle.
+ * @param string $handle            Current handle.
+ */
+function register_handle_alias( string $deprecated_handle, string $handle ): void {
+	wp_register_script( $deprecated_handle, false, array( $handle ), TRI_PLUGIN_VERSION, true );
+	wp_register_style( $deprecated_handle, false, array( $handle ), TRI_PLUGIN_VERSION );
+}
+
+/**
  * Read a stored date as a Unix timestamp: a timestamp, or the formatted string 1.x stored.
  *
  * @since 2.0.0

@@ -188,6 +188,16 @@ const TRASH_PAGE_SIZE         = 20;
 const CRON_RECURRENCE = 'daily';
 
 /**
+ * Script and style handles. The 1.x handles stay registered as aliases until 3.0.0.
+ *
+ * @since 2.0.0
+ */
+const HANDLE_ADMIN                    = 'tidy-resize-images-admin';
+const HANDLE_MEDIA_LIBRARY            = 'tidy-resize-images-media-library';
+const HANDLE_ADMIN_DEPRECATED         = 'tri-admin';
+const HANDLE_MEDIA_LIBRARY_DEPRECATED = 'tri-media-library';
+
+/**
  * Nonce actions. The per-attachment ones take the attachment ID as a suffix.
  *
  * @since 2.0.0

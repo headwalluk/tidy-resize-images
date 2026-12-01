@@ -47,10 +47,10 @@ foreach ( $tri_tabs as $tri_slug => $tri_label ) {
 	$tri_panel_content = ob_get_clean();
 
 	$tri_panels_html .= sprintf(
-		'<div id="%1$s-panel" class="tri-tab-panel%2$s"%3$s>%4$s</div>',
+		'<div id="%1$s-panel" class="tidy-resize-images-tab-panel%2$s"%3$s>%4$s</div>',
 		esc_attr( $tri_slug ),
-		$tri_is_first ? ' active' : '',
-		$tri_is_first ? '' : ' style="display:none;"',
+		$tri_is_first ? ' tidy-resize-images-tab-active' : '',
+		$tri_is_first ? '' : ' hidden',
 		$tri_panel_content
 	);
 
@@ -72,7 +72,7 @@ $tri_submit_html = ob_get_clean();
 // submit_button) and partial templates that handle their own escaping.
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
 printf(
-	'<div class="wrap tri-settings"><h1>%1$s</h1><nav class="nav-tab-wrapper wp-clearfix">%2$s</nav><form action="%3$s" method="post">%4$s<div class="tri-tab-content">%5$s</div>%6$s</form></div>',
+	'<div class="wrap tidy-resize-images-settings"><h1>%1$s</h1><nav class="nav-tab-wrapper wp-clearfix">%2$s</nav><form action="%3$s" method="post">%4$s<div class="tidy-resize-images-tab-content">%5$s</div>%6$s</form></div>',
 	esc_html( get_admin_page_title() ),
 	$tri_nav_html,
 	esc_url( admin_url( 'options.php' ) ),

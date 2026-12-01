@@ -1,9 +1,7 @@
 /*
- * Tidy Resize Images — Media Library list-mode styles.
+ * Tidy Resize Images: Media Library column and attachment meta box styles.
  *
- * Loaded on upload.php only via Media_Library_Hooks::enqueue_assets().
- * Kept deliberately small — relies on the dashicons stylesheet for the
- * actual icon glyphs.
+ * Loaded on upload.php and on the attachment edit screen. The icons are dashicons.
  */
 
 .column-tri_tidy {
@@ -11,26 +9,73 @@
 	width: 100px;
 }
 
-.tri-tidy-flag {
-	margin-right: 4px;
+.tidy-resize-images-tidy-flag {
+	margin-inline-end: 4px;
 	color: #2271b1;
 	cursor: help;
 	vertical-align: middle;
 }
 
-.tri-tidy-flag.dashicons-warning {
+.tidy-resize-images-tidy-flag.dashicons-warning {
 	color: #d63638;
 }
 
-.tri-tidy-flag.dashicons-lock {
+.tidy-resize-images-tidy-flag.dashicons-lock {
 	color: #50575e;
 }
 
-.tri-tidy-empty {
+.tidy-resize-images-tidy-empty {
 	color: #a7aaad;
 }
 
-.tri-row-action[data-busy="1"] {
+.tidy-resize-images-row-action[data-busy="1"] {
 	opacity: 0.5;
 	pointer-events: none;
+}
+
+/* Attachment meta box */
+
+.tidy-resize-images-meta-box-heading {
+	margin-top: 1em;
+}
+
+.tidy-resize-images-meta-box-empty {
+	color: #646970;
+	font-style: italic;
+}
+
+.tidy-resize-images-processing-log {
+	margin-top: 0;
+	font-size: 12px;
+}
+
+.tidy-resize-images-log-entry {
+	margin-bottom: 0.6em;
+	padding-inline-start: 6px;
+	border-inline-start: 3px solid #a7aaad;
+}
+
+.tidy-resize-images-log-entry-committed {
+	border-inline-start-color: #46b450;
+}
+
+.tidy-resize-images-log-entry-discarded {
+	border-inline-start-color: #dba617;
+}
+
+.tidy-resize-images-log-entry-errored {
+	border-inline-start-color: #d63638;
+}
+
+.tidy-resize-images-log-entry-planned {
+	border-inline-start-color: #2271b1;
+}
+
+.tidy-resize-images-log-time {
+	color: #50575e;
+}
+
+.tidy-resize-images-log-detail {
+	color: #646970;
+	font-style: italic;
 }

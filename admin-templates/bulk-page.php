@@ -1,6 +1,6 @@
 <?php
 /**
- * Bulk page: dry-run, trial and live runs, driven in batches over AJAX by tri-admin.js.
+ * Bulk page: dry-run, trial and live runs, driven in batches over AJAX by tidy-resize-images-admin.js.
  *
  * @package Tidy_Resize_Images
  */
@@ -22,12 +22,12 @@ $tri_is_backup      = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS
 // --- Page heading + intro ------------------------------------------------.
 
 printf(
-	'<div class="wrap tri-bulk"><h1>%s</h1>',
+	'<div class="wrap tidy-resize-images-bulk"><h1>%s</h1>',
 	esc_html__( 'Tidy Images — Bulk', 'tidy-resize-images' )
 );
 
 printf(
-	'<p class="tri-help">%s</p>',
+	'<p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Process existing attachments in your Media Library. The runner scans for image attachments that are not protected and have not previously been touched by this plugin, then resizes / converts / recompresses them according to your Settings.', 'tidy-resize-images' )
 );
 
@@ -42,9 +42,9 @@ printf(
 // --- Status panel --------------------------------------------------------.
 
 printf(
-	'<div class="tri-bulk-status" style="margin-top:20px;padding:16px;background:#fff;border:1px solid #ccd0d4;">'
-	. '<p><strong>%1$s</strong> <span class="tri-bulk-candidate-count">%2$d</span></p>'
-	. '<p class="tri-help">%3$s</p>'
+	'<div class="tidy-resize-images-bulk-status">'
+	. '<p><strong>%1$s</strong> <span class="tidy-resize-images-bulk-candidate-count">%2$d</span></p>'
+	. '<p class="tidy-resize-images-help">%3$s</p>'
 	. '<p>%4$s <code>%5$s</code> &nbsp; %6$s <code>%7$s</code></p>'
 	. '</div>',
 	esc_html__( 'Candidates ready to process:', 'tidy-resize-images' ),
@@ -59,11 +59,11 @@ printf(
 // --- Action buttons ------------------------------------------------------.
 
 printf(
-	'<p style="margin-top:20px;">'
-	. '<button type="button" class="button tri-bulk-start" data-mode="dry"%1$s>%2$s</button> '
-	. '<button type="button" class="button tri-bulk-start" data-mode="trial" data-cap="%5$d"%1$s>%6$s</button> '
-	. '<button type="button" class="button button-primary tri-bulk-start" data-mode="live"%1$s>%3$s</button> '
-	. '<button type="button" class="button tri-bulk-stop" disabled>%4$s</button>'
+	'<p class="tidy-resize-images-bulk-actions">'
+	. '<button type="button" class="button tidy-resize-images-bulk-start" data-mode="dry"%1$s>%2$s</button> '
+	. '<button type="button" class="button tidy-resize-images-bulk-start" data-mode="trial" data-cap="%5$d"%1$s>%6$s</button> '
+	. '<button type="button" class="button button-primary tidy-resize-images-bulk-start" data-mode="live"%1$s>%3$s</button> '
+	. '<button type="button" class="button tidy-resize-images-bulk-stop" disabled>%4$s</button>'
 	. '</p>',
 	0 === (int) $tri_candidates ? ' disabled' : '',
 	esc_html__( 'Run dry (preview)', 'tidy-resize-images' ),
@@ -78,7 +78,7 @@ printf(
 );
 
 printf(
-	'<p class="tri-help" style="margin-top:4px;">%s</p>',
+	'<p class="tidy-resize-images-help tidy-resize-images-bulk-trial-help">%s</p>',
 	sprintf(
 		/* translators: %d: number of images processed in a trial run. */
 		esc_html__( 'Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass.', 'tidy-resize-images' ),
@@ -89,18 +89,18 @@ printf(
 // --- Progress + totals ---------------------------------------------------.
 
 printf(
-	'<div class="tri-bulk-progress" style="margin-top:16px;">'
-	. '<p class="tri-bulk-status-line">%1$s</p>'
-	. '<div style="background:#f0f0f1;height:20px;border:1px solid #ccd0d4;border-radius:3px;overflow:hidden;">'
-	. '<div class="tri-bulk-bar" style="background:#2271b1;height:100%%;width:0%%;transition:width .25s;"></div>'
+	'<div class="tidy-resize-images-bulk-progress">'
+	. '<p class="tidy-resize-images-bulk-status-line">%1$s</p>'
+	. '<div class="tidy-resize-images-progress-track">'
+	. '<div class="tidy-resize-images-bulk-bar tidy-resize-images-progress-bar"></div>'
 	. '</div>'
-	. '<table class="tri-cap-table" style="margin-top:12px;width:auto;">'
+	. '<table class="tidy-resize-images-cap-table tidy-resize-images-bulk-totals">'
 	. '<tbody>'
-	. '<tr><td>%2$s</td><td><strong class="tri-bulk-examined">0</strong></td></tr>'
-	. '<tr><td>%3$s</td><td><strong class="tri-bulk-changed">0</strong></td></tr>'
-	. '<tr><td>%4$s</td><td><strong class="tri-bulk-skipped">0</strong></td></tr>'
-	. '<tr><td>%5$s</td><td><strong class="tri-bulk-errored">0</strong></td></tr>'
-	. '<tr><td>%6$s</td><td><strong class="tri-bulk-saved">0 B</strong></td></tr>'
+	. '<tr><td>%2$s</td><td><strong class="tidy-resize-images-bulk-examined">0</strong></td></tr>'
+	. '<tr><td>%3$s</td><td><strong class="tidy-resize-images-bulk-changed">0</strong></td></tr>'
+	. '<tr><td>%4$s</td><td><strong class="tidy-resize-images-bulk-skipped">0</strong></td></tr>'
+	. '<tr><td>%5$s</td><td><strong class="tidy-resize-images-bulk-errored">0</strong></td></tr>'
+	. '<tr><td>%6$s</td><td><strong class="tidy-resize-images-bulk-saved">0 B</strong></td></tr>'
 	. '</tbody></table>'
 	. '</div>',
 	esc_html__( 'Idle. Press a Run button to begin.', 'tidy-resize-images' ),
@@ -114,8 +114,8 @@ printf(
 // --- Log table -----------------------------------------------------------.
 
 printf(
-	'<h3 style="margin-top:24px;">%1$s</h3>'
-	. '<table class="wp-list-table widefat striped tri-bulk-log">'
+	'<h3 class="tidy-resize-images-section-heading">%1$s</h3>'
+	. '<table class="wp-list-table widefat striped tidy-resize-images-bulk-log">'
 	. '<thead><tr>'
 	. '<th>%2$s</th>'
 	. '<th>%3$s</th>'

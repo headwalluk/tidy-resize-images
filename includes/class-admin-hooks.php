@@ -369,14 +369,15 @@ class Admin_Hooks {
 		$is_plugin_page = '' !== $hook_suffix && in_array( $hook_suffix, $this->hook_suffixes, true );
 
 		if ( $is_plugin_page ) {
-			wp_enqueue_style( 'tri-admin', get_asset_url( 'assets/admin/tri-admin.css' ), array(), TRI_PLUGIN_VERSION );
+			wp_enqueue_style( HANDLE_ADMIN, get_asset_url( 'assets/admin/tri-admin.css' ), array(), TRI_PLUGIN_VERSION );
 
-			wp_enqueue_script( 'tri-admin', get_asset_url( 'assets/admin/tri-admin.js' ), array(), TRI_PLUGIN_VERSION, true );
+			wp_enqueue_script( HANDLE_ADMIN, get_asset_url( 'assets/admin/tri-admin.js' ), array(), TRI_PLUGIN_VERSION, true );
+			register_handle_alias( HANDLE_ADMIN_DEPRECATED, HANDLE_ADMIN );
 
 			// The bulk page needs the AJAX nonce + endpoint URL.
 			if ( $this->hook_suffixes['bulk'] === $hook_suffix ) {
 				wp_localize_script(
-					'tri-admin',
+					HANDLE_ADMIN,
 					'triBulk',
 					array(
 						'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
@@ -410,7 +411,7 @@ class Admin_Hooks {
 			// The trash page needs the bulk-restore nonce + endpoint URL.
 			if ( $this->hook_suffixes['trash'] === $hook_suffix ) {
 				wp_localize_script(
-					'tri-admin',
+					HANDLE_ADMIN,
 					'triTrash',
 					array(
 						'ajaxUrl'   => admin_url( 'admin-ajax.php' ),

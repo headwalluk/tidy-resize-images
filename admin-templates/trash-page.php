@@ -22,7 +22,7 @@ $tri_ids      = Plugin::instance()->get_trash_manager()->list_trashed( $tri_per_
 // --- Page heading ---------------------------------------------------------.
 
 printf(
-	'<div class="wrap tri-trash"><h1>%s</h1>',
+	'<div class="wrap tidy-resize-images-trash"><h1>%s</h1>',
 	esc_html__( 'Tidy Images — Trash', 'tidy-resize-images' )
 );
 
@@ -132,7 +132,7 @@ foreach ( $tri_ids as $tri_id ) {
 
 	if ( $tri_is_filename_changed ) {
 		$tri_warning_html = sprintf(
-			'<p class="tri-help" style="color:#d63638;margin-top:4px;"><strong>%s</strong> %s</p>',
+			'<p class="tidy-resize-images-help tidy-resize-images-warning-note"><strong>%s</strong> %s</p>',
 			esc_html__( 'Filename changed.', 'tidy-resize-images' ),
 			esc_html__( 'The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename.', 'tidy-resize-images' )
 		);
@@ -141,7 +141,7 @@ foreach ( $tri_ids as $tri_id ) {
 	$tri_thumb = wp_get_attachment_image( $tri_id, array( 60, 60 ), true );
 
 	$tri_row_cb = sprintf(
-		'<input type="checkbox" class="tri-trash-cb" value="%1$d" aria-label="%2$s" />',
+		'<input type="checkbox" class="tidy-resize-images-trash-cb" value="%1$d" aria-label="%2$s" />',
 		(int) $tri_id,
 		esc_attr(
 			sprintf(
@@ -174,15 +174,15 @@ foreach ( $tri_ids as $tri_id ) {
 		'<tr>'
 		. '<td class="check-column">%26$s</td>'
 		. '<td>%1$s</td>'
-		. '<td><a href="%2$s">%3$s</a><br /><span class="tri-help">ID %4$d</span>%5$s</td>'
+		. '<td><a href="%2$s">%3$s</a><br /><span class="tidy-resize-images-help">ID %4$d</span>%5$s</td>'
 		. '<td><code>%6$s</code><br />%7$d × %8$d<br />%9$s</td>'
 		. '<td><code>%10$s</code><br />%11$d × %12$d<br />%13$s</td>'
-		. '<td>%14$s<br /><span class="tri-help">%15$s</span></td>'
+		. '<td>%14$s<br /><span class="tidy-resize-images-help">%15$s</span></td>'
 		. '<td>%16$s</td>'
 		. '<td>'
 		. '<a href="%17$s" class="button" title="%18$s">%19$s</a> '
 		. '<a href="%20$s" class="button" title="%21$s">%22$s</a> '
-		. '<a href="%23$s" class="button" onclick="return confirm(\'%24$s\');">%25$s</a>'
+		. '<a href="%23$s" class="button tidy-resize-images-confirm" data-confirm="%24$s">%25$s</a>'
 		. '</td>'
 		. '</tr>',
 		$tri_thumb,                                                                             // 1: pre-escaped.
@@ -214,7 +214,7 @@ foreach ( $tri_ids as $tri_id ) {
 		esc_attr__( 'Put the original file back AND mark this attachment do-not-touch so Tidy never modifies it again.', 'tidy-resize-images' ), // 21.
 		esc_html__( 'Restore & protect', 'tidy-resize-images' ),                                // 22.
 		esc_url( $tri_purge_url ),                                                              // 23.
-		esc_js( __( 'Permanently delete this backup? Cannot be undone.', 'tidy-resize-images' ) ), // 24.
+		esc_attr__( 'Permanently delete this backup? Cannot be undone.', 'tidy-resize-images' ),   // 24.
 		esc_html__( 'Purge', 'tidy-resize-images' ),                                            // 25.
 		$tri_row_cb                                                                             // 26: pre-escaped.
 	);
@@ -227,12 +227,12 @@ foreach ( $tri_ids as $tri_id ) {
 // restore is in flight.
 
 printf(
-	'<div class="tri-trash-bulkbar" style="margin:12px 0;">'
-	. '<button type="button" class="button tri-trash-bulk-restore" data-protect="0" disabled>%1$s</button> '
-	. '<button type="button" class="button tri-trash-bulk-restore" data-protect="1" disabled>%2$s</button>'
-	. '<span class="tri-trash-bulk-status" style="margin-left:10px;vertical-align:middle;"></span>'
-	. '<div class="tri-trash-bulk-progress" style="display:none;height:6px;max-width:420px;margin-top:8px;background:#dcdcde;border-radius:3px;">'
-	. '<div class="tri-trash-bulk-bar" style="height:100%%;width:0;background:#2271b1;border-radius:3px;"></div>'
+	'<div class="tidy-resize-images-trash-bulkbar">'
+	. '<button type="button" class="button tidy-resize-images-trash-bulk-restore" data-protect="0" disabled>%1$s</button> '
+	. '<button type="button" class="button tidy-resize-images-trash-bulk-restore" data-protect="1" disabled>%2$s</button>'
+	. '<span class="tidy-resize-images-trash-bulk-status"></span>'
+	. '<div class="tidy-resize-images-trash-bulk-progress" hidden>'
+	. '<div class="tidy-resize-images-trash-bulk-bar"></div>'
 	. '</div>'
 	. '</div>',
 	esc_html__( 'Restore selected', 'tidy-resize-images' ),
@@ -240,15 +240,15 @@ printf(
 );
 
 $tri_selectall_cb = sprintf(
-	'<input type="checkbox" class="tri-trash-cb-all" aria-label="%s" />',
+	'<input type="checkbox" class="tidy-resize-images-trash-cb-all" aria-label="%s" />',
 	esc_attr__( 'Select all rows on this page', 'tidy-resize-images' )
 );
 
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_rows_html and $tri_selectall_cb assembled from per-piece esc_*() calls above.
 printf(
-	'<table class="wp-list-table widefat striped" style="margin-top:12px;"><thead><tr>'
+	'<table class="wp-list-table widefat striped tidy-resize-images-trash-table"><thead><tr>'
 	. '<td class="manage-column check-column">%9$s</td>'
-	. '<th style="width:80px;">%1$s</th>'
+	. '<th class="tidy-resize-images-column-narrow">%1$s</th>'
 	. '<th>%2$s</th>'
 	. '<th>%3$s</th>'
 	. '<th>%4$s</th>'

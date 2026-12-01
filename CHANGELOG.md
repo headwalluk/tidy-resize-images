@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from 2.0.0. The admin shows dates in the site's date and time format.
 - A setting stored with an invalid value (edited directly in the database) now falls back
   to its default and is logged, instead of being used as it was.
+- **Script and style handles are renamed** to `tidy-resize-images-admin` and
+  `tidy-resize-images-media-library`. The old `tri-admin` and `tri-media-library` handles
+  still work as aliases (see Deprecated).
+- **Admin CSS classes use the plugin slug** (`tidy-resize-images-…` instead of `tri-…`). Custom
+  admin CSS targeting the old classes needs updating. The Media Library column key
+  (`column-tri_tidy`) is unchanged.
+- The admin pages no longer use inline styles or inline JavaScript, and use logical CSS
+  properties, so they lay out correctly in right-to-left languages.
 - `readme.txt` is gone. Its install steps and FAQ are now in `docs/getting-started.md` and
   `docs/faq.md`.
 
@@ -50,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directory. (since 0.1.0)
 - On a must-use install, where activation never runs, defaults are now written on the
   first admin request.
+
+### Deprecated
+- The `tri-admin` and `tri-media-library` script and style handles. They load the renamed
+  handles and will be removed in 3.0.0.
 
 ### Removed
 - The `$tri_plugin_instance` global. Nothing documented it; code that needs the plugin

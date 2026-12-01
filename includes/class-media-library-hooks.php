@@ -79,7 +79,7 @@ class Media_Library_Hooks {
 	public function column_html_for( int $post_id ): string {
 		$icons = $this->state_icons( $post_id );
 
-		return '' === $icons ? '<span class="tri-tidy-empty" aria-hidden="true">—</span>' : $icons;
+		return '' === $icons ? '<span class="tidy-resize-images-tidy-empty" aria-hidden="true">—</span>' : $icons;
 	}
 
 	/**
@@ -329,17 +329,17 @@ class Media_Library_Hooks {
 		$log     = is_array( $log_raw ) ? $log_raw : array();
 
 		printf(
-			'<h4 style="margin-top:1em;">%s</h4>',
+			'<h4 class="tidy-resize-images-meta-box-heading">%s</h4>',
 			esc_html__( 'Recent activity', 'tidy-resize-images' )
 		);
 
 		if ( empty( $log ) ) {
 			printf(
-				'<p class="tri-help" style="color:#666;">%s</p>',
+				'<p class="tidy-resize-images-meta-box-empty">%s</p>',
 				esc_html__( 'No Tidy activity yet for this attachment.', 'tidy-resize-images' )
 			);
 		} else {
-			echo '<ul class="tri-processing-log" style="margin-top:0;font-size:12px;">';
+			echo '<ul class="tidy-resize-images-processing-log">';
 
 			foreach ( $log as $entry ) {
 				if ( is_array( $entry ) ) {
@@ -516,49 +516,16 @@ class Media_Library_Hooks {
 		$detail = ! empty( $detail_parts ) ? implode( ', ', $detail_parts ) : '';
 
 		return sprintf(
-			'<li style="margin-bottom:0.6em;border-left:3px solid %1$s;padding-left:6px;">'
+			'<li class="tidy-resize-images-log-entry tidy-resize-images-log-entry-%1$s">'
 			. '<strong>%2$s</strong>'
-			. '<br /><span style="color:#555;">%3$s</span>'
-			. ( '' !== $detail ? '<br /><span style="color:#666;font-style:italic;">%4$s</span>' : '%4$s' )
+			. '<br /><span class="tidy-resize-images-log-time">%3$s</span>'
+			. ( '' !== $detail ? '<br /><span class="tidy-resize-images-log-detail">%4$s</span>' : '%4$s' )
 			. '</li>',
-			esc_attr( $this->log_entry_colour( $action ) ),
+			esc_attr( sanitize_html_class( $action ) ),
 			esc_html( $action_label ),
 			esc_html( $logged_at ),
 			esc_html( $detail )
 		);
-	}
-
-	/**
-	 * Pick a left-border colour for a log entry based on its action.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $action Log entry action.
-	 *
-	 * @return string CSS colour value.
-	 */
-	private function log_entry_colour( string $action ): string {
-		$colour = '#999';
-
-		switch ( $action ) {
-			case 'committed':
-				$colour = '#46b450';
-				break;
-			case 'discarded':
-				$colour = '#dba617';
-				break;
-			case 'errored':
-				$colour = '#d63638';
-				break;
-			case 'planned':
-				$colour = '#2271b1';
-				break;
-			default:
-				// Skipped and unknown actions stay grey.
-				break;
-		}
-
-		return $colour;
 	}
 
 	/**
@@ -676,12 +643,20 @@ class Media_Library_Hooks {
 	 * @param mixed $hook_suffix Current admin page hook suffix.
 	 */
 	public function enqueue_assets( mixed $hook_suffix ): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		// The attachment edit screen needs only the styles, for the meta box.
+		if ( 'post.php' === $hook_suffix && $screen instanceof \WP_Screen && 'attachment' === $screen->post_type ) {
+			wp_enqueue_style( HANDLE_MEDIA_LIBRARY, get_asset_url( 'assets/admin/tri-media-library.css' ), array( 'dashicons' ), TRI_PLUGIN_VERSION );
+		}
+
 		if ( 'upload.php' === $hook_suffix ) {
-			wp_enqueue_style( 'tri-media-library', get_asset_url( 'assets/admin/tri-media-library.css' ), array( 'dashicons' ), TRI_PLUGIN_VERSION );
-			wp_enqueue_script( 'tri-media-library', get_asset_url( 'assets/admin/tri-media-library.js' ), array(), TRI_PLUGIN_VERSION, true );
+			wp_enqueue_style( HANDLE_MEDIA_LIBRARY, get_asset_url( 'assets/admin/tri-media-library.css' ), array( 'dashicons' ), TRI_PLUGIN_VERSION );
+			wp_enqueue_script( HANDLE_MEDIA_LIBRARY, get_asset_url( 'assets/admin/tri-media-library.js' ), array(), TRI_PLUGIN_VERSION, true );
+			register_handle_alias( HANDLE_MEDIA_LIBRARY_DEPRECATED, HANDLE_MEDIA_LIBRARY );
 
 			wp_localize_script(
-				'tri-media-library',
+				HANDLE_MEDIA_LIBRARY,
 				'triMediaLibrary',
 				array(
 					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
@@ -745,7 +720,7 @@ class Media_Library_Hooks {
 	 */
 	private function row_action_link( int $post_id, string $action_type, string $label ): string {
 		return sprintf(
-			'<a href="#" class="tri-row-action" data-tri-action="%1$s" data-attachment-id="%2$d">%3$s</a>',
+			'<a href="#" class="tidy-resize-images-row-action" data-tri-action="%1$s" data-attachment-id="%2$d">%3$s</a>',
 			esc_attr( $action_type ),
 			$post_id,
 			esc_html( $label )
@@ -769,7 +744,7 @@ class Media_Library_Hooks {
 	 */
 	private function flag_icon( string $dashicon, string $tooltip ): string {
 		return sprintf(
-			'<span class="tri-tidy-flag dashicons dashicons-%1$s" title="%2$s" aria-label="%2$s"></span>',
+			'<span class="tidy-resize-images-tidy-flag dashicons dashicons-%1$s" title="%2$s" aria-label="%2$s"></span>',
 			esc_attr( $dashicon ),
 			esc_attr( $tooltip )
 		);

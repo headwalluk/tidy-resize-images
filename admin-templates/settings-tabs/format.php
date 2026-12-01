@@ -76,7 +76,7 @@ $tri_render_target_select = static function ( string $option_key, array $allowed
 };
 
 printf(
-	'<h2>%s</h2><p class="tri-help">%s</p>',
+	'<h2>%s</h2><p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Format', 'tidy-resize-images' ),
 	esc_html__( 'Choose the target format for converted and recompressed images. Simple/Auto mode is the only mode in v1 — Expert mode (a from→to mapping matrix) is planned.', 'tidy-resize-images' )
 );
@@ -156,7 +156,7 @@ echo '</tbody></table>';
 
 // --- Expert mode placeholder ---------------------------------------------.
 printf(
-	'<h3 style="margin-top:30px;">%s</h3><div class="tri-coming-soon"><p><strong>%s</strong> %s</p></div>',
+	'<h3 class="tidy-resize-images-section-heading">%s</h3><div class="tidy-resize-images-coming-soon"><p><strong>%s</strong> %s</p></div>',
 	esc_html__( 'Expert mode', 'tidy-resize-images' ),
 	esc_html__( 'Coming soon.', 'tidy-resize-images' ),
 	esc_html__( 'Expert mode will replace the Simple/Auto decision tree with a from→to mapping matrix, so you can configure per-source-MIME outcomes (e.g. "JPEG → AVIF for sources over 2 MB, otherwise recompress JPEG in place"). Simple/Auto mode covers most use cases; Expert mode is for power users who want full control.', 'tidy-resize-images' )

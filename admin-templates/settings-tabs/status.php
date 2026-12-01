@@ -62,7 +62,7 @@ $tri_count_skipped         = $tri_count_with_meta( META_CONVERSION_SKIPPED );
 $tri_no_processing_yet_msg = ( 0 === $tri_count_processed && 0 === $tri_count_with_backup && 0 === $tri_count_skipped );
 
 printf(
-	'<h2>%s</h2><p class="tri-help">%s</p>',
+	'<h2>%s</h2><p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Status', 'tidy-resize-images' ),
 	esc_html__( 'Read-only summary of capabilities, counts, and runtime debug values.', 'tidy-resize-images' )
 );
@@ -79,12 +79,12 @@ printf(
 	'<h3>%s</h3><p>%s &nbsp; %s</p>',
 	esc_html__( 'Backends', 'tidy-resize-images' ),
 	sprintf(
-		'GD: <span class="tri-cap-%s">%s</span>',
+		'GD: <span class="tidy-resize-images-cap-%s">%s</span>',
 		esc_attr( $tri_summary['gd'] ? 'yes' : 'no' ),
 		esc_html( $tri_summary['gd'] ? 'available' : 'not available' )
 	),
 	sprintf(
-		'Imagick: <span class="tri-cap-%s">%s</span>',
+		'Imagick: <span class="tidy-resize-images-cap-%s">%s</span>',
 		esc_attr( $tri_summary['imagick'] ? 'yes' : 'no' ),
 		esc_html( $tri_summary['imagick'] ? 'available' : 'not available' )
 	)
@@ -93,7 +93,7 @@ printf(
 $tri_caps_rows = '';
 foreach ( $tri_summary['formats'] as $tri_mime => $tri_per_backend ) {
 	$tri_caps_rows .= sprintf(
-		'<tr><td><code>%1$s</code></td><td><span class="tri-cap-%2$s">%3$s</span></td><td><span class="tri-cap-%4$s">%5$s</span></td></tr>',
+		'<tr><td><code>%1$s</code></td><td><span class="tidy-resize-images-cap-%2$s">%3$s</span></td><td><span class="tidy-resize-images-cap-%4$s">%5$s</span></td></tr>',
 		esc_html( $tri_mime ),
 		esc_attr( $tri_per_backend['gd'] ? 'yes' : 'no' ),
 		esc_html( $tri_per_backend['gd'] ? '✓' : '—' ),
@@ -104,7 +104,7 @@ foreach ( $tri_summary['formats'] as $tri_mime => $tri_per_backend ) {
 
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_caps_rows is built from per-piece esc_*() calls above.
 printf(
-	'<table class="tri-cap-table"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>',
+	'<table class="tidy-resize-images-cap-table"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>',
 	esc_html__( 'MIME type', 'tidy-resize-images' ),
 	esc_html__( 'GD', 'tidy-resize-images' ),
 	esc_html__( 'Imagick', 'tidy-resize-images' ),
@@ -114,7 +114,7 @@ printf(
 
 // --- Counts ---------------------------------------------------------------.
 printf(
-	'<h3 style="margin-top:30px;">%s</h3>',
+	'<h3 class="tidy-resize-images-section-heading">%s</h3>',
 	esc_html__( 'Counts', 'tidy-resize-images' )
 );
 
@@ -138,14 +138,14 @@ $tri_count_rows = sprintf(
 
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_count_rows is built from per-piece esc_*() calls above.
 printf(
-	'<table class="tri-cap-table"><tbody>%s</tbody></table>',
+	'<table class="tidy-resize-images-cap-table"><tbody>%s</tbody></table>',
 	$tri_count_rows
 );
 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 
 // --- Debug ---------------------------------------------------------------.
 printf(
-	'<h3 style="margin-top:30px;">%s</h3><p><strong>%s</strong> <code>%s</code></p><p class="tri-help">%s</p>',
+	'<h3 class="tidy-resize-images-section-heading">%s</h3><p><strong>%s</strong> <code>%s</code></p><p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Debug', 'tidy-resize-images' ),
 	esc_html__( 'Settings hash:', 'tidy-resize-images' ),
 	esc_html( $tri_hash ),

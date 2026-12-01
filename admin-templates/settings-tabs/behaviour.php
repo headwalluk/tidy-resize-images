@@ -41,7 +41,7 @@ $tri_mime_friendly = static function ( string $mime ): string {
 };
 
 printf(
-	'<h2>%s</h2><p class="tri-help">%s</p>',
+	'<h2>%s</h2><p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Behaviour', 'tidy-resize-images' ),
 	esc_html__( 'Operational toggles that apply to every processing path (upload-time, bulk, WP-CLI).', 'tidy-resize-images' )
 );
@@ -96,7 +96,7 @@ $tri_mime_checkboxes = '';
 foreach ( $tri_settings->get_known_image_mimes() as $tri_mime ) {
 	$tri_is_excluded      = in_array( $tri_mime, $tri_excluded_mimes, true );
 	$tri_mime_checkboxes .= sprintf(
-		'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s[]" value="%2$s"%3$s /> <code>%2$s</code> &nbsp; %4$s</label>',
+		'<label class="tidy-resize-images-checkbox-row"><input type="checkbox" name="%1$s[]" value="%2$s"%3$s /> <code>%2$s</code> &nbsp; %4$s</label>',
 		esc_attr( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
 		esc_attr( $tri_mime ),
 		checked( $tri_is_excluded, true, false ),
@@ -115,8 +115,8 @@ printf(
 
 // --- Search-replace scope -------------------------------------------------.
 $tri_sr_html = sprintf(
-	'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s" value="1"%2$s /> <code>wp_posts.post_content</code> &nbsp; %3$s</label>'
-	. '<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%4$s" value="1"%5$s /> <code>wp_postmeta.meta_value</code> &nbsp; %6$s</label>',
+	'<label class="tidy-resize-images-checkbox-row"><input type="checkbox" name="%1$s" value="1"%2$s /> <code>wp_posts.post_content</code> &nbsp; %3$s</label>'
+	. '<label class="tidy-resize-images-checkbox-row"><input type="checkbox" name="%4$s" value="1"%5$s /> <code>wp_postmeta.meta_value</code> &nbsp; %6$s</label>',
 	esc_attr( OPTION_BEHAVIOUR_SR_POSTS ),
 	checked( $tri_is_sr_posts, true, false ),
 	esc_html__( 'rewrite raw + JSON-escaped URLs in post body content', 'tidy-resize-images' ),

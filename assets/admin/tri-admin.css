@@ -1,58 +1,191 @@
 /*
- * Tidy Resize Images — admin styles.
- *
- * Scoped to the .tri-settings wrap so we don't bleed into other admin pages.
+ * Tidy Resize Images: Settings, Bulk and Trash page styles.
  */
 
-.tri-settings .tri-tab-content {
+/* Shared */
+
+.tidy-resize-images-help {
+	color: #646970;
+	font-style: italic;
+	font-size: 13px;
+}
+
+.tidy-resize-images-section-heading {
+	margin-top: 24px;
+}
+
+.tidy-resize-images-cap-table {
+	border-collapse: collapse;
+	margin-top: 10px;
+}
+
+.tidy-resize-images-cap-table th,
+.tidy-resize-images-cap-table td {
+	padding: 6px 12px;
+	border: 1px solid #ccd0d4;
+	text-align: start;
+}
+
+.tidy-resize-images-cap-yes {
+	color: #00a32a;
+	font-weight: 600;
+}
+
+.tidy-resize-images-cap-no {
+	color: #d63638;
+}
+
+/* Settings page */
+
+.tidy-resize-images-settings .tidy-resize-images-tab-content {
 	margin-top: 20px;
 }
 
-.tri-settings .tri-tab-panel {
+.tidy-resize-images-settings .tidy-resize-images-tab-panel {
 	padding: 20px;
 	background: #fff;
 	border: 1px solid #ccd0d4;
 	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
-.tri-settings .tri-tab-panel h2:first-child {
+.tidy-resize-images-settings .tidy-resize-images-tab-panel h2:first-child {
 	margin-top: 0;
 }
 
-.tri-settings .form-table th {
+.tidy-resize-images-settings .form-table th {
 	width: 220px;
 }
 
-.tri-settings .tri-help {
-	color: #646970;
-	font-style: italic;
-	font-size: 13px;
-}
-
-.tri-settings .tri-coming-soon {
+.tidy-resize-images-settings .tidy-resize-images-coming-soon {
 	padding: 20px;
 	background: #f6f7f7;
-	border-left: 4px solid #2271b1;
+	border-inline-start: 4px solid #2271b1;
 	color: #1d2327;
 }
 
-.tri-settings .tri-cap-table {
-	border-collapse: collapse;
-	margin-top: 10px;
+.tidy-resize-images-checkbox-row {
+	display: block;
+	margin-bottom: 4px;
 }
 
-.tri-settings .tri-cap-table th,
-.tri-settings .tri-cap-table td {
-	padding: 6px 12px;
+.tidy-resize-images-preset-row {
+	margin: 8px 0 0;
+}
+
+/* Bulk page */
+
+.tidy-resize-images-bulk-status {
+	margin-top: 20px;
+	padding: 16px;
+	background: #fff;
 	border: 1px solid #ccd0d4;
-	text-align: left;
 }
 
-.tri-settings .tri-cap-yes {
+.tidy-resize-images-bulk-actions {
+	margin-top: 20px;
+}
+
+.tidy-resize-images-bulk-trial-help {
+	margin-top: 4px;
+}
+
+.tidy-resize-images-bulk-progress {
+	margin-top: 16px;
+}
+
+.tidy-resize-images-progress-track {
+	height: 20px;
+	overflow: hidden;
+	background: #f0f0f1;
+	border: 1px solid #ccd0d4;
+	border-radius: 3px;
+}
+
+.tidy-resize-images-progress-bar {
+	width: 0;
+	height: 100%;
+	background: #2271b1;
+	transition: width 0.25s;
+}
+
+.tidy-resize-images-bulk-totals {
+	width: auto;
+	margin-top: 12px;
+}
+
+.tidy-resize-images-derivative-badge {
+	display: inline-block;
+	margin-inline-start: 6px;
+	padding: 1px 6px;
+	font-size: 11px;
+	color: #1d2327;
+	background: #dcdcde;
+	border-radius: 9px;
+}
+
+.tidy-resize-images-action {
+	color: #1d2327;
+}
+
+.tidy-resize-images-action-committed {
 	color: #00a32a;
-	font-weight: 600;
 }
 
-.tri-settings .tri-cap-no {
+.tidy-resize-images-action-planned {
+	color: #2271b1;
+}
+
+.tidy-resize-images-action-skipped {
+	color: #646970;
+}
+
+.tidy-resize-images-action-discarded {
+	color: #996800;
+}
+
+.tidy-resize-images-action-errored {
 	color: #d63638;
+}
+
+/* Trash page */
+
+.tidy-resize-images-warning-note {
+	margin-top: 4px;
+	color: #d63638;
+}
+
+.tidy-resize-images-trash-bulkbar {
+	margin: 12px 0;
+}
+
+.tidy-resize-images-trash-bulk-status {
+	margin-inline-start: 10px;
+	vertical-align: middle;
+}
+
+.tidy-resize-images-trash-bulk-progress {
+	max-width: 420px;
+	height: 6px;
+	margin-top: 8px;
+	background: #dcdcde;
+	border-radius: 3px;
+}
+
+.tidy-resize-images-trash-bulk-progress[hidden] {
+	display: none;
+}
+
+.tidy-resize-images-trash-bulk-bar {
+	width: 0;
+	height: 100%;
+	background: #2271b1;
+	border-radius: 3px;
+}
+
+.tidy-resize-images-trash-table {
+	margin-top: 12px;
+}
+
+.tidy-resize-images-trash-table .tidy-resize-images-column-narrow {
+	width: 80px;
 }

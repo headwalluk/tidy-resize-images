@@ -2,8 +2,8 @@
  * Tidy Resize Images — admin behaviour.
  *
  * Modules:
- *   - Tab navigation for the .tri-settings page (hash-based)
- *   - Bulk runner for the .tri-bulk page (AJAX loop)
+ *   - Tab navigation for the .tidy-resize-images-settings page (hash-based)
+ *   - Bulk runner for the .tidy-resize-images-bulk page (AJAX loop)
  *
  * Each module is scoped to its wrap selector so it only activates on the
  * intended page.
@@ -11,11 +11,19 @@
 (function () {
   'use strict';
 
+  // Links marked .tidy-resize-images-confirm ask before following; data-confirm holds the question.
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest ? event.target.closest('a.tidy-resize-images-confirm') : null;
+    if (link && !window.confirm(link.dataset.confirm || '')) {
+      event.preventDefault();
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
-    initTabs(document.querySelector('.tri-settings'));
-    initBytePresets(document.querySelector('.tri-settings'));
-    initBulk(document.querySelector('.tri-bulk'));
-    initTrashBulk(document.querySelector('.tri-trash'));
+    initTabs(document.querySelector('.tidy-resize-images-settings'));
+    initBytePresets(document.querySelector('.tidy-resize-images-settings'));
+    initBulk(document.querySelector('.tidy-resize-images-bulk'));
+    initTrashBulk(document.querySelector('.tidy-resize-images-trash'));
   });
 
   // ===== Settings tabs ===================================================
@@ -47,7 +55,7 @@
     }
 
     const tabs = wrap.querySelectorAll('.nav-tab');
-    const panels = wrap.querySelectorAll('.tri-tab-panel');
+    const panels = wrap.querySelectorAll('.tidy-resize-images-tab-panel');
 
     if (0 === tabs.length || 0 === panels.length) {
       return;
@@ -65,13 +73,13 @@
       }
 
       panels.forEach(function (panel) {
-        panel.style.display = 'none';
-        panel.classList.remove('active');
+        panel.hidden = true;
+        panel.classList.remove('tidy-resize-images-tab-active');
       });
       const panel = wrap.querySelector('#' + tabName + '-panel');
       if (panel) {
-        panel.style.display = 'block';
-        panel.classList.add('active');
+        panel.hidden = false;
+        panel.classList.add('tidy-resize-images-tab-active');
       }
     }
 
@@ -155,12 +163,12 @@
       return;
     }
 
-    const buttons = wrap.querySelectorAll('.tri-byte-preset');
+    const buttons = wrap.querySelectorAll('.tidy-resize-images-byte-preset');
     if (!buttons.length) {
       return;
     }
 
-    const humanEl = wrap.querySelector('.tri-bytes-human');
+    const humanEl = wrap.querySelector('.tidy-resize-images-bytes-human');
 
     function refreshHuman(input) {
       if (humanEl && input) {
@@ -198,17 +206,17 @@
       return;
     }
 
-    const startButtons = wrap.querySelectorAll('.tri-bulk-start');
-    const stopBtn = wrap.querySelector('.tri-bulk-stop');
-    const statusLine = wrap.querySelector('.tri-bulk-status-line');
-    const bar = wrap.querySelector('.tri-bulk-bar');
-    const candidateCountEl = wrap.querySelector('.tri-bulk-candidate-count');
-    const examinedEl = wrap.querySelector('.tri-bulk-examined');
-    const changedEl = wrap.querySelector('.tri-bulk-changed');
-    const skippedEl = wrap.querySelector('.tri-bulk-skipped');
-    const erroredEl = wrap.querySelector('.tri-bulk-errored');
-    const savedEl = wrap.querySelector('.tri-bulk-saved');
-    const logBody = wrap.querySelector('.tri-bulk-log tbody');
+    const startButtons = wrap.querySelectorAll('.tidy-resize-images-bulk-start');
+    const stopBtn = wrap.querySelector('.tidy-resize-images-bulk-stop');
+    const statusLine = wrap.querySelector('.tidy-resize-images-bulk-status-line');
+    const bar = wrap.querySelector('.tidy-resize-images-bulk-bar');
+    const candidateCountEl = wrap.querySelector('.tidy-resize-images-bulk-candidate-count');
+    const examinedEl = wrap.querySelector('.tidy-resize-images-bulk-examined');
+    const changedEl = wrap.querySelector('.tidy-resize-images-bulk-changed');
+    const skippedEl = wrap.querySelector('.tidy-resize-images-bulk-skipped');
+    const erroredEl = wrap.querySelector('.tidy-resize-images-bulk-errored');
+    const savedEl = wrap.querySelector('.tidy-resize-images-bulk-saved');
+    const logBody = wrap.querySelector('.tidy-resize-images-bulk-log tbody');
 
     const totalCandidates = parseInt(candidateCountEl ? candidateCountEl.textContent : '0', 10) || 0;
 
@@ -309,19 +317,13 @@
       if (derivativeCount <= 0) {
         return '';
       }
-      return ' <span style="display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#dcdcde;color:#1d2327;border-radius:9px;">+' + derivativeCount + ' deriv</span>';
+      return ' <span class="tidy-resize-images-derivative-badge">+' + derivativeCount + ' deriv</span>';
     }
 
     function actionBadge(action) {
-      const colors = {
-        committed: '#00a32a',
-        planned: '#2271b1',
-        skipped: '#646970',
-        discarded: '#996800',
-        errored: '#d63638',
-      };
-      const color = colors[action] || '#1d2327';
-      return '<strong style="color:' + color + ';">' + escapeHtml(action || '') + '</strong>';
+      const knownActions = ['committed', 'planned', 'skipped', 'discarded', 'errored'];
+      const actionClass = knownActions.indexOf(action) >= 0 ? ' tidy-resize-images-action-' + action : '';
+      return '<strong class="tidy-resize-images-action' + actionClass + '">' + escapeHtml(action || '') + '</strong>';
     }
 
     function escapeHtml(str) {
@@ -447,11 +449,11 @@
       return;
     }
 
-    const selectAllCheckbox = wrap.querySelector('.tri-trash-cb-all');
-    const buttons = wrap.querySelectorAll('.tri-trash-bulk-restore');
-    const statusEl = wrap.querySelector('.tri-trash-bulk-status');
-    const progress = wrap.querySelector('.tri-trash-bulk-progress');
-    const bar = wrap.querySelector('.tri-trash-bulk-bar');
+    const selectAllCheckbox = wrap.querySelector('.tidy-resize-images-trash-cb-all');
+    const buttons = wrap.querySelectorAll('.tidy-resize-images-trash-bulk-restore');
+    const statusEl = wrap.querySelector('.tidy-resize-images-trash-bulk-status');
+    const progress = wrap.querySelector('.tidy-resize-images-trash-bulk-progress');
+    const bar = wrap.querySelector('.tidy-resize-images-trash-bulk-bar');
 
     if (!buttons.length) {
       return;
@@ -460,7 +462,7 @@
     let isRunning = false;
 
     function rowBoxes() {
-      return Array.prototype.slice.call(wrap.querySelectorAll('.tri-trash-cb'));
+      return Array.prototype.slice.call(wrap.querySelectorAll('.tidy-resize-images-trash-cb'));
     }
 
     function selectedIds() {
@@ -514,7 +516,7 @@
       let restored = 0;
       let failed = 0;
 
-      if (progress) progress.style.display = 'block';
+      if (progress) progress.hidden = false;
       if (bar) bar.style.width = '0%';
 
       function next() {
@@ -571,7 +573,7 @@
     }
 
     wrap.addEventListener('change', function (event) {
-      if (event.target && event.target.classList && event.target.classList.contains('tri-trash-cb')) {
+      if (event.target && event.target.classList && event.target.classList.contains('tidy-resize-images-trash-cb')) {
         refreshButtons();
         if (selectAllCheckbox) {
           const all = rowBoxes();

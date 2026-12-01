@@ -14,7 +14,7 @@ $tri_max_edge  = $tri_settings->get_int( OPTION_LIMITS_MAX_EDGE );
 $tri_max_bytes = $tri_settings->get_int( OPTION_LIMITS_MAX_BYTES );
 
 printf(
-	'<h2>%s</h2><p class="tri-help">%s</p>',
+	'<h2>%s</h2><p class="tidy-resize-images-help">%s</p>',
 	esc_html__( 'Limits', 'tidy-resize-images' ),
 	esc_html__( 'Set the dimensional and file-size thresholds at which images become candidates for processing. These thresholds drive the bulk scanner — they are not enforced as caps on otherwise-good images.', 'tidy-resize-images' )
 );
@@ -68,7 +68,7 @@ $tri_presets_html = '';
 foreach ( $tri_byte_presets as $tri_preset ) {
 	if ( $tri_preset['bytes'] >= BYTES_MIN && $tri_preset['bytes'] <= BYTES_MAX ) {
 		$tri_presets_html .= sprintf(
-			'<button type="button" class="button button-small tri-byte-preset" data-target="%1$s" data-bytes="%2$d">%3$s</button> ',
+			'<button type="button" class="button button-small tidy-resize-images-byte-preset" data-target="%1$s" data-bytes="%2$d">%3$s</button> ',
 			esc_attr( OPTION_LIMITS_MAX_BYTES ),
 			(int) $tri_preset['bytes'],
 			esc_html( $tri_preset['label'] )
@@ -79,7 +79,7 @@ foreach ( $tri_byte_presets as $tri_preset ) {
 $tri_bytes_desc = sprintf(
 	/* translators: 1: human-readable current value, 2: human-readable min, 3: human-readable max */
 	esc_html__( 'Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s.', 'tidy-resize-images' ),
-	sprintf( '<span class="tri-bytes-human">%s</span>', esc_html( size_format( $tri_max_bytes ) ) ),
+	sprintf( '<span class="tidy-resize-images-bytes-human">%s</span>', esc_html( size_format( $tri_max_bytes ) ) ),
 	esc_html( size_format( BYTES_MIN ) ),
 	esc_html( size_format( BYTES_MAX ) )
 );
@@ -88,7 +88,7 @@ $tri_bytes_desc = sprintf(
 printf(
 	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td>'
 	. '<input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1024" value="%5$d" class="regular-text" /> %6$s'
-	. '<p style="margin:8px 0 0;"><span class="tri-help">%7$s</span> %8$s</p>'
+	. '<p class="tidy-resize-images-preset-row"><span class="tidy-resize-images-help">%7$s</span> %8$s</p>'
 	. '<p class="description">%9$s</p>'
 	. '</td></tr>',
 	esc_attr( OPTION_LIMITS_MAX_BYTES ),

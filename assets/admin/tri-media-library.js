@@ -21,7 +21,7 @@
 
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target && event.target.closest
-			? event.target.closest( '.tri-row-action' )
+			? event.target.closest( '.tidy-resize-images-row-action' )
 			: null;
 
 		if ( ! link ) {

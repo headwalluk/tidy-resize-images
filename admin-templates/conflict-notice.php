@@ -21,7 +21,7 @@ foreach ( $conflicts as $tri_conflict_name ) {
 }
 
 printf(
-	'<div class="notice notice-warning"><p><strong>%1$s</strong> %2$s</p><ul style="list-style:disc;padding-left:1.5em;margin:.5em 0;">%3$s</ul><p>%4$s</p></div>',
+	'<div class="notice notice-warning"><p><strong>%1$s</strong> %2$s</p><ul class="ul-disc">%3$s</ul><p>%4$s</p></div>',
 	esc_html__( 'Tidy Resize Images:', 'tidy-resize-images' ),
 	esc_html__( 'detected the following image-optimization plugins active alongside this one. Running multiple image processors can cause unexpected behaviour. We will not deactivate them — your call.', 'tidy-resize-images' ),
 	wp_kses_post( $tri_names_html ),
