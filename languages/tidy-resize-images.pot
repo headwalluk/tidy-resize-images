@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tidy Resize Images 2.0.0\n"
+"Project-Id-Version: Tidy Resize Images 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tidy-resize-images\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T15:58:56+00:00\n"
+"POT-Creation-Date: 2026-12-01T16:34:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tidy-resize-images\n"
@@ -189,7 +189,7 @@ msgid "Format"
 msgstr ""
 
 #: admin-templates/settings-page.php:15
-#: admin-templates/settings-tabs/behaviour.php:45
+#: admin-templates/settings-tabs/behaviour.php:47
 msgid "Behaviour"
 msgstr ""
 
@@ -202,91 +202,116 @@ msgstr ""
 msgid "Save Changes"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:46
+#: admin-templates/settings-tabs/behaviour.php:48
 msgid "Operational toggles that apply to every processing path (upload-time, bulk, WP-CLI)."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:54
+#: admin-templates/settings-tabs/behaviour.php:56
 msgid "Dry-run mode"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:57
+#: admin-templates/settings-tabs/behaviour.php:59
 msgid "Plan but do not modify anything"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:58
+#: admin-templates/settings-tabs/behaviour.php:60
 msgid "When enabled, every code path produces a report of what it would do without writing files or updating the database. Useful for previewing a bulk run before committing."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:64
+#: admin-templates/settings-tabs/behaviour.php:66
 msgid "Strip EXIF metadata"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:67
+#: admin-templates/settings-tabs/behaviour.php:69
 msgid "Remove EXIF / XMP / IPTC on encode"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:68
+#: admin-templates/settings-tabs/behaviour.php:70
 msgid "Drops camera metadata (timestamps, GPS, device info) and authoring metadata from re-encoded images. Recommended for public sites — modest size savings and removes accidental information disclosure."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:74
+#: admin-templates/settings-tabs/behaviour.php:76
 msgid "Backup originals to Trash"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:77
+#: admin-templates/settings-tabs/behaviour.php:79
 msgid "Keep a restorable copy of every modified original"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:78
+#: admin-templates/settings-tabs/behaviour.php:80
 msgid "Originals are moved to wp-content/uploads/tri-trash/ and can be restored from the Trash admin page or via WP-CLI. Highly recommended — disabling this means modifications are irreversible."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:85
+#: admin-templates/settings-tabs/behaviour.php:87
 msgid "Trash retention"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:89
+#: admin-templates/settings-tabs/behaviour.php:91
 msgid "days"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:90
+#: admin-templates/settings-tabs/behaviour.php:92
 msgid "Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page)."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:110
+#: admin-templates/settings-tabs/behaviour.php:112
 msgid "Always skip these MIME types"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:112
+#: admin-templates/settings-tabs/behaviour.php:114
 msgid "The image processor will refuse to touch sources of these MIME types regardless of other settings. Defaults: SVG and GIF (vector and animated formats are out of v1 scope)."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:122
+#: admin-templates/settings-tabs/behaviour.php:124
 msgid "rewrite raw + JSON-escaped URLs in post body content"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:125
+#: admin-templates/settings-tabs/behaviour.php:127
 msgid "rewrite serialised + JSON meta values (Elementor, ACF, etc.)"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:131
+#: admin-templates/settings-tabs/behaviour.php:133
 msgid "Search-replace scope"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:133
+#: admin-templates/settings-tabs/behaviour.php:135
 msgid "When the processor renames a file (e.g. PNG → WebP), references in these tables are rewritten. Disable a scope only if you know references will be updated by another mechanism. wp_options and multisite tables are out of v1 scope."
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:140
+#: admin-templates/settings-tabs/behaviour.php:142
+msgid "AI agents"
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:145
+msgid "Allow AI agents (Abilities API)"
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:146
+msgid "Lets an administrator's AI agent, connected over the REST API or MCP, find images, preview and run conversions, and protect or restore images. It cannot purge the trash or change these settings. Live conversions need \"Backup originals to Trash\" on."
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:152
+msgid "AI agent batch size"
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:156
+msgctxt "unit after a number field"
+msgid "images per call"
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:157
+msgid "The most images an AI agent may convert or restore in one request. Keep it small enough to finish within your server's request time limit."
+msgstr ""
+
+#: admin-templates/settings-tabs/behaviour.php:163
 msgid "Uninstall"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:143
+#: admin-templates/settings-tabs/behaviour.php:166
 msgid "Delete all plugin data when the plugin is deleted"
 msgstr ""
 
-#: admin-templates/settings-tabs/behaviour.php:144
+#: admin-templates/settings-tabs/behaviour.php:167
 msgid "Removes the settings and the per-image records (protection flags, processing logs, backup records). Backed-up originals in wp-content/uploads/tri-trash/ are never deleted; purge them from the Trash page first if you want them gone. Leave this off to keep everything for a reinstall."
 msgstr ""
 
@@ -582,6 +607,200 @@ msgstr ""
 
 #: admin-templates/trash-page.php:270
 msgid "Actions"
+msgstr ""
+
+#: includes/class-abilities.php:48
+msgid "Find Media Library images and resize, convert or recompress them, with originals backed up and restorable."
+msgstr ""
+
+#: includes/class-abilities.php:67
+msgid "Get image format support"
+msgstr ""
+
+#: includes/class-abilities.php:68
+msgid "Lists which image formats this server can read and write with GD and Imagick. A format with is_supported false cannot be a conversion target here; AVIF and HEIC support varies by host."
+msgstr ""
+
+#: includes/class-abilities.php:77
+msgid "Get the conversion settings"
+msgstr ""
+
+#: includes/class-abilities.php:78
+msgid "Returns how images are converted: maximum longest edge, lossy and alpha target formats and qualities, JPEG quality, metadata stripping, excluded formats, whether originals are backed up, the site dry-run setting, trash retention and the most images one call may process. Agents can read these settings but not change them."
+msgstr ""
+
+#: includes/class-abilities.php:87
+msgid "Find images"
+msgstr ""
+
+#: includes/class-abilities.php:88
+msgid "Searches the Media Library for images. Every filter is optional and they combine (AND). used_by_post_ids finds the images a set of posts, pages or products use: featured image, attached images, images in the content (block editor, classic editor, Elementor) and WooCommerce product galleries; use other tools to choose those posts, for example the products in a category. Results are in ID order, paged with limit and offset; total counts every match. Use the returned IDs with plan-images and process-images."
+msgstr ""
+
+#: includes/class-abilities.php:95
+msgid "How many images matched, before limit and offset."
+msgstr ""
+
+#: includes/class-abilities.php:100
+msgid "True when a size filter was used and more images matched the other filters than could be checked; narrow the search to see them all."
+msgstr ""
+
+#: includes/class-abilities.php:114
+msgid "Get an image's status"
+msgstr ""
+
+#: includes/class-abilities.php:115
+msgid "Returns one image in detail: its file, size and state, its recent processing history, its backed-up original if there is one, and why it is skipped if a previous conversion came out larger."
+msgstr ""
+
+#: includes/class-abilities.php:134
+msgid "Preview conversions"
+msgstr ""
+
+#: includes/class-abilities.php:135
+msgid "For each image, reports what process-images would do (target format, quality and reason, or why it would be skipped) without changing anything."
+msgstr ""
+
+#: includes/class-abilities.php:144
+msgid "Convert images"
+msgstr ""
+
+#. translators: %d: the most images one call may process
+#: includes/class-abilities.php:147
+#, php-format
+msgid "Resizes, converts or recompresses up to %d images per call, backing up each original first so it can be restored. Runs as a dry run unless dry_run is false. A conversion that would make the file larger is discarded and the image is skipped on later runs. Protected images are skipped. Live runs are refused while backups are turned off. Call again with the next IDs for more."
+msgstr ""
+
+#: includes/class-abilities.php:158
+msgid "Protect images"
+msgstr ""
+
+#: includes/class-abilities.php:159
+msgid "Marks images do-not-touch, such as logos and brand artwork, so no conversion ever changes them."
+msgstr ""
+
+#: includes/class-abilities.php:168
+msgid "Unprotect images"
+msgstr ""
+
+#: includes/class-abilities.php:169
+msgid "Clears the do-not-touch mark, so the images can be converted again."
+msgstr ""
+
+#: includes/class-abilities.php:178
+msgid "Restore original images"
+msgstr ""
+
+#. translators: %d: the most images one call may restore
+#: includes/class-abilities.php:181
+#, php-format
+msgid "Undoes a conversion: puts up to %d backed-up originals back, with their URLs in posts, and discards the converted files. Runs as a dry run unless dry_run is false. A restored image becomes a candidate for conversion again; protect it to stop that."
+msgstr ""
+
+#. translators: %s: the plugin's name, Tidy Resize Images
+#: includes/class-abilities.php:215
+#, php-format
+msgid "You are not allowed to use %s."
+msgstr ""
+
+#: includes/class-abilities.php:322
+msgid "No image attachment has that ID."
+msgstr ""
+
+#: includes/class-abilities.php:388
+msgid "Live conversions are refused while \"Backup originals to Trash\" is off, so every change stays restorable. Ask an administrator to turn backups on, or run with dry_run true."
+msgstr ""
+
+#: includes/class-abilities.php:444
+msgid "The restore failed; the reason is in the PHP error log."
+msgstr ""
+
+#: includes/class-abilities.php:511
+msgid "No user matches uploaded_by. Give a user ID, login name or email address."
+msgstr ""
+
+#. translators: %s: input field name, uploaded_after or uploaded_before
+#: includes/class-abilities.php:526
+#, php-format
+msgid "%s must be an ISO 8601 date and time, such as 2026-11-17T00:00:00Z."
+msgstr ""
+
+#. translators: %d: the most images one call may handle
+#: includes/class-abilities.php:637
+#, php-format
+msgid "At most %d images per call. Split the IDs into smaller batches."
+msgstr ""
+
+#: includes/class-abilities.php:821
+msgid "Attachment IDs, as find-images returns them."
+msgstr ""
+
+#: includes/class-abilities.php:829
+msgid "True (the default) reports what would happen without changing anything. Pass false to make the change."
+msgstr ""
+
+#: includes/class-abilities.php:859
+msgid "Only these attachment IDs."
+msgstr ""
+
+#: includes/class-abilities.php:864
+msgid "Only images these posts, pages or products use. Each result lists which of these posts use it."
+msgstr ""
+
+#: includes/class-abilities.php:869
+msgid "Only images uploaded by this user: an ID, login name or email address."
+msgstr ""
+
+#: includes/class-abilities.php:874
+msgid "Only images uploaded at or after this ISO 8601 date and time."
+msgstr ""
+
+#: includes/class-abilities.php:879
+msgid "Only images uploaded at or before this ISO 8601 date and time."
+msgstr ""
+
+#: includes/class-abilities.php:887
+msgid "Only these formats, such as image/png."
+msgstr ""
+
+#: includes/class-abilities.php:892
+msgid "Only files at least this many bytes."
+msgstr ""
+
+#: includes/class-abilities.php:897
+msgid "Only images at least this many pixels on their longest side."
+msgstr ""
+
+#: includes/class-abilities.php:905
+msgid "Only images in every one of these states. candidate: not yet processed and not protected, what a bulk run would pick. skip_memo: a previous conversion came out larger, so it is skipped."
+msgstr ""
+
+#: includes/class-abilities.php:944
+msgid "Upload date and time, ISO 8601 in UTC."
+msgstr ""
+
+#: includes/class-abilities.php:952
+msgid "The original is in the trash and restore-images can put it back."
+msgstr ""
+
+#: includes/class-abilities.php:957
+msgid "Not yet processed and not protected."
+msgstr ""
+
+#: includes/class-abilities.php:1027
+msgid "How many images ended with each action."
+msgstr ""
+
+#: includes/class-abilities.php:1040
+msgid "committed (converted), discarded (came out larger), planned (dry run), skipped, errored, protected, unprotected or restored."
+msgstr ""
+
+#: includes/class-abilities.php:1108
+msgid "The site's dry-run setting, for uploads and bulk runs. Abilities ignore it: they follow their own dry_run input."
+msgstr ""
+
+#: includes/class-abilities.php:1115
+msgid "The most images process-images or restore-images accepts per call."
 msgstr ""
 
 #. translators: %s: the plugin's name, Tidy Resize Images

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 - **AI agents (Abilities API).** With **Settings → Behaviour → Allow AI agents** on, an
   administrator's AI agent can find images (by the posts that use them, uploader, upload date,
