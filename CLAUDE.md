@@ -114,9 +114,14 @@ No access control, money or personal data. The destructive paths are
 
 ## Testing
 
-Harnesses go in `dev-notes/testing/` (being moved from `dev-notes/smoke-tests/`). Run with
-`wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php` from the
-dev site's docroot. Deactivate Imsanity on the dev site first; it rewrites uploads too.
+Six harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
+`test-hook-callbacks.php`, `test-processing.php`, `test-cli.php` and `test-plugin-class.php`.
+Run each from the dev site's docroot with
+`wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php`; all must pass
+before a release. `test-processing.php` creates, converts, restores and deletes real images and
+posts. `test-plugin-class.php` runs uninstall.php with delete-data off only: the opted-in path
+deletes every setting and record, so it is never run against a real site. Deactivate Imsanity on
+the dev site first; it rewrites uploads too.
 
 <!-- wp-translate:begin v=1.2.0 hash=751b99be6071ab747f45fadbc089c02f139112825fd9cae70999cab575105c52 -->
 ## Translating this plugin (wp-translate conventions)
