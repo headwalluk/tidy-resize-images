@@ -69,6 +69,8 @@ const OPTION_BEHAVIOUR_EXCLUDED_MIMES        = 'tri_behaviour_excluded_mimes';
 const OPTION_BEHAVIOUR_SR_POSTS              = 'tri_behaviour_sr_posts';
 const OPTION_BEHAVIOUR_SR_POSTMETA           = 'tri_behaviour_sr_postmeta';
 const OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL = 'tri_behaviour_delete_data_on_uninstall';
+const OPTION_BEHAVIOUR_ABILITIES_ENABLED     = 'tri_behaviour_abilities_enabled';
+const OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   = 'tri_behaviour_abilities_batch_max';
 
 /**
  * Internal state options, read and written directly rather than through Settings.
@@ -98,6 +100,33 @@ const BULK_ACTION_PROTECT   = 'tri_protect';
 const BULK_ACTION_UNPROTECT = 'tri_unprotect';
 const QUERY_ARG_BULK_ACTION = 'tri_bulk';
 const QUERY_ARG_BULK_COUNT  = 'tri_count';
+
+/**
+ * Abilities API: category, ability names, capability and per-call bounds.
+ *
+ * Ability names and their input and output fields are public contracts.
+ *
+ * @since 2.1.0
+ */
+const ABILITY_CATEGORY              = 'tidy-resize-images';
+const ABILITY_GET_CAPABILITIES      = 'tidy-resize-images/get-capabilities';
+const ABILITY_GET_CONFIGURATION     = 'tidy-resize-images/get-configuration';
+const ABILITY_FIND_IMAGES           = 'tidy-resize-images/find-images';
+const ABILITY_GET_IMAGE_STATUS      = 'tidy-resize-images/get-image-status';
+const ABILITY_PLAN_IMAGES           = 'tidy-resize-images/plan-images';
+const ABILITY_PROCESS_IMAGES        = 'tidy-resize-images/process-images';
+const ABILITY_PROTECT_IMAGES        = 'tidy-resize-images/protect-images';
+const ABILITY_UNPROTECT_IMAGES      = 'tidy-resize-images/unprotect-images';
+const ABILITY_RESTORE_IMAGES        = 'tidy-resize-images/restore-images';
+const ABILITIES_DEFAULT_CAPABILITY  = ADMIN_CAPABILITY;
+const ABILITIES_FIND_LIMIT_DEFAULT  = 50;
+const ABILITIES_FIND_LIMIT_MAX      = 200;
+const ABILITIES_USED_BY_POSTS_MAX   = 100;
+const ABILITIES_PLAN_MAX            = 50;
+const ABILITIES_PROTECT_MAX         = 100;
+const ABILITIES_LOG_ENTRIES_MAX     = 5;
+const IMAGE_FINDER_SIZE_SCAN_MAX    = 2000;
+const IMAGE_FINDER_CONTENT_URLS_MAX = 200;
 
 /**
  * Image MIME types.
@@ -146,6 +175,8 @@ const DEFAULT_EXCLUDED_MIMES           = array( MIME_SVG, MIME_GIF );
 const DEFAULT_SR_POSTS                 = true;
 const DEFAULT_SR_POSTMETA              = true;
 const DEFAULT_DELETE_DATA_ON_UNINSTALL = false;
+const DEFAULT_ABILITIES_ENABLED        = false;
+const DEFAULT_ABILITIES_BATCH_MAX      = 10;
 
 /**
  * Setting bounds; an out-of-range value takes the default.
@@ -160,6 +191,8 @@ const QUALITY_MIN              = 1;
 const QUALITY_MAX              = 100;
 const TRASH_RETENTION_DAYS_MIN = 0; // 0 = never auto-purge.
 const TRASH_RETENTION_DAYS_MAX = 365;
+const ABILITIES_BATCH_MIN      = 1;
+const ABILITIES_BATCH_MAX      = 50;
 
 /**
  * Cron hooks, and how many attachments a daily bulk run processes.

@@ -36,6 +36,8 @@ function get_default_settings(): array {
 			OPTION_BEHAVIOUR_SR_POSTS              => DEFAULT_SR_POSTS,
 			OPTION_BEHAVIOUR_SR_POSTMETA           => DEFAULT_SR_POSTMETA,
 			OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => DEFAULT_DELETE_DATA_ON_UNINSTALL,
+			OPTION_BEHAVIOUR_ABILITIES_ENABLED     => DEFAULT_ABILITIES_ENABLED,
+			OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   => DEFAULT_ABILITIES_BATCH_MAX,
 		);
 	}
 
@@ -178,6 +180,26 @@ function get_asset_url( string $relative_path ): string {
 }
 
 /**
+ * Get an attachment's file size in bytes, from its metadata or else from the file.
+ *
+ * @since 2.1.0
+ * @param int                 $attachment_id Attachment post ID.
+ * @param array<string,mixed> $metadata      The attachment's metadata, if already loaded.
+ * @return int 0 when the file is missing.
+ */
+function get_attachment_bytes( int $attachment_id, array $metadata = array() ): int {
+	$bytes = (int) ( $metadata['filesize'] ?? 0 );
+
+	if ( 0 === $bytes ) {
+		$file      = (string) get_attached_file( $attachment_id );
+		$file_size = '' !== $file && file_exists( $file ) ? filesize( $file ) : false;
+		$bytes     = is_int( $file_size ) ? $file_size : 0;
+	}
+
+	return $bytes;
+}
+
+/**
  * Register a deprecated script and style handle as an alias that loads the current one.
  *
  * @since 2.0.0
@@ -209,6 +231,19 @@ function parse_stored_time( mixed $value ): ?int {
 	}
 
 	return $timestamp;
+}
+
+/**
+ * Format a stored date as ISO 8601 in UTC, for the abilities; null when it isn't a date.
+ *
+ * @since 2.1.0
+ * @param mixed $value Stored date.
+ * @return ?string
+ */
+function format_iso8601( mixed $value ): ?string {
+	$timestamp = parse_stored_time( $value );
+
+	return is_null( $timestamp ) ? null : gmdate( 'c', $timestamp );
 }
 
 /**

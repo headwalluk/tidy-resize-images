@@ -18,6 +18,8 @@ $tri_excluded_mimes = $tri_settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_MIMES 
 $tri_is_sr_posts    = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS );
 $tri_is_sr_postmeta = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA );
 $tri_is_delete_data = $tri_settings->get_bool( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL );
+$tri_is_abilities   = $tri_settings->get_bool( OPTION_BEHAVIOUR_ABILITIES_ENABLED );
+$tri_batch_max      = $tri_settings->get_int( OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX );
 
 /**
  * Friendly display label for a MIME type used in the excluded-MIMEs list.
@@ -133,6 +135,27 @@ printf(
 	esc_html__( 'When the processor renames a file (e.g. PNG → WebP), references in these tables are rewritten. Disable a scope only if you know references will be updated by another mechanism. wp_options and multisite tables are out of v1 scope.', 'tidy-resize-images' )
 );
 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+
+// --- AI agents (Abilities API) ---------------------------------------------.
+printf(
+	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
+	esc_html__( 'AI agents', 'tidy-resize-images' ),
+	esc_attr( OPTION_BEHAVIOUR_ABILITIES_ENABLED ),
+	checked( $tri_is_abilities, true, false ),
+	esc_html__( 'Allow AI agents (Abilities API)', 'tidy-resize-images' ),
+	esc_html__( 'Lets an administrator\'s AI agent, connected over the REST API or MCP, find images, preview and run conversions, and protect or restore images. It cannot purge the trash or change these settings. Live conversions need "Backup originals to Trash" on.', 'tidy-resize-images' )
+);
+
+printf(
+	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input name="%1$s" id="%1$s" type="number" min="%3$d" max="%4$d" step="1" value="%5$d" class="small-text" /> %6$s<p class="description">%7$s</p></td></tr>',
+	esc_attr( OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX ),
+	esc_html__( 'AI agent batch size', 'tidy-resize-images' ),
+	esc_attr( (string) ABILITIES_BATCH_MIN ),
+	esc_attr( (string) ABILITIES_BATCH_MAX ),
+	esc_attr( (string) $tri_batch_max ),
+	esc_html_x( 'images per call', 'unit after a number field', 'tidy-resize-images' ),
+	esc_html__( 'The most images an AI agent may convert or restore in one request. Keep it small enough to finish within your server\'s request time limit.', 'tidy-resize-images' )
+);
 
 // --- Delete data on uninstall ---------------------------------------------.
 printf(

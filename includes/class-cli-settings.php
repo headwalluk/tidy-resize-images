@@ -39,6 +39,8 @@ class CLI_Settings {
 		OPTION_BEHAVIOUR_SR_POSTS              => 'sr_posts',
 		OPTION_BEHAVIOUR_SR_POSTMETA           => 'sr_postmeta',
 		OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => 'delete_data_on_uninstall',
+		OPTION_BEHAVIOUR_ABILITIES_ENABLED     => 'abilities_enabled',
+		OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   => 'abilities_batch_max',
 	);
 
 	/**

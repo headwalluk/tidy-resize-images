@@ -344,6 +344,17 @@ class Settings {
 	}
 
 	/**
+	 * Sanitize the most images an agent may process or restore in one call.
+	 *
+	 * @since 2.1.0
+	 * @param mixed $value Input value.
+	 * @return int
+	 */
+	public function sanitize_abilities_batch_max( mixed $value ): int {
+		return $this->validate_range( $value, ABILITIES_BATCH_MIN, ABILITIES_BATCH_MAX ) ?? DEFAULT_ABILITIES_BATCH_MAX;
+	}
+
+	/**
 	 * Sanitize the excluded MIME types; no boxes ticked saves an empty list.
 	 *
 	 * @since 0.1.0
@@ -514,6 +525,16 @@ class Settings {
 					'type'     => 'boolean',
 					'validate' => $validate_boolean,
 					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_ABILITIES_ENABLED     => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
+				OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   => array(
+					'type'     => 'integer',
+					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, ABILITIES_BATCH_MIN, ABILITIES_BATCH_MAX ),
+					'sanitize' => 'sanitize_abilities_batch_max',
 				),
 			);
 		}

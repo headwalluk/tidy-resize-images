@@ -75,6 +75,20 @@ class Plugin {
 	private ?Bulk_Processor $bulk_processor = null;
 
 	/**
+	 * Media Library search for the abilities; created on first use.
+	 *
+	 * @var ?Image_Finder
+	 */
+	private ?Image_Finder $image_finder = null;
+
+	/**
+	 * Abilities API registration and callbacks; created on first use.
+	 *
+	 * @var ?Abilities
+	 */
+	private ?Abilities $abilities = null;
+
+	/**
 	 * Upload pipeline callbacks; created on first use.
 	 *
 	 * @var ?Upload_Handler
@@ -132,6 +146,10 @@ class Plugin {
 		// Cron: callbacks on every request, since cron runs in any context.
 		add_action( CRON_HOOK_BULK, __NAMESPACE__ . '\\run_bulk_cron' );
 		add_action( CRON_HOOK_TRASH, __NAMESPACE__ . '\\run_trash_retention_cron' );
+
+		// Abilities API: registered only when the "Allow AI agents" setting is on.
+		add_action( 'wp_abilities_api_categories_init', array( $this->get_abilities(), 'register_category' ) );
+		add_action( 'wp_abilities_api_init', array( $this->get_abilities(), 'register_abilities' ) );
 
 		// Updates don't re-run activation, so a site upgraded from before the trash cron existed schedules it here.
 		if ( ! wp_next_scheduled( CRON_HOOK_TRASH ) ) {
@@ -299,6 +317,34 @@ class Plugin {
 		}
 
 		return $this->bulk_processor;
+	}
+
+	/**
+	 * Get the image finder.
+	 *
+	 * @since 2.1.0
+	 * @return Image_Finder
+	 */
+	public function get_image_finder(): Image_Finder {
+		if ( null === $this->image_finder ) {
+			$this->image_finder = new Image_Finder();
+		}
+
+		return $this->image_finder;
+	}
+
+	/**
+	 * Get the abilities.
+	 *
+	 * @since 2.1.0
+	 * @return Abilities
+	 */
+	public function get_abilities(): Abilities {
+		if ( null === $this->abilities ) {
+			$this->abilities = new Abilities();
+		}
+
+		return $this->abilities;
 	}
 
 	/**
