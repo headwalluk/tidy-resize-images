@@ -652,7 +652,7 @@ class Image_Library {
 	private function normalise_profile_and_strip_metadata( string $path, string $mime ): bool {
 		$success = true;
 
-		if ( MIME_SVG !== $mime && $this->caps->has_imagick() && $this->caps->imagick_supports( $mime ) ) {
+		if ( MIME_SVG !== $mime && $this->caps->has_imagick() && $this->caps->is_imagick_supported( $mime ) ) {
 			try {
 				$imagick = new \Imagick( $path );
 

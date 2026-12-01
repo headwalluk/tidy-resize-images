@@ -63,7 +63,7 @@ class Capabilities {
 	 *
 	 * @return bool
 	 */
-	public function gd_supports( string $mime ): bool {
+	public function is_gd_supported( string $mime ): bool {
 		$supported = false;
 
 		if ( $this->has_gd() ) {
@@ -102,7 +102,7 @@ class Capabilities {
 	 *
 	 * @return bool
 	 */
-	public function imagick_supports( string $mime ): bool {
+	public function is_imagick_supported( string $mime ): bool {
 		$supported = false;
 
 		if ( $this->has_imagick() ) {
@@ -126,8 +126,8 @@ class Capabilities {
 	 *
 	 * @return bool
 	 */
-	public function supports( string $mime ): bool {
-		return $this->gd_supports( $mime ) || $this->imagick_supports( $mime );
+	public function is_supported( string $mime ): bool {
+		return $this->is_gd_supported( $mime ) || $this->is_imagick_supported( $mime );
 	}
 
 	/**
@@ -163,8 +163,8 @@ class Capabilities {
 			$formats = array();
 			foreach ( $mimes as $mime ) {
 				$formats[ $mime ] = array(
-					'gd'      => $this->gd_supports( $mime ),
-					'imagick' => $this->imagick_supports( $mime ),
+					'gd'      => $this->is_gd_supported( $mime ),
+					'imagick' => $this->is_imagick_supported( $mime ),
 				);
 			}
 

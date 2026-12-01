@@ -215,7 +215,7 @@ class Image_Processor {
 				break;
 
 			case MIME_HEIC:
-				if ( $this->caps->imagick_supports( MIME_HEIC ) ) {
+				if ( $this->caps->is_imagick_supported( MIME_HEIC ) ) {
 					$target_mime = (string) $rules['lossy_target'];
 					$quality     = (int) $rules['lossy_quality'];
 					$action      = 'convert';
@@ -246,7 +246,7 @@ class Image_Processor {
 
 		// Capability fallback: if the target is AVIF but the host can't write it,
 		// downgrade to WebP. Quality knob stays as-is — operator can tune later.
-		if ( 'skip' !== $action && MIME_AVIF === $target_mime && ! $this->caps->supports( MIME_AVIF ) ) {
+		if ( 'skip' !== $action && MIME_AVIF === $target_mime && ! $this->caps->is_supported( MIME_AVIF ) ) {
 			$target_mime = MIME_WEBP;
 			$reason     .= '_avif_unsupported_fallback_to_webp';
 		}

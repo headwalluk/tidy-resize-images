@@ -27,8 +27,8 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 $tri_bulk_processor = Plugin::instance()->get_bulk_processor();
 $tri_candidates     = $tri_bulk_processor->count_candidates();
 $tri_settings       = Plugin::instance()->get_settings();
-$tri_dry_run        = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
-$tri_backup         = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_is_dry_run     = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_is_backup      = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 // --- Page heading + intro ------------------------------------------------.
 
@@ -62,9 +62,9 @@ printf(
 	(int) $tri_candidates,
 	esc_html__( 'Excludes attachments marked "do not touch" and those previously processed by this plugin.', 'tidy-resize-images' ),
 	esc_html__( 'Dry-run setting:', 'tidy-resize-images' ),
-	esc_html( $tri_dry_run ? __( 'on (use "Run dry" only)', 'tidy-resize-images' ) : __( 'off', 'tidy-resize-images' ) ),
+	esc_html( $tri_is_dry_run ? __( 'on (use "Run dry" only)', 'tidy-resize-images' ) : __( 'off', 'tidy-resize-images' ) ),
 	esc_html__( 'Backup originals:', 'tidy-resize-images' ),
-	esc_html( $tri_backup ? __( 'enabled', 'tidy-resize-images' ) : __( 'disabled — modifications will be irreversible', 'tidy-resize-images' ) )
+	esc_html( $tri_is_backup ? __( 'enabled', 'tidy-resize-images' ) : __( 'disabled — modifications will be irreversible', 'tidy-resize-images' ) )
 );
 
 // --- Action buttons ------------------------------------------------------.

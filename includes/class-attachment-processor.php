@@ -420,13 +420,16 @@ class Attachment_Processor {
 			$exec = $processor->execute_derivative( $spec, $final_path );
 
 			if ( ! $exec['success'] ) {
+				log_error( sprintf( 'Attachment_Processor: could not regenerate size %s (%s) as %s; links to it will break. %s', $size_key, $old_basename, $new_basename, (string) $exec['error'] ) );
 				continue;
 			}
 
 			$tmp_output = (string) $exec['output_path'];
 
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths under wp-content/uploads/; rename failure is handled by the file_exists check below.
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; a failure is caught by the file_exists() check.
 			if ( ! @rename( $tmp_output, $new_path ) || ! file_exists( $new_path ) ) {
+				log_error( sprintf( 'Attachment_Processor: could not move regenerated size %s to %s; links to it will break.', $size_key, $new_path ) );
+
 				if ( file_exists( $tmp_output ) ) {
 					wp_delete_file( $tmp_output );
 				}

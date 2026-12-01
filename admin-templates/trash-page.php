@@ -133,10 +133,10 @@ foreach ( $tri_ids as $tri_id ) {
 	$tri_savings_bytes = $tri_orig_bytes - $tri_current_bytes;
 	$tri_savings_pct   = $tri_orig_bytes > 0 ? round( ( $tri_savings_bytes / $tri_orig_bytes ) * 100, 1 ) : 0.0;
 
-	$tri_filename_changed = ! empty( $tri_backup['filename_changed'] );
-	$tri_warning_html     = '';
+	$tri_is_filename_changed = ! empty( $tri_backup['filename_changed'] );
+	$tri_warning_html        = '';
 
-	if ( $tri_filename_changed ) {
+	if ( $tri_is_filename_changed ) {
 		$tri_warning_html = sprintf(
 			'<p class="tri-help" style="color:#d63638;margin-top:4px;"><strong>%s</strong> %s</p>',
 			esc_html__( 'Filename changed.', 'tidy-resize-images' ),

@@ -20,13 +20,13 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 $tri_settings       = Plugin::instance()->get_settings();
-$tri_dry_run        = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
-$tri_strip_exif     = $tri_settings->get_bool( OPTION_BEHAVIOUR_STRIP_EXIF );
-$tri_backup         = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
+$tri_is_dry_run     = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+$tri_is_strip_exif  = $tri_settings->get_bool( OPTION_BEHAVIOUR_STRIP_EXIF );
+$tri_is_backup      = $tri_settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 $tri_retention_days = $tri_settings->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
 $tri_excluded_mimes = $tri_settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_MIMES );
-$tri_sr_posts       = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS );
-$tri_sr_postmeta    = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA );
+$tri_is_sr_posts    = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS );
+$tri_is_sr_postmeta = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA );
 $tri_is_delete_data = $tri_settings->get_bool( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL );
 
 /**
@@ -63,7 +63,7 @@ printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Dry-run mode', 'tidy-resize-images' ),
 	esc_attr( OPTION_BEHAVIOUR_DRY_RUN ),
-	checked( $tri_dry_run, true, false ),
+	checked( $tri_is_dry_run, true, false ),
 	esc_html__( 'Plan but do not modify anything', 'tidy-resize-images' ),
 	esc_html__( 'When enabled, every code path produces a report of what it would do without writing files or updating the database. Useful for previewing a bulk run before committing.', 'tidy-resize-images' )
 );
@@ -73,7 +73,7 @@ printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Strip EXIF metadata', 'tidy-resize-images' ),
 	esc_attr( OPTION_BEHAVIOUR_STRIP_EXIF ),
-	checked( $tri_strip_exif, true, false ),
+	checked( $tri_is_strip_exif, true, false ),
 	esc_html__( 'Remove EXIF / XMP / IPTC on encode', 'tidy-resize-images' ),
 	esc_html__( 'Drops camera metadata (timestamps, GPS, device info) and authoring metadata from re-encoded images. Recommended for public sites — modest size savings and removes accidental information disclosure.', 'tidy-resize-images' )
 );
@@ -83,7 +83,7 @@ printf(
 	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
 	esc_html__( 'Backup originals to Trash', 'tidy-resize-images' ),
 	esc_attr( OPTION_BEHAVIOUR_BACKUP_ORIGINALS ),
-	checked( $tri_backup, true, false ),
+	checked( $tri_is_backup, true, false ),
 	esc_html__( 'Keep a restorable copy of every modified original', 'tidy-resize-images' ),
 	esc_html__( 'Originals are moved to wp-content/uploads/tri-trash/ and can be restored from the Trash admin page or via WP-CLI. Highly recommended — disabling this means modifications are irreversible.', 'tidy-resize-images' )
 );
@@ -128,10 +128,10 @@ $tri_sr_html = sprintf(
 	'<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%1$s" value="1"%2$s /> <code>wp_posts.post_content</code> &nbsp; %3$s</label>'
 	. '<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="%4$s" value="1"%5$s /> <code>wp_postmeta.meta_value</code> &nbsp; %6$s</label>',
 	esc_attr( OPTION_BEHAVIOUR_SR_POSTS ),
-	checked( $tri_sr_posts, true, false ),
+	checked( $tri_is_sr_posts, true, false ),
 	esc_html__( 'rewrite raw + JSON-escaped URLs in post body content', 'tidy-resize-images' ),
 	esc_attr( OPTION_BEHAVIOUR_SR_POSTMETA ),
-	checked( $tri_sr_postmeta, true, false ),
+	checked( $tri_is_sr_postmeta, true, false ),
 	esc_html__( 'rewrite serialised + JSON meta values (Elementor, ACF, etc.)', 'tidy-resize-images' )
 );
 

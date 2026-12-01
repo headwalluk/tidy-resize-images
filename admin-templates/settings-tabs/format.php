@@ -18,34 +18,29 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-$tri_settings       = Plugin::instance()->get_settings();
-$tri_caps           = Plugin::instance()->get_capabilities();
-$tri_lossy_target   = $tri_settings->get_string( OPTION_FORMAT_LOSSY_TARGET );
-$tri_lossy_quality  = $tri_settings->get_int( OPTION_FORMAT_LOSSY_QUALITY );
-$tri_alpha_target   = $tri_settings->get_string( OPTION_FORMAT_ALPHA_TARGET );
-$tri_alpha_quality  = $tri_settings->get_int( OPTION_FORMAT_ALPHA_QUALITY );
-$tri_jpeg_quality   = $tri_settings->get_int( OPTION_FORMAT_JPEG_QUALITY );
-$tri_avif_supported = $tri_caps->supports( MIME_AVIF );
+$tri_settings      = Plugin::instance()->get_settings();
+$tri_caps          = Plugin::instance()->get_capabilities();
+$tri_lossy_target  = $tri_settings->get_string( OPTION_FORMAT_LOSSY_TARGET );
+$tri_lossy_quality = $tri_settings->get_int( OPTION_FORMAT_LOSSY_QUALITY );
+$tri_alpha_target  = $tri_settings->get_string( OPTION_FORMAT_ALPHA_TARGET );
+$tri_alpha_quality = $tri_settings->get_int( OPTION_FORMAT_ALPHA_QUALITY );
+$tri_jpeg_quality  = $tri_settings->get_int( OPTION_FORMAT_JPEG_QUALITY );
 
 /**
- * Human-readable label for a target MIME shown in dropdowns.
+ * Label a target MIME type for the dropdowns.
  *
- * Inline because no other template needs this mapping yet.
- *
- * @param string $mime         MIME type.
- * @param bool   $is_keep_self True if this is a "keep source format" choice.
+ * @param string $mime MIME type.
  *
  * @return string
  */
-$tri_mime_label = static function ( string $mime, bool $is_keep_self = false ): string {
+$tri_mime_label = static function ( string $mime ): string {
 	$labels = array(
 		MIME_WEBP => 'WebP',
 		MIME_AVIF => 'AVIF',
-		MIME_PNG  => 'PNG (keep — do not convert)',
+		MIME_PNG  => __( 'PNG (keep, do not convert)', 'tidy-resize-images' ),
 	);
-	$label  = $labels[ $mime ] ?? $mime;
 
-	return $is_keep_self ? $label : $label;
+	return $labels[ $mime ] ?? $mime;
 };
 
 /**
@@ -63,10 +58,8 @@ $tri_render_target_select = static function ( string $option_key, array $allowed
 	$options = '';
 
 	foreach ( $allowed as $mime ) {
-		// PNG (keep) and WebP are universally supported in WP-bundled image
-		// libraries on supported PHP versions; AVIF is the only target that
-		// genuinely needs a capability check.
-		$is_supported = ( MIME_AVIF === $mime ) ? $caps->supports( MIME_AVIF ) : true;
+		// WebP and PNG are always available with GD or Imagick; only AVIF needs checking.
+		$is_supported = ( MIME_AVIF === $mime ) ? $caps->is_supported( MIME_AVIF ) : true;
 		$disabled     = $is_supported ? '' : ' disabled';
 		$selected     = ( $mime === $current ) ? ' selected' : '';
 		$label        = call_user_func( $label_fn, $mime );
