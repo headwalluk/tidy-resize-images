@@ -104,7 +104,7 @@ class Image_Library {
 	 */
 	public function __construct( string $source_path, ?Capabilities $caps = null ) {
 		$this->source_path = $source_path;
-		$this->caps        = $caps ?? new Capabilities();
+		$this->caps        = $caps ?? Plugin::instance()->get_capabilities();
 	}
 
 	/**

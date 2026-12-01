@@ -38,22 +38,6 @@ defined( 'ABSPATH' ) || die();
 class Upload_Handler {
 
 	/**
-	 * Register the upload-pipeline hooks.
-	 *
-	 * Called from `Plugin::run()` outside the is_admin() branch — uploads
-	 * can originate from front-end forms (e.g. WooCommerce product images
-	 * uploaded via REST or other plugins) so we must register globally.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @return void
-	 */
-	public function register_hooks(): void {
-		add_filter( 'big_image_size_threshold', array( $this, 'filter_big_image_threshold' ), 10, 1 );
-		add_filter( 'wp_generate_attachment_metadata', array( $this, 'process_after_metadata' ), 10, 3 );
-	}
-
-	/**
 	 * Lower WordPress's `big_image_size_threshold` to our `max_edge` when
 	 * ours is the more restrictive value.
 	 *
@@ -69,7 +53,7 @@ class Upload_Handler {
 	 */
 	public function filter_big_image_threshold( $threshold ): int {
 		$threshold = is_int( $threshold ) ? $threshold : (int) $threshold;
-		$rules     = Image_Processor::from_settings();
+		$rules     = Plugin::instance()->get_settings()->get_processing_rules();
 		$max_edge  = (int) ( $rules['max_edge'] ?? $threshold );
 
 		return min( $threshold, $max_edge );
@@ -94,7 +78,7 @@ class Upload_Handler {
 		$result = is_array( $metadata ) ? $metadata : array();
 
 		if ( $this->should_process( (int) $attachment_id, (string) $context ) ) {
-			$processor      = new Attachment_Processor();
+			$processor      = Plugin::instance()->get_attachment_processor();
 			$process_result = $processor->process( (int) $attachment_id, false, $result );
 			$post_swap_meta = $process_result['output_meta'] ?? array();
 
@@ -131,7 +115,7 @@ class Upload_Handler {
 		// during its commit, which re-fires this filter. Skip when we are
 		// already inside that call — otherwise we would try to re-process the
 		// just-swapped file.
-		if ( Attachment_Processor::is_running() ) {
+		if ( Plugin::instance()->get_attachment_processor()->is_running() ) {
 			return false;
 		}
 

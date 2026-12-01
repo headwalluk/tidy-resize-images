@@ -26,22 +26,6 @@ defined( 'ABSPATH' ) || die();
 class CLI {
 
 	/**
-	 * Register every CLI command namespace with WP-CLI.
-	 *
-	 * Called from Plugin::run() inside a `defined( 'WP_CLI' )` guard so the
-	 * registration cost is zero on web requests.
-	 *
-	 * @since 0.5.0
-	 *
-	 * @return void
-	 */
-	public static function register(): void {
-		\WP_CLI::add_command( 'tidy-images', __CLASS__ );
-		\WP_CLI::add_command( 'tidy-images trash', __NAMESPACE__ . '\\CLI_Trash' );
-		\WP_CLI::add_command( 'tidy-images settings', __NAMESPACE__ . '\\CLI_Settings' );
-	}
-
-	/**
 	 * Show detected GD / Imagick capabilities for image processing.
 	 *
 	 * ## OPTIONS
@@ -72,7 +56,7 @@ class CLI {
 	public function caps( array $args, array $assoc_args ): void {
 		unset( $args );
 
-		$caps    = new Capabilities();
+		$caps    = Plugin::instance()->get_capabilities();
 		$summary = $caps->get_summary();
 		$format  = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 
@@ -141,7 +125,7 @@ class CLI {
 
 		$limit  = isset( $assoc_args['limit'] ) ? max( 1, (int) $assoc_args['limit'] ) : 10;
 		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
-		$bp     = new Bulk_Processor();
+		$bp     = Plugin::instance()->get_bulk_processor();
 		$total  = $bp->count_candidates();
 
 		if ( 'count' === $format ) {
@@ -149,7 +133,7 @@ class CLI {
 			return;
 		}
 
-		$ids = self::candidate_ids( $limit );
+		$ids = $this->candidate_ids( $limit );
 
 		if ( 'ids' === $format ) {
 			\WP_CLI::log( implode( ' ', array_map( 'strval', $ids ) ) );
@@ -274,7 +258,7 @@ class CLI {
 	 */
 	public function process( array $args, array $assoc_args ): void {
 		$all     = ! empty( $assoc_args['all'] );
-		$dry_run = self::resolve_dry_run( $assoc_args );
+		$dry_run = $this->resolve_dry_run( $assoc_args );
 
 		if ( $all && ! empty( $args ) ) {
 			\WP_CLI::error( 'Pass either explicit IDs or --all, not both.' );
@@ -324,11 +308,11 @@ class CLI {
 			\WP_CLI::error( sprintf( 'Post %d is not an attachment.', $id ) );
 		}
 
-		if ( is_null( Trash_Manager::get_backup( $id ) ) ) {
+		if ( is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ) ) {
 			\WP_CLI::error( sprintf( 'Attachment %d has no backup record.', $id ) );
 		}
 
-		if ( Trash_Manager::restore( $id ) ) {
+		if ( Plugin::instance()->get_trash_manager()->restore( $id ) ) {
 			\WP_CLI::success( sprintf( 'Restored attachment %d.', $id ) );
 		} else {
 			\WP_CLI::error( sprintf( 'Restore failed for attachment %d.', $id ) );
@@ -389,7 +373,7 @@ class CLI {
 	 * @return void
 	 */
 	private function process_ids( array $ids, bool $dry_run ): void {
-		$processor = new Attachment_Processor();
+		$processor = Plugin::instance()->get_attachment_processor();
 		$totals    = array(
 			'committed' => 0,
 			'discarded' => 0,
@@ -465,7 +449,7 @@ class CLI {
 		$total_cap  = isset( $assoc_args['limit'] ) ? max( 0, (int) $assoc_args['limit'] ) : 0;
 		$batch_size = isset( $assoc_args['batch-size'] ) ? max( 1, (int) $assoc_args['batch-size'] ) : CRON_BATCH_SIZE;
 
-		$bp        = new Bulk_Processor();
+		$bp        = Plugin::instance()->get_bulk_processor();
 		$cursor    = 0;
 		$processed = 0;
 		$totals    = array(
@@ -554,7 +538,7 @@ class CLI {
 	 *
 	 * @return bool
 	 */
-	private static function resolve_dry_run( array $assoc_args ): bool {
+	private function resolve_dry_run( array $assoc_args ): bool {
 		$flag = \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', null );
 
 		if ( ! is_null( $flag ) ) {
@@ -577,7 +561,7 @@ class CLI {
 	 *
 	 * @return array<int>
 	 */
-	private static function candidate_ids( int $limit ): array {
+	private function candidate_ids( int $limit ): array {
 		global $wpdb;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery -- Mirror of Bulk_Processor::find_candidates(); not cacheable.

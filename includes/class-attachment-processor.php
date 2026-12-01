@@ -60,7 +60,7 @@ class Attachment_Processor {
 	 *
 	 * @var bool
 	 */
-	private static bool $is_running = false;
+	private bool $is_running = false;
 
 	/**
 	 * Public guard accessor — Upload_Handler::should_process() consults this
@@ -70,8 +70,8 @@ class Attachment_Processor {
 	 *
 	 * @return bool
 	 */
-	public static function is_running(): bool {
-		return self::$is_running;
+	public function is_running(): bool {
+		return $this->is_running;
 	}
 
 	/**
@@ -122,12 +122,12 @@ class Attachment_Processor {
 		}
 
 		$settings       = Plugin::instance()->get_settings();
-		$rules          = Image_Processor::from_settings( $settings );
-		$hash           = Image_Processor::settings_hash( $rules );
+		$rules          = $settings->get_processing_rules();
+		$hash           = get_rules_hash( $rules );
 		$backup_enabled = $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS );
 
 		// Skip-memo: previous attempt already discarded under these settings.
-		if ( Skip_Memo::should_skip( $id, $hash ) ) {
+		if ( Plugin::instance()->get_skip_memo()->should_skip( $id, $hash ) ) {
 			$result['action'] = 'skipped';
 			$result['reason'] = 'skip_memo_match';
 			return $result;
@@ -156,7 +156,7 @@ class Attachment_Processor {
 		}
 
 		// Mutation phase from here on.
-		if ( $backup_enabled && ! Trash_Manager::backup( $id ) ) {
+		if ( $backup_enabled && ! Plugin::instance()->get_trash_manager()->backup( $id ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'backup_failed';
 			$this->record_log( $id, $result );
@@ -167,7 +167,7 @@ class Attachment_Processor {
 
 		if ( ! $exec['success'] ) {
 			if ( $backup_enabled ) {
-				Trash_Manager::purge( $id );
+				Plugin::instance()->get_trash_manager()->purge( $id );
 			}
 			$result['action'] = 'errored';
 			$result['reason'] = 'execute_failed';
@@ -199,10 +199,10 @@ class Attachment_Processor {
 			// Either no fallback was applicable (PNG/HEIC source, or the
 			// primary was already a recompress) or the fallback also produced
 			// a larger result. Record the memo and clean up.
-			Skip_Memo::record( $id, (string) ( $plan['target_mime'] ?? '' ), $hash );
+			Plugin::instance()->get_skip_memo()->record( $id, (string) ( $plan['target_mime'] ?? '' ), $hash );
 
 			if ( $backup_enabled ) {
-				Trash_Manager::purge( $id );
+				Plugin::instance()->get_trash_manager()->purge( $id );
 			}
 
 			$result['action']        = 'discarded';
@@ -254,7 +254,7 @@ class Attachment_Processor {
 		// directly — preserving theme-registered orphan size entries that
 		// WP would otherwise drop on regeneration.
 		if ( $filename_changed && $backup_enabled ) {
-			Trash_Manager::backup_derivatives( $id, $orig_metadata );
+			Plugin::instance()->get_trash_manager()->backup_derivatives( $id, $orig_metadata );
 		}
 
 		// Stale intermediates — derived from the old format / dimensions.
@@ -287,7 +287,7 @@ class Attachment_Processor {
 			);
 
 			if ( $backup_enabled ) {
-				$backup = Trash_Manager::get_backup( $id );
+				$backup = Plugin::instance()->get_trash_manager()->get_backup( $id );
 
 				if ( ! is_null( $backup ) ) {
 					$backup['filename_changed'] = true;
@@ -303,9 +303,9 @@ class Attachment_Processor {
 		// Re-entry guard around the regenerate call. Upload_Handler's
 		// wp_generate_attachment_metadata listener checks is_running() and
 		// bails to avoid re-processing the just-swapped file.
-		self::$is_running = true;
+		$this->is_running = true;
 		$new_meta         = wp_create_image_subsizes( $final_path, $id );
-		self::$is_running = false;
+		$this->is_running = false;
 
 		if ( ! is_array( $new_meta ) ) {
 			$new_meta = array();
@@ -331,7 +331,7 @@ class Attachment_Processor {
 		// no-op for fresh uploads (no DB references yet); essential for
 		// existing attachments with content references.
 		if ( $filename_changed && ! empty( $orig_metadata ) && ! empty( $new_meta ) ) {
-			$sr = new Search_Replace();
+			$sr = Plugin::instance()->get_search_replace();
 			$sr->rewrite_attachment_rename( $id, $orig_metadata, $new_meta, $settings->get_search_replace_scope(), false );
 		}
 

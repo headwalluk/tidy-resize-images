@@ -68,11 +68,11 @@ class CLI_Trash {
 		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 
 		if ( 'count' === $format ) {
-			\WP_CLI::log( (string) Trash_Manager::count_trashed() );
+			\WP_CLI::log( (string) Plugin::instance()->get_trash_manager()->count_trashed() );
 			return;
 		}
 
-		$ids = Trash_Manager::list_trashed( $limit, $offset );
+		$ids = Plugin::instance()->get_trash_manager()->list_trashed( $limit, $offset );
 
 		if ( 'ids' === $format ) {
 			\WP_CLI::log( implode( ' ', array_map( 'strval', $ids ) ) );
@@ -82,7 +82,7 @@ class CLI_Trash {
 		$rows = array();
 
 		foreach ( $ids as $id ) {
-			$backup = Trash_Manager::get_backup( $id );
+			$backup = Plugin::instance()->get_trash_manager()->get_backup( $id );
 
 			if ( is_null( $backup ) ) {
 				continue;
@@ -153,11 +153,11 @@ class CLI_Trash {
 			return;
 		}
 
-		if ( is_null( Trash_Manager::get_backup( $id ) ) ) {
+		if ( is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ) ) {
 			\WP_CLI::error( sprintf( 'Attachment %d has no backup record.', $id ) );
 		}
 
-		Trash_Manager::purge( $id );
+		Plugin::instance()->get_trash_manager()->purge( $id );
 		\WP_CLI::success( sprintf( 'Purged backup for attachment %d.', $id ) );
 	}
 
@@ -170,7 +170,7 @@ class CLI_Trash {
 	 * @return void
 	 */
 	private function purge_all(): void {
-		$report = Trash_Manager::empty_trash();
+		$report = Plugin::instance()->get_trash_manager()->empty_trash();
 
 		\WP_CLI::success(
 			sprintf(

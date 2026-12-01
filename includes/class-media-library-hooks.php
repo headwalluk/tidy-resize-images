@@ -155,14 +155,14 @@ class Media_Library_Hooks {
 			);
 		}
 
-		if ( ! is_null( Trash_Manager::get_backup( $post_id ) ) ) {
+		if ( ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post_id ) ) ) {
 			$out .= $this->flag_icon(
 				'backup',
 				__( 'Original is in the Tidy trash and can be restored.', 'tidy-resize-images' )
 			);
 		}
 
-		$skip = Skip_Memo::get( $post_id );
+		$skip = Plugin::instance()->get_skip_memo()->get( $post_id );
 
 		if ( ! is_null( $skip ) ) {
 			$reason = (string) ( $skip['reason'] ?? '' );
@@ -221,7 +221,7 @@ class Media_Library_Hooks {
 		}
 
 		$is_protected = ! empty( get_post_meta( $post->ID, META_PROTECTED, true ) );
-		$has_backup   = ! is_null( Trash_Manager::get_backup( $post->ID ) );
+		$has_backup   = ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $post->ID ) );
 
 		// Optimize Now — hidden when the operator has marked the attachment
 		// protected. Protection is "hands off, including manual." Operators
@@ -806,7 +806,7 @@ class Media_Library_Hooks {
 			);
 		}
 
-		$processor = new Attachment_Processor();
+		$processor = Plugin::instance()->get_attachment_processor();
 		$result    = $processor->process( $post_id, false );
 
 		wp_send_json_success(
@@ -834,7 +834,7 @@ class Media_Library_Hooks {
 	public function ajax_restore_original(): void {
 		$post_id = $this->verify_ajax_request();
 
-		if ( is_null( Trash_Manager::get_backup( $post_id ) ) ) {
+		if ( is_null( Plugin::instance()->get_trash_manager()->get_backup( $post_id ) ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'No backup is available for this attachment.', 'tidy-resize-images' ),
@@ -843,7 +843,7 @@ class Media_Library_Hooks {
 			);
 		}
 
-		$ok = Trash_Manager::restore( $post_id );
+		$ok = Plugin::instance()->get_trash_manager()->restore( $post_id );
 
 		if ( ! $ok ) {
 			wp_send_json_error(

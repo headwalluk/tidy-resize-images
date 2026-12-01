@@ -13,6 +13,7 @@
 
 ## Developers
 
+- [Internals](developers/internals.md): how parts of the plugin work, and why
 - [Hooks and filters](developers/hooks-and-filters.md): the public extension surface,
   including `tri_format_decision`
 - [Changelog](../CHANGELOG.md): every release

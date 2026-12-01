@@ -58,10 +58,10 @@ class Trash_Manager {
 	 *
 	 * @return bool True on success (including idempotent no-op), false on hard failure.
 	 */
-	public static function backup( int $attachment_id ): bool {
+	public function backup( int $attachment_id ): bool {
 		$success = false;
 
-		if ( ! is_null( self::get_backup( $attachment_id ) ) ) {
+		if ( ! is_null( $this->get_backup( $attachment_id ) ) ) {
 			// Already backed up — idempotent success.
 			$success = true;
 		} else {
@@ -69,7 +69,7 @@ class Trash_Manager {
 
 			if ( '' !== $current_file && file_exists( $current_file ) ) {
 				$basename   = basename( $current_file );
-				$trash_path = self::trash_path( $attachment_id, $basename );
+				$trash_path = $this->trash_path( $attachment_id, $basename );
 				$trash_dir  = dirname( $trash_path );
 
 				wp_mkdir_p( $trash_dir );
@@ -133,9 +133,9 @@ class Trash_Manager {
 	 *
 	 * @return bool True on success (including the no-derivatives case).
 	 */
-	public static function backup_derivatives( int $attachment_id, array $orig_metadata ): bool {
+	public function backup_derivatives( int $attachment_id, array $orig_metadata ): bool {
 		$success  = false;
-		$existing = self::get_backup( $attachment_id );
+		$existing = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $existing ) ) {
 			// Idempotent, mirroring backup(): if a derivative set is already
@@ -180,7 +180,7 @@ class Trash_Manager {
 					$orig_path = $base_dir . $basename;
 
 					if ( file_exists( $orig_path ) ) {
-						$trash_path = self::trash_path( $attachment_id, $basename );
+						$trash_path = $this->trash_path( $attachment_id, $basename );
 
 						wp_mkdir_p( dirname( $trash_path ) );
 
@@ -231,9 +231,9 @@ class Trash_Manager {
 	 *
 	 * @return bool True on success.
 	 */
-	public static function restore( int $attachment_id ): bool {
+	public function restore( int $attachment_id ): bool {
 		$success = false;
-		$backup  = self::get_backup( $attachment_id );
+		$backup  = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $backup ) ) {
 			$trash_path       = (string) ( $backup['path'] ?? '' );
@@ -246,7 +246,7 @@ class Trash_Manager {
 				// rename pairs (current converted URLs → restored URLs).
 				$pre_restore_meta = $filename_changed ? wp_get_attachment_metadata( $attachment_id ) : null;
 
-				self::delete_current_image_files( $attachment_id );
+				$this->delete_current_image_files( $attachment_id );
 
 				wp_mkdir_p( dirname( $orig_path ) );
 
@@ -257,7 +257,7 @@ class Trash_Manager {
 					// M11: replay each backed-up derivative back to its
 					// original path. Pre-M11 records have no 'derivatives'
 					// field; the loop is a no-op for those.
-					self::restore_derivatives( $backup );
+					$this->restore_derivatives( $backup );
 
 					$snapshot = isset( $backup['metadata'] ) && is_array( $backup['metadata'] )
 						? $backup['metadata']
@@ -301,7 +301,7 @@ class Trash_Manager {
 					// derives the right pairs from the metadata diff.
 					if ( $filename_changed && is_array( $pre_restore_meta ) && is_array( $metadata ) ) {
 						$scope = Plugin::instance()->get_settings()->get_search_replace_scope();
-						$sr    = new Search_Replace();
+						$sr    = Plugin::instance()->get_search_replace();
 						$sr->rewrite_attachment_rename( $attachment_id, $pre_restore_meta, $metadata, $scope, false );
 					}
 
@@ -314,7 +314,7 @@ class Trash_Manager {
 					// out of subsequent runs even after the file has been
 					// reverted.
 					delete_post_meta( $attachment_id, META_PROCESSED_AT );
-					Skip_Memo::clear( $attachment_id );
+					Plugin::instance()->get_skip_memo()->clear( $attachment_id );
 
 					$success = true;
 				}
@@ -336,8 +336,8 @@ class Trash_Manager {
 	 *
 	 * @return bool
 	 */
-	public static function purge( int $attachment_id ): bool {
-		$backup = self::get_backup( $attachment_id );
+	public function purge( int $attachment_id ): bool {
+		$backup = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $backup ) ) {
 			$trash_path = (string) ( $backup['path'] ?? '' );
@@ -371,7 +371,7 @@ class Trash_Manager {
 
 			// Leave no empty year/month directory tree behind.
 			foreach ( array_keys( $trash_dirs ) as $trash_dir ) {
-				self::prune_empty_dirs( $trash_dir );
+				$this->prune_empty_dirs( $trash_dir );
 			}
 		}
 
@@ -393,12 +393,12 @@ class Trash_Manager {
 	 *
 	 * @return array{records: int, dir_removed: bool} Report.
 	 */
-	public static function empty_trash(): array {
-		$records = self::count_trashed();
+	public function empty_trash(): array {
+		$records = $this->count_trashed();
 
 		delete_post_meta_by_key( META_BACKUP );
 
-		$dir_removed = self::remove_directory_tree( self::trash_root() );
+		$dir_removed = $this->remove_directory_tree( $this->trash_root() );
 
 		return array(
 			'records'     => $records,
@@ -415,7 +415,7 @@ class Trash_Manager {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	public static function get_backup( int $attachment_id ): ?array {
+	public function get_backup( int $attachment_id ): ?array {
 		$raw = get_post_meta( $attachment_id, META_BACKUP, true );
 
 		return is_array( $raw ) && ! empty( $raw ) ? $raw : null;
@@ -437,7 +437,7 @@ class Trash_Manager {
 	 *
 	 * @return array<int> Attachment IDs.
 	 */
-	public static function list_trashed( int $limit = 20, int $offset = 0 ): array {
+	public function list_trashed( int $limit = 20, int $offset = 0 ): array {
 		$query = new \WP_Query(
 			array(
 				'post_type'      => 'attachment',
@@ -467,7 +467,7 @@ class Trash_Manager {
 	 *
 	 * @return int
 	 */
-	public static function count_trashed(): int {
+	public function count_trashed(): int {
 		$query = new \WP_Query(
 			array(
 				'post_type'      => 'attachment',
@@ -506,7 +506,7 @@ class Trash_Manager {
 	 *
 	 * @return array<string, mixed> Report: `{examined, purged, purged_ids}`.
 	 */
-	public static function purge_expired( int $retention_days, bool $dry_run = false ): array {
+	public function purge_expired( int $retention_days, bool $dry_run = false ): array {
 		$report = array(
 			'examined'   => 0,
 			'purged'     => 0,
@@ -516,17 +516,17 @@ class Trash_Manager {
 		if ( $retention_days > 0 ) {
 			$cutoff = time() - ( $retention_days * DAY_IN_SECONDS );
 
-			foreach ( self::all_trashed_ids() as $attachment_id ) {
-				$backup = self::get_backup( $attachment_id );
+			foreach ( $this->all_trashed_ids() as $attachment_id ) {
+				$backup = $this->get_backup( $attachment_id );
 
 				if ( ! is_null( $backup ) ) {
 					++$report['examined'];
 
-					$trashed_ts = self::parse_trashed_at( (string) ( $backup['trashed_at'] ?? '' ) );
+					$trashed_ts = $this->parse_trashed_at( (string) ( $backup['trashed_at'] ?? '' ) );
 
 					if ( ! is_null( $trashed_ts ) && $trashed_ts < $cutoff ) {
 						if ( ! $dry_run ) {
-							self::purge( $attachment_id );
+							$this->purge( $attachment_id );
 						}
 
 						++$report['purged'];
@@ -551,7 +551,7 @@ class Trash_Manager {
 	 *
 	 * @return array<int> Attachment IDs.
 	 */
-	private static function all_trashed_ids(): array {
+	private function all_trashed_ids(): array {
 		$query = new \WP_Query(
 			array(
 				'post_type'      => 'attachment',
@@ -586,7 +586,7 @@ class Trash_Manager {
 	 *
 	 * @return int|null Unix timestamp, or null when it can't be parsed.
 	 */
-	private static function parse_trashed_at( string $value ): ?int {
+	private function parse_trashed_at( string $value ): ?int {
 		$result = null;
 
 		if ( '' !== $value ) {
@@ -614,7 +614,7 @@ class Trash_Manager {
 	 *
 	 * @return string Absolute path under the trash directory.
 	 */
-	private static function trash_path( int $attachment_id, string $basename ): string {
+	private function trash_path( int $attachment_id, string $basename ): string {
 		$upload_dir = wp_upload_dir();
 		$now        = time();
 		$year       = gmdate( 'Y', $now );
@@ -632,7 +632,7 @@ class Trash_Manager {
 	 *
 	 * @return string
 	 */
-	private static function trash_root(): string {
+	private function trash_root(): string {
 		$upload_dir = wp_upload_dir();
 
 		return trailingslashit( (string) ( $upload_dir['basedir'] ?? '' ) ) . self::TRASH_DIRNAME;
@@ -650,7 +650,7 @@ class Trash_Manager {
 	 *
 	 * @return bool True if the root directory was removed.
 	 */
-	private static function remove_directory_tree( string $dir ): bool {
+	private function remove_directory_tree( string $dir ): bool {
 		if ( '' === $dir || ! is_dir( $dir ) || self::TRASH_DIRNAME !== basename( $dir ) ) {
 			return false;
 		}
@@ -662,13 +662,13 @@ class Trash_Manager {
 
 		foreach ( $iterator as $item ) {
 			if ( $item->isDir() ) {
-				self::remove_dir( $item->getPathname() );
+				$this->remove_dir( $item->getPathname() );
 			} else {
 				wp_delete_file( $item->getPathname() );
 			}
 		}
 
-		return self::remove_dir( $dir );
+		return $this->remove_dir( $dir );
 	}
 
 	/**
@@ -681,16 +681,16 @@ class Trash_Manager {
 	 *
 	 * @return void
 	 */
-	private static function prune_empty_dirs( string $dir ): void {
-		$root    = self::trash_root();
+	private function prune_empty_dirs( string $dir ): void {
+		$root    = $this->trash_root();
 		$current = $dir;
 
 		while ( '' !== $current
 			&& ( $current === $root || 0 === strpos( $current, trailingslashit( $root ) ) )
 			&& is_dir( $current )
-			&& self::is_dir_empty( $current ) ) {
+			&& $this->is_dir_empty( $current ) ) {
 			$parent = dirname( $current );
-			self::remove_dir( $current );
+			$this->remove_dir( $current );
 
 			if ( $current === $root ) {
 				break;
@@ -709,7 +709,7 @@ class Trash_Manager {
 	 *
 	 * @return bool
 	 */
-	private static function is_dir_empty( string $dir ): bool {
+	private function is_dir_empty( string $dir ): bool {
 		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- unreadable dir simply reports "not empty" so we leave it alone.
 		$entries = @scandir( $dir );
 
@@ -725,7 +725,7 @@ class Trash_Manager {
 	 *
 	 * @return bool
 	 */
-	private static function remove_dir( string $dir ): bool {
+	private function remove_dir( string $dir ): bool {
 		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- $dir is strictly within the plugin's tri-trash directory; a failed rmdir (non-empty / perms) is non-fatal and simply leaves the dir in place.
 		return @rmdir( $dir );
 	}
@@ -750,7 +750,7 @@ class Trash_Manager {
 	 *
 	 * @return void
 	 */
-	private static function restore_derivatives( array $backup ): void {
+	private function restore_derivatives( array $backup ): void {
 		$derivatives = isset( $backup['derivatives'] ) && is_array( $backup['derivatives'] )
 			? $backup['derivatives']
 			: array();
@@ -790,7 +790,7 @@ class Trash_Manager {
 	 *
 	 * @return void
 	 */
-	private static function delete_current_image_files( int $attachment_id ): void {
+	private function delete_current_image_files( int $attachment_id ): void {
 		$current_file = (string) get_attached_file( $attachment_id );
 		$metadata     = wp_get_attachment_metadata( $attachment_id );
 

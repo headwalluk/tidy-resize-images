@@ -45,7 +45,7 @@ class Skip_Memo {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	public static function get( int $attachment_id ): ?array {
+	public function get( int $attachment_id ): ?array {
 		$raw = get_post_meta( $attachment_id, META_CONVERSION_SKIPPED, true );
 
 		return is_array( $raw ) ? $raw : null;
@@ -66,8 +66,8 @@ class Skip_Memo {
 	 *
 	 * @return bool
 	 */
-	public static function should_skip( int $attachment_id, string $current_hash ): bool {
-		$memo = self::get( $attachment_id );
+	public function should_skip( int $attachment_id, string $current_hash ): bool {
+		$memo = $this->get( $attachment_id );
 
 		return ! is_null( $memo )
 			&& isset( $memo['settings_hash'] )
@@ -88,7 +88,7 @@ class Skip_Memo {
 	 *
 	 * @return void
 	 */
-	public static function record( int $attachment_id, string $attempted_target, string $current_hash ): void {
+	public function record( int $attachment_id, string $attempted_target, string $current_hash ): void {
 		update_post_meta(
 			$attachment_id,
 			META_CONVERSION_SKIPPED,
@@ -114,7 +114,7 @@ class Skip_Memo {
 	 *
 	 * @return void
 	 */
-	public static function clear( int $attachment_id ): void {
+	public function clear( int $attachment_id ): void {
 		delete_post_meta( $attachment_id, META_CONVERSION_SKIPPED );
 	}
 }

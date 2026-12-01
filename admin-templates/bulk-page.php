@@ -24,7 +24,7 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 	wp_die( esc_html__( 'You do not have permission to view this page.', 'tidy-resize-images' ) );
 }
 
-$tri_bp         = new Bulk_Processor();
+$tri_bp         = Plugin::instance()->get_bulk_processor();
 $tri_candidates = $tri_bp->count_candidates();
 $tri_settings   = Plugin::instance()->get_settings();
 $tri_dry_run    = $tri_settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );

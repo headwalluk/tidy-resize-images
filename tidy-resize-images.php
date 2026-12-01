@@ -39,9 +39,15 @@ require_once TRI_PLUGIN_DIR . 'includes/class-attachment-processor.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-upload-handler.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-bulk-processor.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-media-library-hooks.php';
-require_once TRI_PLUGIN_DIR . 'includes/class-cli.php';
-require_once TRI_PLUGIN_DIR . 'includes/class-cli-trash.php';
-require_once TRI_PLUGIN_DIR . 'includes/class-cli-settings.php';
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once TRI_PLUGIN_DIR . 'includes/class-cli.php';
+	require_once TRI_PLUGIN_DIR . 'includes/class-cli-trash.php';
+	require_once TRI_PLUGIN_DIR . 'includes/class-cli-settings.php';
+	WP_CLI::add_command( 'tidy-images', 'Tidy_Resize_Images\\CLI' );
+	WP_CLI::add_command( 'tidy-images trash', 'Tidy_Resize_Images\\CLI_Trash' );
+	WP_CLI::add_command( 'tidy-images settings', 'Tidy_Resize_Images\\CLI_Settings' );
+}
 
 // GitHub updates: admin, cron and WP-CLI only.
 if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {

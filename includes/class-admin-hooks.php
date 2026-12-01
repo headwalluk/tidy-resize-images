@@ -164,7 +164,7 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_restore(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Trash_Manager::restore( $attachment_id );
+		$ok            = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
 
 		$this->redirect_to_trash_page( $ok ? 'restored' : 'restore_failed' );
 	}
@@ -183,7 +183,7 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_restore_protect(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Trash_Manager::restore( $attachment_id );
+		$ok            = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
 
 		if ( $ok ) {
 			update_post_meta( $attachment_id, META_PROTECTED, '1' );
@@ -201,7 +201,7 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_purge(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Trash_Manager::purge( $attachment_id );
+		$ok            = Plugin::instance()->get_trash_manager()->purge( $attachment_id );
 
 		$this->redirect_to_trash_page( $ok ? 'purged' : 'purge_failed' );
 	}
@@ -222,7 +222,7 @@ class Admin_Hooks {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
 		}
 
-		$bp = new Bulk_Processor();
+		$bp = Plugin::instance()->get_bulk_processor();
 
 		wp_send_json_success( array( 'count' => $bp->count_candidates() ) );
 	}
@@ -252,7 +252,7 @@ class Admin_Hooks {
 		$limit   = isset( $_POST['limit'] ) ? max( 1, min( 50, absint( wp_unslash( $_POST['limit'] ) ) ) ) : 5;
 		$dry_run = ! empty( $_POST['dry_run'] );
 
-		$bp     = new Bulk_Processor();
+		$bp     = Plugin::instance()->get_bulk_processor();
 		$result = $bp->run_batch( $cursor, $limit, $dry_run );
 
 		wp_send_json_success( $result );
@@ -295,7 +295,7 @@ class Admin_Hooks {
 		$failed   = 0;
 
 		foreach ( $ids as $attachment_id ) {
-			$ok = Trash_Manager::restore( $attachment_id );
+			$ok = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
 
 			if ( $ok ) {
 				if ( $protect ) {

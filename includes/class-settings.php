@@ -148,6 +148,25 @@ class Settings {
 	}
 
 	/**
+	 * Get the rules Image_Processor works from: the format, quality and exclusion settings.
+	 *
+	 * @since 0.1.0
+	 * @return array{max_edge: int, lossy_target: string, lossy_quality: int, alpha_target: string, alpha_quality: int, jpeg_quality: int, strip_exif: bool, excluded_mimes: array<int,string>}
+	 */
+	public function get_processing_rules(): array {
+		return array(
+			'max_edge'       => $this->get_int( OPTION_LIMITS_MAX_EDGE ),
+			'lossy_target'   => $this->get_string( OPTION_FORMAT_LOSSY_TARGET ),
+			'lossy_quality'  => $this->get_int( OPTION_FORMAT_LOSSY_QUALITY ),
+			'alpha_target'   => $this->get_string( OPTION_FORMAT_ALPHA_TARGET ),
+			'alpha_quality'  => $this->get_int( OPTION_FORMAT_ALPHA_QUALITY ),
+			'jpeg_quality'   => $this->get_int( OPTION_FORMAT_JPEG_QUALITY ),
+			'strip_exif'     => $this->get_bool( OPTION_BEHAVIOUR_STRIP_EXIF ),
+			'excluded_mimes' => $this->get_array( OPTION_BEHAVIOUR_EXCLUDED_MIMES ),
+		);
+	}
+
+	/**
 	 * Get the MIME types the lossy target may be.
 	 *
 	 * @since 0.1.0

@@ -112,6 +112,30 @@ function verify_admin_action_nonce( string $action ): bool {
 }
 
 /**
+ * Hash the processing rules that change encoded output, so Skip_Memo can tell when a memo is stale.
+ *
+ * Leaves out excluded_mimes, which decides whether an image is processed, not how it is encoded.
+ * See docs/developers/internals.md, "Skip memo".
+ *
+ * @since 0.1.0
+ * @param array<string,mixed> $rules Processing rules, as Settings::get_processing_rules() returns them.
+ * @return string SHA-1 hex digest.
+ */
+function get_rules_hash( array $rules ): string {
+	$relevant = array(
+		'max_edge'      => (int) ( $rules['max_edge'] ?? 0 ),
+		'lossy_target'  => (string) ( $rules['lossy_target'] ?? '' ),
+		'lossy_quality' => (int) ( $rules['lossy_quality'] ?? 0 ),
+		'alpha_target'  => (string) ( $rules['alpha_target'] ?? '' ),
+		'alpha_quality' => (int) ( $rules['alpha_quality'] ?? 0 ),
+		'jpeg_quality'  => (int) ( $rules['jpeg_quality'] ?? 0 ),
+		'strip_exif'    => (bool) ( $rules['strip_exif'] ?? false ),
+	);
+
+	return sha1( (string) wp_json_encode( $relevant ) );
+}
+
+/**
  * Current time as a human-readable string with timezone, per house style.
  *
  * Used by collaborators that record `_tri_processed_at` and similar
@@ -277,7 +301,7 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
 function run_bulk_cron(): void {
 	$dry_run = Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
 
-	$bp = new Bulk_Processor();
+	$bp = Plugin::instance()->get_bulk_processor();
 	$bp->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
 }
 
@@ -300,7 +324,7 @@ function run_bulk_cron(): void {
 function run_trash_retention_cron(): void {
 	$retention = Plugin::instance()->get_settings()->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS );
 
-	Trash_Manager::purge_expired( $retention, false );
+	Plugin::instance()->get_trash_manager()->purge_expired( $retention, false );
 }
 
 /**

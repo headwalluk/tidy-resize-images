@@ -22,10 +22,10 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 $tri_settings = Plugin::instance()->get_settings();
-$tri_caps     = new Capabilities();
+$tri_caps     = Plugin::instance()->get_capabilities();
 $tri_summary  = $tri_caps->get_summary();
-$tri_rules    = Image_Processor::from_settings( $tri_settings );
-$tri_hash     = Image_Processor::settings_hash( $tri_rules );
+$tri_rules    = $tri_settings->get_processing_rules();
+$tri_hash     = get_rules_hash( $tri_rules );
 
 /**
  * Count attachments with the given tracking-meta presence.

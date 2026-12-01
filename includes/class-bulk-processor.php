@@ -121,7 +121,7 @@ class Bulk_Processor {
 
 		$result['attachments_examined'] = count( $ids );
 
-		$processor = new Attachment_Processor();
+		$processor = Plugin::instance()->get_attachment_processor();
 
 		foreach ( $ids as $id ) {
 			$process_result        = $processor->process( $id, $dry_run );

@@ -22,8 +22,8 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 $tri_per_page = 20;
 $tri_paged    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only pagination param.
 $tri_offset   = ( $tri_paged - 1 ) * $tri_per_page;
-$tri_total    = Trash_Manager::count_trashed();
-$tri_ids      = Trash_Manager::list_trashed( $tri_per_page, $tri_offset );
+$tri_total    = Plugin::instance()->get_trash_manager()->count_trashed();
+$tri_ids      = Plugin::instance()->get_trash_manager()->list_trashed( $tri_per_page, $tri_offset );
 
 // --- Page heading ---------------------------------------------------------.
 
@@ -105,7 +105,7 @@ if ( 0 === $tri_total ) {
 $tri_rows_html = '';
 
 foreach ( $tri_ids as $tri_id ) {
-	$tri_backup = Trash_Manager::get_backup( $tri_id );
+	$tri_backup = Plugin::instance()->get_trash_manager()->get_backup( $tri_id );
 
 	if ( is_null( $tri_backup ) ) {
 		continue;

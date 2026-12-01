@@ -19,7 +19,7 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 $tri_settings       = Plugin::instance()->get_settings();
-$tri_caps           = new Capabilities();
+$tri_caps           = Plugin::instance()->get_capabilities();
 $tri_lossy_target   = $tri_settings->get_string( OPTION_FORMAT_LOSSY_TARGET );
 $tri_lossy_quality  = $tri_settings->get_int( OPTION_FORMAT_LOSSY_QUALITY );
 $tri_alpha_target   = $tri_settings->get_string( OPTION_FORMAT_ALPHA_TARGET );
