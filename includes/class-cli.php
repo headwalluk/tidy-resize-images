@@ -123,41 +123,36 @@ class CLI {
 	public function scan( array $args, array $assoc_args ): void {
 		unset( $args );
 
-		$limit  = isset( $assoc_args['limit'] ) ? max( 1, (int) $assoc_args['limit'] ) : 10;
-		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
-		$bp     = Plugin::instance()->get_bulk_processor();
-		$total  = $bp->count_candidates();
+		$limit          = isset( $assoc_args['limit'] ) ? max( 1, (int) $assoc_args['limit'] ) : 10;
+		$format         = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
+		$bulk_processor = Plugin::instance()->get_bulk_processor();
+		$total          = $bulk_processor->count_candidates();
 
 		if ( 'count' === $format ) {
 			\WP_CLI::log( (string) $total );
-			return;
+		} elseif ( 'ids' === $format ) {
+			\WP_CLI::log( implode( ' ', $bulk_processor->find_candidates( 0, $limit ) ) );
+		} else {
+			$ids  = $bulk_processor->find_candidates( 0, $limit );
+			$rows = array();
+
+			\WP_CLI::log( sprintf( 'Total candidates: %d (showing first %d)', $total, count( $ids ) ) );
+
+			foreach ( $ids as $id ) {
+				$file  = (string) get_attached_file( $id );
+				$bytes = file_exists( $file ) ? (int) filesize( $file ) : 0;
+
+				$rows[] = array(
+					'id'    => $id,
+					'title' => (string) get_the_title( $id ),
+					'mime'  => (string) get_post_mime_type( $id ),
+					'bytes' => $bytes,
+					'file'  => '' !== $file ? basename( $file ) : '',
+				);
+			}
+
+			\WP_CLI\Utils\format_items( $format, $rows, array( 'id', 'title', 'mime', 'bytes', 'file' ) );
 		}
-
-		$ids = Plugin::instance()->get_bulk_processor()->find_candidates( 0, $limit );
-
-		if ( 'ids' === $format ) {
-			\WP_CLI::log( implode( ' ', array_map( 'strval', $ids ) ) );
-			return;
-		}
-
-		\WP_CLI::log( sprintf( 'Total candidates: %d (showing first %d)', $total, count( $ids ) ) );
-
-		$rows = array();
-
-		foreach ( $ids as $id ) {
-			$file  = (string) get_attached_file( $id );
-			$bytes = file_exists( $file ) ? (int) filesize( $file ) : 0;
-
-			$rows[] = array(
-				'id'    => $id,
-				'title' => (string) get_the_title( $id ),
-				'mime'  => (string) get_post_mime_type( $id ),
-				'bytes' => $bytes,
-				'file'  => '' !== $file ? basename( $file ) : '',
-			);
-		}
-
-		\WP_CLI\Utils\format_items( $format, $rows, array( 'id', 'title', 'mime', 'bytes', 'file' ) );
 	}
 
 	/**
@@ -168,21 +163,21 @@ class CLI {
 	 * <id>...
 	 * : One or more attachment IDs.
 	 *
+	 * [--dry-run]
+	 * : Report what would change without changing it.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp tidy-images protect 1234
-	 *     wp tidy-images protect 1234 1235 1236
+	 *     wp tidy-images protect 1234 1235 1236 --dry-run
 	 *
 	 * @when after_wp_load
 	 *
 	 * @param array<int, string>    $args       Positional args.
-	 * @param array<string, string> $assoc_args Associative args (unused).
-	 *
-	 * @return void
+	 * @param array<string, string> $assoc_args Associative args.
 	 */
 	public function protect( array $args, array $assoc_args ): void {
-		unset( $assoc_args );
-		$this->set_protection( $args, true );
+		$this->set_protection( $args, true, (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false ) );
 	}
 
 	/**
@@ -193,21 +188,21 @@ class CLI {
 	 * <id>...
 	 * : One or more attachment IDs.
 	 *
+	 * [--dry-run]
+	 * : Report what would change without changing it.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp tidy-images unprotect 1234
-	 *     wp tidy-images unprotect 1234 1235 1236
+	 *     wp tidy-images unprotect 1234 1235 1236 --dry-run
 	 *
 	 * @when after_wp_load
 	 *
 	 * @param array<int, string>    $args       Positional args.
-	 * @param array<string, string> $assoc_args Associative args (unused).
-	 *
-	 * @return void
+	 * @param array<string, string> $assoc_args Associative args.
 	 */
 	public function unprotect( array $args, array $assoc_args ): void {
-		unset( $assoc_args );
-		$this->set_protection( $args, false );
+		$this->set_protection( $args, false, (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false ) );
 	}
 
 	/**
@@ -257,122 +252,144 @@ class CLI {
 	 * @return void
 	 */
 	public function process( array $args, array $assoc_args ): void {
-		$all     = ! empty( $assoc_args['all'] );
-		$dry_run = $this->resolve_dry_run( $assoc_args );
+		$is_all     = ! empty( $assoc_args['all'] );
+		$is_dry_run = $this->resolve_dry_run( $assoc_args );
 
-		if ( $all && ! empty( $args ) ) {
+		if ( $is_all && ! empty( $args ) ) {
 			\WP_CLI::error( 'Pass either explicit IDs or --all, not both.' );
-		}
-
-		if ( ! $all && empty( $args ) ) {
-			\WP_CLI::error( 'Provide one or more attachment IDs, or use --all.' );
-		}
-
-		if ( $all ) {
-			$this->process_all( $assoc_args, $dry_run );
+		} elseif ( $is_all ) {
+			$this->process_all( $assoc_args, $is_dry_run );
+		} elseif ( ! empty( $args ) ) {
+			$this->process_ids( $args, $is_dry_run );
 		} else {
-			$this->process_ids( array_map( 'intval', $args ), $dry_run );
+			\WP_CLI::error( 'Provide one or more attachment IDs, or use --all.' );
 		}
 	}
 
 	/**
-	 * Restore an attachment to the file it was at before the plugin
-	 * processed it. Reverses URL rewrites for renamed-format conversions.
+	 * Restore attachments to the files they had before the plugin processed them.
+	 *
+	 * URL rewrites from a format conversion are reversed. Every ID is attempted; problems are
+	 * listed and the command fails at the end if any ID could not be restored.
 	 *
 	 * ## OPTIONS
 	 *
-	 * <id>
-	 * : Attachment ID.
+	 * <id>...
+	 * : One or more attachment IDs.
+	 *
+	 * [--dry-run]
+	 * : Report which attachments would be restored without restoring them.
 	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp tidy-images restore 1234
+	 *     wp tidy-images restore 1234 1235 --dry-run
 	 *
 	 * @when after_wp_load
 	 *
 	 * @param array<int, string>    $args       Positional args.
-	 * @param array<string, string> $assoc_args Associative args (unused).
-	 *
-	 * @return void
+	 * @param array<string, string> $assoc_args Associative args.
 	 */
 	public function restore( array $args, array $assoc_args ): void {
-		unset( $assoc_args );
+		$is_dry_run     = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
+		$trash_manager  = Plugin::instance()->get_trash_manager();
+		$restored_count = 0;
+		$problems       = array();
 
-		$id = isset( $args[0] ) ? (int) $args[0] : 0;
+		foreach ( $args as $raw_id ) {
+			$id = absint( $raw_id );
 
-		if ( $id <= 0 ) {
-			\WP_CLI::error( 'Provide a positive attachment ID.' );
-		}
-
-		if ( 'attachment' !== get_post_type( $id ) ) {
-			\WP_CLI::error( sprintf( 'Post %d is not an attachment.', $id ) );
-		}
-
-		if ( is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ) ) {
-			\WP_CLI::error( sprintf( 'Attachment %d has no backup record.', $id ) );
-		}
-
-		if ( Plugin::instance()->get_trash_manager()->restore( $id ) ) {
-			\WP_CLI::success( sprintf( 'Restored attachment %d.', $id ) );
-		} else {
-			\WP_CLI::error( sprintf( 'Restore failed for attachment %d.', $id ) );
-		}
-	}
-
-	/**
-	 * Apply or clear the protected flag on a list of attachment IDs.
-	 *
-	 * Logs per-id outcomes; non-attachment posts produce a warning and are
-	 * skipped rather than aborting the batch.
-	 *
-	 * @since 0.5.0
-	 *
-	 * @param array<int, string> $ids       Raw positional args from WP-CLI.
-	 * @param bool               $apply Target state.
-	 *
-	 * @return void
-	 */
-	private function set_protection( array $ids, bool $apply ): void {
-		if ( empty( $ids ) ) {
-			\WP_CLI::error( 'Provide one or more attachment IDs.' );
-		}
-
-		$verb = $apply ? 'Protected' : 'Unprotected';
-
-		foreach ( $ids as $raw ) {
-			$id = (int) $raw;
-
-			if ( $id <= 0 || 'attachment' !== get_post_type( $id ) ) {
-				\WP_CLI::warning( sprintf( 'Skipping %s — not an attachment.', $raw ) );
-				continue;
-			}
-
-			if ( $apply ) {
-				update_post_meta( $id, META_PROTECTED, '1' );
+			if ( 'attachment' !== get_post_type( $id ) ) {
+				$problems[] = sprintf( '%s: not an attachment.', $raw_id );
+			} elseif ( is_null( $trash_manager->get_backup( $id ) ) ) {
+				$problems[] = sprintf( '#%d %s: no backup record.', $id, get_the_title( $id ) );
+			} elseif ( $is_dry_run ) {
+				\WP_CLI::log( sprintf( 'Would restore #%d %s', $id, get_the_title( $id ) ) );
+				++$restored_count;
+			} elseif ( $trash_manager->restore( $id ) ) {
+				\WP_CLI::log( sprintf( 'Restored #%d %s', $id, get_the_title( $id ) ) );
+				++$restored_count;
 			} else {
-				delete_post_meta( $id, META_PROTECTED );
+				$problems[] = sprintf( '#%d %s: restore failed; see the PHP error log.', $id, get_the_title( $id ) );
 			}
-
-			\WP_CLI::log( sprintf( '%s #%d (%s)', $verb, $id, get_the_title( $id ) ) );
 		}
 
-		\WP_CLI::success( sprintf( '%s %d attachment(s).', $verb, count( $ids ) ) );
+		$this->finish( $is_dry_run ? 'Would restore' : 'Restored', $restored_count, $problems, $is_dry_run );
 	}
 
 	/**
-	 * Process explicit attachment IDs through Attachment_Processor.
-	 *
-	 * Per-ID success/skip/failure is reported; the run continues across all
-	 * IDs even when individual entries error.
+	 * Set or clear the protected flag on attachments, listing any ID that isn't one.
 	 *
 	 * @since 0.5.0
 	 *
-	 * @param array<int> $ids     Attachment IDs.
-	 * @param bool       $dry_run Plan-only flag.
-	 *
-	 * @return void
+	 * @param array<int, string> $ids           Positional args.
+	 * @param bool               $is_protecting True to protect, false to unprotect.
+	 * @param bool               $is_dry_run    Report without changing anything.
 	 */
-	private function process_ids( array $ids, bool $dry_run ): void {
+	private function set_protection( array $ids, bool $is_protecting, bool $is_dry_run ): void {
+		$verb          = $is_protecting ? 'Protected' : 'Unprotected';
+		$changed_count = 0;
+		$problems      = array();
+
+		if ( $is_dry_run ) {
+			$verb = $is_protecting ? 'Would protect' : 'Would unprotect';
+		}
+
+		foreach ( $ids as $raw_id ) {
+			$id = absint( $raw_id );
+
+			if ( 'attachment' !== get_post_type( $id ) ) {
+				$problems[] = sprintf( '%s: not an attachment.', $raw_id );
+			} else {
+				if ( $is_dry_run ) {
+					// Report only.
+				} elseif ( $is_protecting ) {
+					update_post_meta( $id, META_PROTECTED, '1' );
+				} else {
+					delete_post_meta( $id, META_PROTECTED );
+				}
+
+				\WP_CLI::log( sprintf( '%s #%d %s', $verb, $id, get_the_title( $id ) ) );
+				++$changed_count;
+			}
+		}
+
+		$this->finish( $verb, $changed_count, $problems, $is_dry_run );
+	}
+
+	/**
+	 * End a multi-ID command: list every problem and fail if there were any, otherwise report success.
+	 *
+	 * @since 2.0.0
+	 *
+	 * @param string            $verb       Past-tense verb for the summary, e.g. 'Restored'.
+	 * @param int               $done_count Attachments the command acted on.
+	 * @param array<int,string> $problems   One line per ID that was skipped or failed.
+	 * @param bool              $is_dry_run True when nothing was changed.
+	 */
+	private function finish( string $verb, int $done_count, array $problems, bool $is_dry_run ): void {
+		$summary = sprintf( '%s %d attachment(s)%s.', $verb, $done_count, $is_dry_run ? ' (dry run)' : '' );
+
+		foreach ( $problems as $problem ) {
+			\WP_CLI::warning( $problem );
+		}
+
+		if ( empty( $problems ) ) {
+			\WP_CLI::success( $summary );
+		} else {
+			\WP_CLI::error( sprintf( '%s %d problem(s), listed above.', $summary, count( $problems ) ) );
+		}
+	}
+
+	/**
+	 * Process explicit attachment IDs, reporting each result and listing IDs that aren't attachments.
+	 *
+	 * @since 0.5.0
+	 *
+	 * @param array<int, string> $ids        Positional args.
+	 * @param bool               $is_dry_run Plan-only flag.
+	 */
+	private function process_ids( array $ids, bool $is_dry_run ): void {
 		$processor = Plugin::instance()->get_attachment_processor();
 		$totals    = array(
 			'committed' => 0,
@@ -382,23 +399,24 @@ class CLI {
 			'planned'   => 0,
 		);
 		$saved     = 0;
+		$problems  = array();
 
-		foreach ( $ids as $id ) {
-			if ( $id <= 0 || 'attachment' !== get_post_type( $id ) ) {
-				\WP_CLI::warning( sprintf( 'Skipping %d — not an attachment.', $id ) );
+		foreach ( $ids as $raw_id ) {
+			$id = absint( $raw_id );
+
+			if ( 'attachment' !== get_post_type( $id ) ) {
+				$problems[] = sprintf( '%s: not an attachment.', $raw_id );
 				continue;
 			}
 
-			$result = $processor->process( $id, $dry_run );
-			$action = (string) $result['action'];
+			$result           = $processor->process( $id, $is_dry_run );
+			$action           = (string) $result['action'];
+			$derivative_count = (int) ( $result['derivatives_renamed'] ?? 0 );
+			$saved           += (int) ( $result['savings_bytes'] ?? 0 );
 
 			if ( isset( $totals[ $action ] ) ) {
 				++$totals[ $action ];
 			}
-
-			$saved += (int) ( $result['savings_bytes'] ?? 0 );
-
-			$derivs = (int) ( $result['derivatives_renamed'] ?? 0 );
 
 			\WP_CLI::log(
 				sprintf(
@@ -408,7 +426,7 @@ class CLI {
 					$action,
 					(string) $result['reason'],
 					(int) ( $result['savings_bytes'] ?? 0 ),
-					$derivs > 0 ? sprintf( ' derivatives=+%d', $derivs ) : ''
+					$derivative_count > 0 ? sprintf( ' derivatives=+%d', $derivative_count ) : ''
 				)
 			);
 
@@ -417,17 +435,22 @@ class CLI {
 			}
 		}
 
+		foreach ( $problems as $problem ) {
+			\WP_CLI::warning( $problem );
+		}
+
 		\WP_CLI::success(
 			sprintf(
-				'Processed %d ID(s): committed=%d discarded=%d skipped=%d errored=%d planned=%d bytes_saved=%d%s',
-				count( $ids ),
+				'Processed %d ID(s): committed=%d discarded=%d skipped=%d errored=%d planned=%d bytes_saved=%d%s%s',
+				array_sum( $totals ),
 				$totals['committed'],
 				$totals['discarded'],
 				$totals['skipped'],
 				$totals['errored'],
 				$totals['planned'],
 				$saved,
-				$dry_run ? ' (dry-run)' : ''
+				empty( $problems ) ? '' : sprintf( ' not_attachments=%d', count( $problems ) ),
+				$is_dry_run ? ' (dry-run)' : ''
 			)
 		);
 	}
@@ -441,31 +464,31 @@ class CLI {
 	 * @since 0.5.0
 	 *
 	 * @param array<string, string> $assoc_args Associative args.
-	 * @param bool                  $dry_run    Plan-only flag.
+	 * @param bool                  $is_dry_run Plan-only flag.
 	 *
 	 * @return void
 	 */
-	private function process_all( array $assoc_args, bool $dry_run ): void {
+	private function process_all( array $assoc_args, bool $is_dry_run ): void {
 		$total_cap  = isset( $assoc_args['limit'] ) ? max( 0, (int) $assoc_args['limit'] ) : 0;
 		$batch_size = isset( $assoc_args['batch-size'] ) ? max( 1, (int) $assoc_args['batch-size'] ) : CRON_BATCH_SIZE;
 
-		$bp        = Plugin::instance()->get_bulk_processor();
-		$cursor    = 0;
-		$processed = 0;
-		$totals    = array(
+		$bulk_processor = Plugin::instance()->get_bulk_processor();
+		$cursor         = 0;
+		$processed      = 0;
+		$totals         = array(
 			'examined' => 0,
 			'changed'  => 0,
 			'skipped'  => 0,
 			'errored'  => 0,
 		);
-		$saved     = 0;
+		$saved          = 0;
 
 		\WP_CLI::log(
 			sprintf(
 				'Bulk-processing candidates (batch=%d, total cap=%s)%s',
 				$batch_size,
 				$total_cap > 0 ? (string) $total_cap : 'no limit',
-				$dry_run ? ' [dry-run]' : ''
+				$is_dry_run ? ' [dry-run]' : ''
 			)
 		);
 
@@ -481,7 +504,7 @@ class CLI {
 				break;
 			}
 
-			$result = $bp->run_batch( $cursor, $this_batch, $dry_run );
+			$result = $bulk_processor->run_batch( $cursor, $this_batch, $is_dry_run );
 
 			$totals['examined'] += (int) $result['attachments_examined'];
 			$totals['changed']  += (int) $result['attachments_changed'];
@@ -518,7 +541,7 @@ class CLI {
 				$totals['skipped'],
 				$totals['errored'],
 				$saved,
-				$dry_run ? ' (dry-run)' : ''
+				$is_dry_run ? ' (dry-run)' : ''
 			)
 		);
 	}
@@ -541,10 +564,6 @@ class CLI {
 	private function resolve_dry_run( array $assoc_args ): bool {
 		$flag = \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', null );
 
-		if ( ! is_null( $flag ) ) {
-			return (bool) $flag;
-		}
-
-		return Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+		return is_null( $flag ) ? Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN ) : (bool) $flag;
 	}
 }

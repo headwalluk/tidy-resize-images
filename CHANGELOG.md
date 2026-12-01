@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   filter turns this off for a site (`docs/developers/hooks-and-filters.md`).
 - **Settings → Behaviour → Uninstall** (`delete_data_on_uninstall`): opt in to deleting the
   plugin's settings and per-image records when it is deleted. Off by default.
-- `wp tidy-images settings set` takes `--dry-run`.
+- `--dry-run` on `wp tidy-images protect`, `unprotect`, `restore`, `settings set` and
+  `trash purge` (including `--all`).
+- `wp tidy-images restore` and `wp tidy-images trash purge` take several IDs.
 
 ### Changed
 - **`wp tidy-images settings set` rejects an invalid value** with an error and stores
@@ -27,6 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/faq.md`.
 
 ### Fixed
+- **Failures are now logged.** The Trash page said "see the error log", but the plugin
+  never wrote to it. Failed backups, restores, conversions and sRGB/metadata steps, and any
+  image that errors during processing, are now logged with the files involved. (since 0.1.0)
+- **The protected flag was read three ways.** A stored value of `false` counted as protected
+  in the Media Library but not in the bulk queue. One rule now applies everywhere: `''`, `0`,
+  `false`, `no` and `off` mean unprotected, anything else protects the image. (since 0.2.0)
+- Callbacks on WordPress filters no longer throw a `TypeError` when another plugin passes an
+  unexpected value, and pass values they can't use through unchanged. A big-image threshold
+  another plugin turned off now stays off. (since 0.2.0)
+- WP-CLI commands given several IDs reported the number passed as the number processed.
+  They now count what was done, list every ID that was skipped or failed, and exit with an
+  error if there were any. (since 0.5.0)
 - Translations were loaded from a path that doesn't exist
   (`tidy-resize-images.php/languages`). They now load from the plugin's `languages/`
   directory. (since 0.1.0)

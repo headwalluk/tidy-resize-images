@@ -96,7 +96,11 @@ Protected attachments are skipped by every processing path.
 ```bash
 wp tidy-images protect 1234 1235 1236
 wp tidy-images unprotect 1234
+wp tidy-images protect 1234 1235 --dry-run    # report only
 ```
+
+Every ID is attempted. An ID that isn't an attachment is listed as a warning, and the
+command then exits with an error so scripts notice.
 
 Useful in pipelines:
 
@@ -105,18 +109,19 @@ Useful in pipelines:
 wp post list --post_type=attachment --s=logo --field=ID | xargs wp tidy-images protect
 ```
 
-### `wp tidy-images restore <id>`
+### `wp tidy-images restore <id>...`
 
-Restore an attachment to its pre-processing state from the trash
+Restore attachments to their pre-processing state from the trash
 backup. Reverses the on-disk file swap and any DB URL rewrites that
 were applied when the format changed.
 
 ```bash
 wp tidy-images restore 1234
+wp tidy-images restore 1234 1235 --dry-run
 ```
 
-Errors out if the attachment has no backup record (i.e. it was never
-processed by this plugin, or the backup has been purged).
+Every ID is attempted. IDs with no backup record (never processed, or the backup was
+purged) and failed restores are listed, and the command then exits with an error.
 
 ## `wp tidy-images trash`
 
@@ -136,12 +141,14 @@ wp tidy-images trash list --format=ids      # space-separated IDs
 Delete trash backup files and clear the per-attachment record.
 
 ```bash
-wp tidy-images trash purge 1234       # one attachment, no prompt
-wp tidy-images trash purge --all --yes  # empty the trash entirely
+wp tidy-images trash purge 1234 1235     # named attachments, no prompt
+wp tidy-images trash purge --all --dry-run  # how many would go?
+wp tidy-images trash purge --all --yes   # empty the trash entirely
 ```
 
-Single-id purge runs unprompted by design (destructive ops are
-deliberate; you typed the ID). It removes the record's backup files and
+Purging by ID runs unprompted by design (destructive ops are
+deliberate; you typed the IDs). IDs with no backup record are listed and
+the command exits with an error. It removes the record's backup files and
 prunes any now-empty `tri-trash/YYYY/MM/` directories. `--all` requires
 `--yes` to skip the confirmation prompt.
 

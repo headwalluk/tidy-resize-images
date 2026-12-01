@@ -67,117 +67,126 @@ class CLI_Trash {
 		$offset = isset( $assoc_args['offset'] ) ? max( 0, (int) $assoc_args['offset'] ) : 0;
 		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 
+		$trash_manager = Plugin::instance()->get_trash_manager();
+
 		if ( 'count' === $format ) {
-			\WP_CLI::log( (string) Plugin::instance()->get_trash_manager()->count_trashed() );
-			return;
-		}
+			\WP_CLI::log( (string) $trash_manager->count_trashed() );
+		} elseif ( 'ids' === $format ) {
+			\WP_CLI::log( implode( ' ', $trash_manager->list_trashed( $limit, $offset ) ) );
+		} else {
+			$rows = array();
 
-		$ids = Plugin::instance()->get_trash_manager()->list_trashed( $limit, $offset );
+			foreach ( $trash_manager->list_trashed( $limit, $offset ) as $id ) {
+				$backup = $trash_manager->get_backup( $id );
 
-		if ( 'ids' === $format ) {
-			\WP_CLI::log( implode( ' ', array_map( 'strval', $ids ) ) );
-			return;
-		}
+				if ( is_null( $backup ) ) {
+					continue;
+				}
 
-		$rows = array();
-
-		foreach ( $ids as $id ) {
-			$backup = Plugin::instance()->get_trash_manager()->get_backup( $id );
-
-			if ( is_null( $backup ) ) {
-				continue;
+				$rows[] = array(
+					'id'               => $id,
+					'title'            => (string) get_the_title( $id ),
+					'orig_basename'    => (string) ( $backup['orig_basename'] ?? '' ),
+					'mime'             => (string) ( $backup['mime'] ?? '' ),
+					'bytes'            => (int) ( $backup['bytes'] ?? 0 ),
+					'trashed_at'       => (string) ( $backup['trashed_at'] ?? '' ),
+					'filename_changed' => ! empty( $backup['filename_changed'] ) ? 'yes' : 'no',
+				);
 			}
 
-			$rows[] = array(
-				'id'               => $id,
-				'title'            => (string) get_the_title( $id ),
-				'orig_basename'    => (string) ( $backup['orig_basename'] ?? '' ),
-				'mime'             => (string) ( $backup['mime'] ?? '' ),
-				'bytes'            => (int) ( $backup['bytes'] ?? 0 ),
-				'trashed_at'       => (string) ( $backup['trashed_at'] ?? '' ),
-				'filename_changed' => ! empty( $backup['filename_changed'] ) ? 'yes' : 'no',
-			);
+			\WP_CLI\Utils\format_items( $format, $rows, array( 'id', 'title', 'orig_basename', 'mime', 'bytes', 'trashed_at', 'filename_changed' ) );
 		}
-
-		\WP_CLI\Utils\format_items(
-			$format,
-			$rows,
-			array( 'id', 'title', 'orig_basename', 'mime', 'bytes', 'trashed_at', 'filename_changed' )
-		);
 	}
 
 	/**
-	 * Purge one (or all) trash backup records.
+	 * Purge trash backups: delete the backed-up originals, so they can no longer be restored.
 	 *
-	 * Single-id purges run unprompted — destructive ops are deliberate by
-	 * design here. `--all` requires `--yes` to avoid accidental nukes.
+	 * `--all` also removes orphaned files from the trash directory and asks for confirmation
+	 * unless `--yes` is given. Every ID is attempted, and any ID without a backup is listed.
 	 *
 	 * ## OPTIONS
 	 *
-	 * [<id>]
-	 * : Attachment ID to purge.
+	 * [<id>...]
+	 * : Attachment IDs whose backups to purge.
 	 *
 	 * [--all]
-	 * : Purge every trash backup record.
+	 * : Purge every backup and empty the trash directory.
 	 *
 	 * [--yes]
 	 * : Skip the confirmation prompt for --all.
 	 *
+	 * [--dry-run]
+	 * : Report what would be purged without deleting anything.
+	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp tidy-images trash purge 1234
+	 *     wp tidy-images trash purge 1234 1235
+	 *     wp tidy-images trash purge --all --dry-run
 	 *     wp tidy-images trash purge --all --yes
 	 *
 	 * @when after_wp_load
 	 *
 	 * @param array<int, string>    $args       Positional args.
 	 * @param array<string, string> $assoc_args Associative args.
-	 *
-	 * @return void
 	 */
 	public function purge( array $args, array $assoc_args ): void {
-		$all = ! empty( $assoc_args['all'] );
-		$id  = isset( $args[0] ) ? (int) $args[0] : 0;
+		$is_all        = ! empty( $assoc_args['all'] );
+		$is_dry_run    = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
+		$trash_manager = Plugin::instance()->get_trash_manager();
 
-		if ( $all && $id > 0 ) {
-			\WP_CLI::error( 'Pass either an attachment ID or --all, not both.' );
+		if ( $is_all && ! empty( $args ) ) {
+			\WP_CLI::error( 'Pass either attachment IDs or --all, not both.' );
+		} elseif ( $is_all && $is_dry_run ) {
+			\WP_CLI::success( sprintf( 'Would purge %d backup record(s) and empty the trash directory (dry run).', $trash_manager->count_trashed() ) );
+		} elseif ( $is_all ) {
+			\WP_CLI::confirm( sprintf( 'Purge all %d backup record(s)? The originals cannot be restored afterwards.', $trash_manager->count_trashed() ), $assoc_args );
+			$report = $trash_manager->empty_trash();
+			\WP_CLI::success( sprintf( 'Purged %d backup record(s); trash directory %s.', (int) $report['records'], ! empty( $report['dir_removed'] ) ? 'removed' : 'was already clear' ) );
+		} elseif ( ! empty( $args ) ) {
+			$this->purge_ids( $args, $is_dry_run );
+		} else {
+			\WP_CLI::error( 'Provide one or more attachment IDs, or use --all.' );
 		}
-
-		if ( ! $all && $id <= 0 ) {
-			\WP_CLI::error( 'Provide an attachment ID, or use --all.' );
-		}
-
-		if ( $all ) {
-			\WP_CLI::confirm( 'Purge every trash backup record?', $assoc_args );
-			$this->purge_all();
-			return;
-		}
-
-		if ( is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ) ) {
-			\WP_CLI::error( sprintf( 'Attachment %d has no backup record.', $id ) );
-		}
-
-		Plugin::instance()->get_trash_manager()->purge( $id );
-		\WP_CLI::success( sprintf( 'Purged backup for attachment %d.', $id ) );
 	}
 
 	/**
-	 * Empty the trash entirely — clear every backup record and wipe the
-	 * `tri-trash` directory (orphaned files and empty dirs included).
+	 * Purge the backups of the given attachments, listing every ID that has none.
 	 *
-	 * @since 0.5.0
+	 * @since 2.0.0
 	 *
-	 * @return void
+	 * @param array<int, string> $ids        Positional args.
+	 * @param bool               $is_dry_run Report without deleting anything.
 	 */
-	private function purge_all(): void {
-		$report = Plugin::instance()->get_trash_manager()->empty_trash();
+	private function purge_ids( array $ids, bool $is_dry_run ): void {
+		$trash_manager = Plugin::instance()->get_trash_manager();
+		$purged_count  = 0;
+		$problems      = array();
 
-		\WP_CLI::success(
-			sprintf(
-				'Purged %d backup record(s); trash directory %s.',
-				(int) $report['records'],
-				! empty( $report['dir_removed'] ) ? 'removed' : 'was already clear'
-			)
-		);
+		foreach ( $ids as $raw_id ) {
+			$id = absint( $raw_id );
+
+			if ( is_null( $trash_manager->get_backup( $id ) ) ) {
+				$problems[] = sprintf( '%s: no backup record.', $raw_id );
+			} else {
+				if ( ! $is_dry_run ) {
+					$trash_manager->purge( $id );
+				}
+
+				\WP_CLI::log( sprintf( '%s #%d %s', $is_dry_run ? 'Would purge' : 'Purged', $id, get_the_title( $id ) ) );
+				++$purged_count;
+			}
+		}
+
+		foreach ( $problems as $problem ) {
+			\WP_CLI::warning( $problem );
+		}
+
+		$summary = sprintf( '%s %d backup(s)%s.', $is_dry_run ? 'Would purge' : 'Purged', $purged_count, $is_dry_run ? ' (dry run)' : '' );
+
+		if ( empty( $problems ) ) {
+			\WP_CLI::success( $summary );
+		} else {
+			\WP_CLI::error( sprintf( '%s %d problem(s), listed above.', $summary, count( $problems ) ) );
+		}
 	}
 }
