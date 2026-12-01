@@ -4,8 +4,8 @@
  * Plugin URI:        https://headwall-hosting.com/plugins/tidy-resize-images/
  * Description:       Keep the WordPress Media Library lean. Resize oversized uploads, convert unsuitable formats, and recompress bloated files — with originals safely backed up to a Trash directory, dry-run preview, and full WP-CLI control.
  * Version:           1.0.0
- * Requires at least: 6.2
- * Requires PHP:      8.3
+ * Requires at least: 6.9
+ * Requires PHP:      8.2
  * Author:            Paul Faulkner
  * Author URI:        https://headwall-hosting.com/a-web-guys-blog/
  * License:           GPLv2 or later

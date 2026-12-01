@@ -1,8 +1,8 @@
 # Tidy Resize Images
 
 [![Version](https://img.shields.io/github/v/release/headwalluk/tidy-resize-images?label=version&color=blue)](https://github.com/headwalluk/tidy-resize-images/releases/latest)
-[![PHP](https://img.shields.io/badge/PHP-8.3+-purple.svg)](https://www.php.net/)
-[![WordPress](https://img.shields.io/badge/WordPress-6.2+-21759B.svg)](https://wordpress.org/)
+[![PHP](https://img.shields.io/badge/PHP-8.2+-purple.svg)](https://www.php.net/)
+[![WordPress](https://img.shields.io/badge/WordPress-6.9+-21759B.svg)](https://wordpress.org/)
 [![License](https://img.shields.io/badge/license-GPL--2.0+-green.svg)](LICENSE)
 
 Tidy Resize Images keeps the WordPress Media Library lean. It resizes oversized images,

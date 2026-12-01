@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wp tidy-images restore` and `wp tidy-images trash purge` take several IDs.
 
 ### Changed
+- **Requires WordPress 6.9 or later** (was 6.2). Sites below 6.9 are not offered this update.
+  The PHP floor is now 8.2 (was 8.3).
 - **`wp tidy-images settings set` rejects an invalid value** with an error and stores
   nothing. It used to clamp an out-of-range number silently. Unknown MIME types in
   `excluded_mimes` are reported and left out.

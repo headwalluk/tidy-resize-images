@@ -65,6 +65,6 @@
 		</properties>
 	</rule>
 
-	<!-- Minimum supported WordPress version. -->
-	<config name="minimum_wp_version" value="6.2"/>
+	<!-- WordPress floor; matches "Requires at least" in tidy-resize-images.php. -->
+	<config name="minimum_wp_version" value="6.9"/>
 </ruleset>
