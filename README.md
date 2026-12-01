@@ -1,34 +1,36 @@
 # Tidy Resize Images
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
-![WordPress](https://img.shields.io/badge/WordPress-6.2%2B-21759b.svg)
-![PHP](https://img.shields.io/badge/PHP-8.3%2B-777bb4.svg)
-![License](https://img.shields.io/badge/license-GPLv2%2B-green.svg)
+[![Version](https://img.shields.io/github/v/release/headwalluk/tidy-resize-images?label=version&color=blue)](https://github.com/headwalluk/tidy-resize-images/releases/latest)
+[![PHP](https://img.shields.io/badge/PHP-8.3+-purple.svg)](https://www.php.net/)
+[![WordPress](https://img.shields.io/badge/WordPress-6.2+-21759B.svg)](https://wordpress.org/)
+[![License](https://img.shields.io/badge/license-GPL--2.0+-green.svg)](LICENSE)
 
-A WordPress plugin for keeping the Media Library lean. It resizes oversized
-uploads, converts unsuitable file formats, and recompresses bloated files —
-with originals safely backed up and a dry-run preview.
+Tidy Resize Images keeps the WordPress Media Library lean. It resizes oversized images,
+converts unsuitable formats (PNG and HEIC to WebP, or AVIF where the server supports it) and
+recompresses bloated files. Every original it changes is backed up and can be restored, and a
+dry-run mode shows what would change first.
 
-## Who it's for
-
-- **Site operators** who want their Media Library to stop growing without
-  bound, without giving up the ability to undo a change.
-- **Developers** who want a small, hookable plugin they can extend (custom
-  format-decision logic, bulk-processing integrations, etc.) instead of
-  fighting a large SaaS-coupled image optimizer.
+It is for site operators whose Media Library has grown without limit, often on a site they
+inherited, who want it fixed without losing the ability to undo. Logos and brand artwork can
+be marked "do not touch". Everything in the admin is also available through WP-CLI.
 
 ## Documentation
 
-- [docs/README.md](docs/README.md) — index and quick links
-- [docs/use-cases/new-site.md](docs/use-cases/new-site.md) — install on a clean WordPress
-- [docs/use-cases/inherited-site.md](docs/use-cases/inherited-site.md) — bulk-update workflow for sites full of historical oversized images
-- [docs/wp-cli.md](docs/wp-cli.md) — full WP-CLI command reference
-- [docs/hooks-and-filters.md](docs/hooks-and-filters.md) — extension points (`tri_format_decision` and others)
+### Site owners and operators
 
-## License
+- [Getting started](docs/getting-started.md): what it does, requirements, installing
+- [Brand new site](docs/use-cases/new-site.md): settings to start with, handling uploads as
+  they arrive
+- [Inherited site](docs/use-cases/inherited-site.md): the bulk workflow for a library full of
+  old, oversized images
+- [WP-CLI reference](docs/wp-cli.md): every command, with examples
+- [FAQ](docs/faq.md)
 
-GPLv2 or later. See [LICENSE](LICENSE) for the full text.
+### Developers
 
-## Author
+- [Hooks and filters](docs/developers/hooks-and-filters.md): the public extension surface
+- [Changelog](CHANGELOG.md): every release
 
-Paul Faulkner — [headwall-hosting.com](https://headwall-hosting.com/)
+## Licence
+
+GPL v2 or later. See [LICENSE](LICENSE).
