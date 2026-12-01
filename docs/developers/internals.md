@@ -42,3 +42,23 @@ Bulk page (Tidy Images → Bulk), which has progress, a stop button, a trial run
 cron. Bulk Restore is on the Trash page, where the selection is deliberate and the confirmation
 names the count: restoring throws away the optimised version, so it shouldn't be one click
 away from the Media Library's selection checkboxes.
+
+## Search-replace
+
+When a conversion renames a file (`photo.png` → `photo.webp`), `Search_Replace` rewrites every
+URL of the attachment and its sizes in `wp_posts.post_content` and `wp_postmeta.meta_value`,
+both raw and JSON-escaped (`https:\/\/…`, as Elementor and the block editor store them).
+Serialised meta is unserialised (`allowed_classes => false`), walked, and serialised again so
+string lengths stay correct. The plugin's own `_tri_` meta is never rewritten: it records
+original paths.
+
+Finding the rows: a leading-wildcard `LIKE` can't use an index, so the database checks every
+condition against every row, and the cost is rows × conditions. One `LIKE` per URL is about 24
+conditions for an attachment with 12 sizes, which took around 12 s on a 5,900-row Elementor
+library. All of an attachment's URLs share a prefix (upload directory and file stem), so the
+query matches on that one prefix, raw and JSON-escaped: two conditions however many sizes
+there are, about 1 s on the same library. The prefix match is a deliberate superset;
+`rewrite_string()` then applies each exact pair to the rows it found.
+
+`wp_options` and multisite tables are out of scope. An image referenced only from an option
+(an SEO plugin's default share image, say) breaks when it is renamed; protect such images.

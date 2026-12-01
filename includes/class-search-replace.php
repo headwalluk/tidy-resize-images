@@ -91,13 +91,13 @@ class Search_Replace {
 	 * @param string              $new_url Replacement URL.
 	 * @param array<string, bool> $scope   { 'posts' => bool, 'postmeta' => bool }.
 	 *                                     Both default true if unset.
-	 * @param bool                $dry_run When true, no DB writes; the Report
+	 * @param bool                $is_dry_run When true, no DB writes; the Report
 	 *                                     still shows what *would* change.
 	 *
 	 * @return array<string, mixed> Report.
 	 */
-	public function rewrite( string $old_url, string $new_url, array $scope = array(), bool $dry_run = false ): array {
-		$report            = $this->blank_report( $dry_run );
+	public function rewrite( string $old_url, string $new_url, array $scope = array(), bool $is_dry_run = false ): array {
+		$report            = $this->blank_report( $is_dry_run );
 		$report['old_url'] = $old_url;
 		$report['new_url'] = $new_url;
 
@@ -112,7 +112,7 @@ class Search_Replace {
 			),
 		);
 
-		return $this->apply_pairs( $pairs, $scope, $dry_run, $report );
+		return $this->apply_pairs( $pairs, $scope, $is_dry_run, $report );
 	}
 
 	/**
@@ -135,7 +135,7 @@ class Search_Replace {
 	 * @param array<string, mixed> $old_meta      Pre-swap metadata.
 	 * @param array<string, mixed> $new_meta      Post-swap metadata.
 	 * @param array<string, bool>  $scope         { 'posts' => bool, 'postmeta' => bool }.
-	 * @param bool                 $dry_run       No DB writes if true.
+	 * @param bool                 $is_dry_run       No DB writes if true.
 	 *
 	 * @return array<string, mixed> Report with `attachment_id`,
 	 *                              `pairs_processed`, and `pairs` added.
@@ -145,16 +145,16 @@ class Search_Replace {
 		array $old_meta,
 		array $new_meta,
 		array $scope = array(),
-		bool $dry_run = false
+		bool $is_dry_run = false
 	): array {
 		$pairs  = $this->derive_rename_pairs( $old_meta, $new_meta );
-		$report = $this->blank_report( $dry_run );
+		$report = $this->blank_report( $is_dry_run );
 
 		$report['attachment_id']   = $attachment_id;
 		$report['pairs_processed'] = count( $pairs );
 		$report['pairs']           = $pairs;
 
-		return $this->apply_pairs( $pairs, $scope, $dry_run, $report );
+		return $this->apply_pairs( $pairs, $scope, $is_dry_run, $report );
 	}
 
 	/**
@@ -167,22 +167,22 @@ class Search_Replace {
 	 *
 	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
 	 * @param array<string, bool>                               $scope   Scope toggles.
-	 * @param bool                                              $dry_run No DB writes if true.
+	 * @param bool                                              $is_dry_run No DB writes if true.
 	 * @param array<string, mixed>                              $report  Report skeleton.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function apply_pairs( array $pairs, array $scope, bool $dry_run, array $report ): array {
+	private function apply_pairs( array $pairs, array $scope, bool $is_dry_run, array $report ): array {
 		if ( ! empty( $pairs ) ) {
 			$do_posts    = ! isset( $scope['posts'] ) || (bool) $scope['posts'];
 			$do_postmeta = ! isset( $scope['postmeta'] ) || (bool) $scope['postmeta'];
 
 			if ( $do_posts ) {
-				$report['tables']['posts'] = $this->rewrite_posts( $pairs, $dry_run );
+				$report['tables']['posts'] = $this->rewrite_posts( $pairs, $is_dry_run );
 			}
 
 			if ( $do_postmeta ) {
-				$report['tables']['postmeta'] = $this->rewrite_postmeta( $pairs, $dry_run );
+				$report['tables']['postmeta'] = $this->rewrite_postmeta( $pairs, $is_dry_run );
 			}
 		}
 
@@ -259,14 +259,14 @@ class Search_Replace {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param bool $dry_run Whether the upcoming run is a dry-run.
+	 * @param bool $is_dry_run Whether the upcoming run is a dry-run.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function blank_report( bool $dry_run ): array {
+	private function blank_report( bool $is_dry_run ): array {
 		return array(
 			'success' => true,
-			'dry_run' => $dry_run,
+			'dry_run' => $is_dry_run,
 			'old_url' => '',
 			'new_url' => '',
 			'tables'  => array(
@@ -287,6 +287,7 @@ class Search_Replace {
 		return array(
 			'rows_examined' => 0,
 			'rows_changed'  => 0,
+			'rows_failed'   => 0,
 			'samples'       => array(),
 		);
 	}
@@ -297,23 +298,19 @@ class Search_Replace {
 	 * @since 0.1.0
 	 *
 	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
-	 * @param bool                                              $dry_run No DB writes if true.
+	 * @param bool                                              $is_dry_run No DB writes if true.
 	 *
 	 * @return array<string, mixed> Per-table report fragment.
 	 */
-	private function rewrite_posts( array $pairs, bool $dry_run ): array {
+	private function rewrite_posts( array $pairs, bool $is_dry_run ): array {
 		global $wpdb;
 
 		$report = $this->blank_table();
 
 		list( $where, $args ) = $this->build_like_clause( 'post_content', $pairs );
 
-		if ( empty( $where ) ) {
-			return $report;
-		}
-
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is composed solely of literal "post_content LIKE %s" fragments; every URL value is bound via prepared %s args (placeholders live in the imploded fragments, so the static check can't see them). Search-replace inherently scans all matching rows; cache invalidation via clean_post_cache below.
-		$rows = $wpdb->get_results(
+		$rows = empty( $where ) ? array() : $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT ID, post_content FROM {$wpdb->posts} WHERE " . implode( ' OR ', $where ),
 				$args
@@ -337,13 +334,19 @@ class Search_Replace {
 					);
 				}
 
-				if ( ! $dry_run ) {
+				if ( ! $is_dry_run ) {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct UPDATE of post_content; clean_post_cache below invalidates.
-					$wpdb->update(
+					$updated = $wpdb->update(
 						$wpdb->posts,
 						array( 'post_content' => $new_content ),
 						array( 'ID' => (int) $row->ID )
 					);
+
+					if ( false === $updated ) {
+						++$report['rows_failed'];
+						log_error( sprintf( 'Search_Replace: could not update post %d. %s', (int) $row->ID, $wpdb->last_error ) );
+					}
+
 					clean_post_cache( (int) $row->ID );
 				}
 			}
@@ -359,23 +362,19 @@ class Search_Replace {
 	 * @since 0.1.0
 	 *
 	 * @param array<int, array{old_url:string, new_url:string}> $pairs   Rename pairs.
-	 * @param bool                                              $dry_run No DB writes if true.
+	 * @param bool                                              $is_dry_run No DB writes if true.
 	 *
 	 * @return array<string, mixed> Per-table report fragment.
 	 */
-	private function rewrite_postmeta( array $pairs, bool $dry_run ): array {
+	private function rewrite_postmeta( array $pairs, bool $is_dry_run ): array {
 		global $wpdb;
 
 		$report = $this->blank_table();
 
 		list( $where, $args ) = $this->build_like_clause( 'meta_value', $pairs );
 
-		if ( empty( $where ) ) {
-			return $report;
-		}
-
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- $where is composed solely of literal "meta_value LIKE %s" fragments; every URL value is bound via prepared %s args (placeholders live in the imploded fragments, so the static check can't see them). Search-replace inherently scans all matching rows; cache invalidation via clean_post_cache below.
-		$rows = $wpdb->get_results(
+		$rows = empty( $where ) ? array() : $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT meta_id, post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE " . implode( ' OR ', $where ),
 				$args
@@ -384,9 +383,8 @@ class Search_Replace {
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 
 		foreach ( (array) $rows as $row ) {
-			// Skip our own meta — mutating META_BACKUP etc. would corrupt
-			// the trash record.
-			if ( str_starts_with( (string) $row->meta_key, '_tri_' ) ) {
+			// The plugin's own meta stores original paths; rewriting it would corrupt the backup records.
+			if ( str_starts_with( (string) $row->meta_key, META_PREFIX ) ) {
 				continue;
 			}
 
@@ -406,13 +404,19 @@ class Search_Replace {
 					);
 				}
 
-				if ( ! $dry_run ) {
+				if ( ! $is_dry_run ) {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct UPDATE of meta_value; clean_post_cache invalidates.
-					$wpdb->update(
+					$updated = $wpdb->update(
 						$wpdb->postmeta,
 						array( 'meta_value' => $new_value ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- $wpdb->update column array, not a meta_query input.
 						array( 'meta_id' => (int) $row->meta_id )
 					);
+
+					if ( false === $updated ) {
+						++$report['rows_failed'];
+						log_error( sprintf( 'Search_Replace: could not update meta %d on post %d. %s', (int) $row->meta_id, (int) $row->post_id, $wpdb->last_error ) );
+					}
+
 					clean_post_cache( (int) $row->post_id );
 				}
 			}
@@ -422,24 +426,12 @@ class Search_Replace {
 	}
 
 	/**
-	 * Build the `WHERE` fragment list and bind args used to find candidate
-	 * rows for a set of pairs.
+	 * Build the WHERE fragments and arguments that find rows containing any pair's old URL.
 	 *
-	 * **Why a prefix prefilter, not one LIKE per pair.** A leading-wildcard
-	 * `LIKE` can't use an index, so the DB evaluates every condition against
-	 * every (often large) row. The dominant cost is therefore
-	 * `rows × conditions`, NOT the number of separate scans — ORing one
-	 * `LIKE` per URL for a 12-size attachment is ~24 conditions per row and
-	 * does not scale on large postmeta (measured ~12s on a 5.9k-row Elementor
-	 * library). All of an attachment's URLs share a common prefix (upload
-	 * dir + filename stem), so we prefilter on that single prefix — two
-	 * conditions (raw + JSON-escaped) regardless of how many sizes exist
-	 * (~1s on the same library). The prefilter is a deliberate *superset*;
-	 * `rewrite_string()` then applies each pair's exact replacement to the
-	 * matched rows, so precision is unaffected.
-	 *
-	 * Returns `[ $where_fragments, $args ]`; empty when there are no usable
-	 * pairs (caller then skips the query entirely).
+	 * Matches on the longest prefix the old URLs share, raw and JSON-escaped, rather than one
+	 * LIKE per URL; rewrite_string() then applies the exact pairs. See
+	 * docs/developers/internals.md, "Search-replace". Both arrays are empty when there are no
+	 * usable pairs.
 	 *
 	 * @since 0.6.0
 	 *
@@ -466,18 +458,16 @@ class Search_Replace {
 
 		$prefix = $this->longest_common_prefix( $old_urls );
 
-		if ( '' === $prefix ) {
-			return array( $where, $args );
-		}
-
-		$where[] = $column . ' LIKE %s';
-		$args[]  = '%' . $wpdb->esc_like( $prefix ) . '%';
-
-		$prefix_json = $this->json_escape( $prefix );
-
-		if ( $prefix_json !== $prefix ) {
+		if ( '' !== $prefix ) {
 			$where[] = $column . ' LIKE %s';
-			$args[]  = '%' . $wpdb->esc_like( $prefix_json ) . '%';
+			$args[]  = '%' . $wpdb->esc_like( $prefix ) . '%';
+
+			$prefix_json = $this->json_escape( $prefix );
+
+			if ( $prefix_json !== $prefix ) {
+				$where[] = $column . ' LIKE %s';
+				$args[]  = '%' . $wpdb->esc_like( $prefix_json ) . '%';
+			}
 		}
 
 		return array( $where, $args );
@@ -496,11 +486,7 @@ class Search_Replace {
 	 * @return string
 	 */
 	private function longest_common_prefix( array $strings ): string {
-		if ( empty( $strings ) ) {
-			return '';
-		}
-
-		$prefix = (string) $strings[0];
+		$prefix = empty( $strings ) ? '' : (string) $strings[0];
 
 		foreach ( $strings as $candidate ) {
 			$candidate      = (string) $candidate;
@@ -534,30 +520,28 @@ class Search_Replace {
 	 *
 	 * @return array{0: mixed, 1: int}
 	 */
-	private function rewrite_value( $raw, array $pairs ): array {
-		if ( ! is_string( $raw ) ) {
-			return array( $raw, 0 );
-		}
+	private function rewrite_value( mixed $raw, array $pairs ): array {
+		$result = array( $raw, 0 );
 
-		if ( is_serialized( $raw ) ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- We MUST handle PHP-serialised meta to support the WordPress storage convention. allowed_classes=false neutralises the object-injection risk.
+		if ( ! is_string( $raw ) ) {
+			// Only strings are stored; anything else passes through.
+		} elseif ( is_serialized( $raw ) ) {
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- Serialised meta is how WordPress stores arrays; allowed_classes=false prevents object injection.
 			$data                             = @unserialize( $raw, array( 'allowed_classes' => false ) );
 			list( $new_data, $changed_count ) = $this->walk_data( $data, $pairs );
 
 			if ( $changed_count > 0 ) {
-				return array( maybe_serialize( $new_data ), $changed_count );
+				$result = array( maybe_serialize( $new_data ), $changed_count );
 			}
+		} else {
+			$new_string = $this->rewrite_string( $raw, $pairs );
 
-			return array( $raw, 0 );
+			if ( $new_string !== $raw ) {
+				$result = array( $new_string, $this->count_occurrences( $raw, $pairs ) );
+			}
 		}
 
-		$new_string = $this->rewrite_string( $raw, $pairs );
-
-		if ( $new_string !== $raw ) {
-			return array( $new_string, $this->count_occurrences( $raw, $pairs ) );
-		}
-
-		return array( $raw, 0 );
+		return $result;
 	}
 
 	/**
@@ -575,7 +559,7 @@ class Search_Replace {
 	 *
 	 * @return array{0: mixed, 1: int}
 	 */
-	private function walk_data( $data, array $pairs ): array {
+	private function walk_data( mixed $data, array $pairs ): array {
 		$total_changed = 0;
 		$result        = $data;
 
@@ -594,6 +578,8 @@ class Search_Replace {
 				$total_changed = $this->count_occurrences( $data, $pairs );
 				$result        = $new_string;
 			}
+		} else {
+			// Objects and scalars other than strings are left as they are.
 		}
 
 		return array( $result, $total_changed );
