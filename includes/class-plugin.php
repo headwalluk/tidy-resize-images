@@ -135,7 +135,7 @@ class Plugin {
 
 		// Updates don't re-run activation, so a site upgraded from before the trash cron existed schedules it here.
 		if ( ! wp_next_scheduled( CRON_HOOK_TRASH ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', CRON_HOOK_TRASH );
+			wp_schedule_event( time() + HOUR_IN_SECONDS, CRON_RECURRENCE, CRON_HOOK_TRASH );
 		}
 
 		if ( is_admin() ) {

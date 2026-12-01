@@ -335,9 +335,10 @@
     function step(cursor, dry) {
       // Shrink the final batch of a trial so we land exactly on the cap
       // instead of overshooting by up to a batch.
-      let limit = 5;
+      const stepSize = window.triBulk.stepSize || 5;
+      let limit = stepSize;
       if (runCap > 0) {
-        limit = Math.max(1, Math.min(5, runCap - totals.examined));
+        limit = Math.max(1, Math.min(stepSize, runCap - totals.examined));
       }
 
       const formData = new FormData();

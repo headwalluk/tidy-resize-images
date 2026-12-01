@@ -38,14 +38,6 @@ class Admin_Hooks {
 	private const BULK_MENU_SLUG = ADMIN_MENU_SLUG . '-bulk';
 
 	/**
-	 * Server-side cap on how many attachments a single bulk-restore AJAX
-	 * call will process. The JS driver sends smaller batches (see the
-	 * localized `batchSize`); this is defence-in-depth against a crafted
-	 * request handing us an oversized `ids` array.
-	 */
-	private const BULK_RESTORE_MAX_BATCH = 25;
-
-	/**
 	 * Hook suffixes for our admin pages, captured from add_menu_page /
 	 * add_submenu_page return values during register_menu().
 	 *
@@ -164,9 +156,9 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_restore(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
+		$is_restored   = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
 
-		$this->redirect_to_trash_page( $ok ? 'restored' : 'restore_failed' );
+		$this->redirect_to_trash_page( $is_restored ? 'restored' : 'restore_failed' );
 	}
 
 	/**
@@ -183,13 +175,13 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_restore_protect(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
+		$is_restored   = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
 
-		if ( $ok ) {
+		if ( $is_restored ) {
 			update_post_meta( $attachment_id, META_PROTECTED, '1' );
 		}
 
-		$this->redirect_to_trash_page( $ok ? 'restored_protected' : 'restore_failed' );
+		$this->redirect_to_trash_page( $is_restored ? 'restored_protected' : 'restore_failed' );
 	}
 
 	/**
@@ -201,9 +193,9 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_purge(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		$ok            = Plugin::instance()->get_trash_manager()->purge( $attachment_id );
+		Plugin::instance()->get_trash_manager()->purge( $attachment_id );
 
-		$this->redirect_to_trash_page( $ok ? 'purged' : 'purge_failed' );
+		$this->redirect_to_trash_page( 'purged' );
 	}
 
 	/**
@@ -222,9 +214,9 @@ class Admin_Hooks {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'tidy-resize-images' ) ), 403 );
 		}
 
-		$bp = Plugin::instance()->get_bulk_processor();
+		$bulk_processor = Plugin::instance()->get_bulk_processor();
 
-		wp_send_json_success( array( 'count' => $bp->count_candidates() ) );
+		wp_send_json_success( array( 'count' => $bulk_processor->count_candidates() ) );
 	}
 
 	/**
@@ -234,7 +226,7 @@ class Admin_Hooks {
 	 *
 	 * Inputs:
 	 *   - cursor   (int) Largest ID already processed (start with 0).
-	 *   - limit    (int) Batch size; clamped 1..50, default 5.
+	 *   - limit    (int) Batch size; clamped to 1..BULK_STEP_SIZE_MAX, default BULK_STEP_SIZE.
 	 *   - dry_run  (bool/'1') When set, plan without mutating.
 	 *
 	 * @since 0.1.0
@@ -249,11 +241,11 @@ class Admin_Hooks {
 		}
 
 		$cursor  = isset( $_POST['cursor'] ) ? absint( wp_unslash( $_POST['cursor'] ) ) : 0;
-		$limit   = isset( $_POST['limit'] ) ? max( 1, min( 50, absint( wp_unslash( $_POST['limit'] ) ) ) ) : 5;
+		$limit   = isset( $_POST['limit'] ) ? max( 1, min( BULK_STEP_SIZE_MAX, absint( wp_unslash( $_POST['limit'] ) ) ) ) : BULK_STEP_SIZE;
 		$dry_run = ! empty( $_POST['dry_run'] );
 
-		$bp     = Plugin::instance()->get_bulk_processor();
-		$result = $bp->run_batch( $cursor, $limit, $dry_run );
+		$bulk_processor = Plugin::instance()->get_bulk_processor();
+		$result         = $bulk_processor->run_batch( $cursor, $limit, $dry_run );
 
 		wp_send_json_success( $result );
 	}
@@ -288,16 +280,14 @@ class Admin_Hooks {
 		$ids = array_slice(
 			array_values( array_unique( array_filter( $raw_ids ) ) ),
 			0,
-			self::BULK_RESTORE_MAX_BATCH
+			TRASH_RESTORE_BATCH_MAX
 		);
 
 		$restored = 0;
 		$failed   = 0;
 
 		foreach ( $ids as $attachment_id ) {
-			$ok = Plugin::instance()->get_trash_manager()->restore( $attachment_id );
-
-			if ( $ok ) {
+			if ( Plugin::instance()->get_trash_manager()->restore( $attachment_id ) ) {
 				if ( $protect ) {
 					update_post_meta( $attachment_id, META_PROTECTED, '1' );
 				}
@@ -351,7 +341,7 @@ class Admin_Hooks {
 	 * @since 0.1.0
 	 *
 	 * @param string $notice Notice slug consumed by the Trash template
-	 *                       (e.g. 'restored', 'purge_failed').
+	 *                       (e.g. 'restored', 'purged').
 	 *
 	 * @return void
 	 */
@@ -398,9 +388,10 @@ class Admin_Hooks {
 					'tri-admin',
 					'triBulk',
 					array(
-						'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-						'nonce'   => wp_create_nonce( NONCE_BULK ),
-						'i18n'    => array(
+						'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+						'nonce'    => wp_create_nonce( NONCE_BULK ),
+						'stepSize' => BULK_STEP_SIZE,
+						'i18n'     => array(
 							'starting'     => __( 'Starting…', 'tidy-resize-images' ),
 							'processing'   => __( 'Processing…', 'tidy-resize-images' ),
 							'done'         => __( 'Done.', 'tidy-resize-images' ),
@@ -433,7 +424,7 @@ class Admin_Hooks {
 					array(
 						'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 						'nonce'     => wp_create_nonce( NONCE_TRASH_BULK ),
-						'batchSize' => 5,
+						'batchSize' => TRASH_RESTORE_BATCH,
 						'i18n'      => array(
 							'restoring'             => __( 'Restoring…', 'tidy-resize-images' ),
 							'none'                  => __( 'Select at least one row first.', 'tidy-resize-images' ),

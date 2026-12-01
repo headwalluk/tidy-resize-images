@@ -19,7 +19,7 @@ if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
 	wp_die( esc_html__( 'You do not have permission to view this page.', 'tidy-resize-images' ) );
 }
 
-$tri_per_page = 20;
+$tri_per_page = TRASH_PAGE_SIZE;
 $tri_paged    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only pagination param.
 $tri_offset   = ( $tri_paged - 1 ) * $tri_per_page;
 $tri_total    = Plugin::instance()->get_trash_manager()->count_trashed();
@@ -75,9 +75,8 @@ if ( '' !== $tri_notice ) {
 		case 'purged':
 			$tri_notice_text = __( 'Backup purged.', 'tidy-resize-images' );
 			break;
-		case 'purge_failed':
-			$tri_notice_text = __( 'Purge failed — see the error log.', 'tidy-resize-images' );
-			$tri_notice_type = 'error';
+		default:
+			// An unknown notice slug shows nothing.
 			break;
 	}
 
@@ -117,19 +116,19 @@ foreach ( $tri_ids as $tri_id ) {
 		continue;
 	}
 
-	$tri_current_path  = (string) get_attached_file( $tri_id );
-	$tri_current_size  = ( '' !== $tri_current_path && file_exists( $tri_current_path ) ) ? filesize( $tri_current_path ) : 0;
-	$tri_current_bytes = is_int( $tri_current_size ) ? $tri_current_size : 0;
-	$tri_current_meta  = wp_get_attachment_metadata( $tri_id );
-	$tri_current_w     = isset( $tri_current_meta['width'] ) ? (int) $tri_current_meta['width'] : 0;
-	$tri_current_h     = isset( $tri_current_meta['height'] ) ? (int) $tri_current_meta['height'] : 0;
-	$tri_current_mime  = (string) get_post_mime_type( $tri_id );
+	$tri_current_path   = (string) get_attached_file( $tri_id );
+	$tri_current_size   = ( '' !== $tri_current_path && file_exists( $tri_current_path ) ) ? filesize( $tri_current_path ) : 0;
+	$tri_current_bytes  = is_int( $tri_current_size ) ? $tri_current_size : 0;
+	$tri_current_meta   = wp_get_attachment_metadata( $tri_id );
+	$tri_current_width  = isset( $tri_current_meta['width'] ) ? (int) $tri_current_meta['width'] : 0;
+	$tri_current_height = isset( $tri_current_meta['height'] ) ? (int) $tri_current_meta['height'] : 0;
+	$tri_current_mime   = (string) get_post_mime_type( $tri_id );
 
-	$tri_orig_bytes = (int) ( $tri_backup['bytes'] ?? 0 );
-	$tri_orig_w     = (int) ( $tri_backup['width'] ?? 0 );
-	$tri_orig_h     = (int) ( $tri_backup['height'] ?? 0 );
-	$tri_orig_mime  = (string) ( $tri_backup['mime'] ?? '' );
-	$tri_trashed_at = (string) ( $tri_backup['trashed_at'] ?? '' );
+	$tri_orig_bytes  = (int) ( $tri_backup['bytes'] ?? 0 );
+	$tri_orig_width  = (int) ( $tri_backup['width'] ?? 0 );
+	$tri_orig_height = (int) ( $tri_backup['height'] ?? 0 );
+	$tri_orig_mime   = (string) ( $tri_backup['mime'] ?? '' );
+	$tri_trashed_at  = (string) ( $tri_backup['trashed_at'] ?? '' );
 
 	$tri_savings_bytes = $tri_orig_bytes - $tri_current_bytes;
 	$tri_savings_pct   = $tri_orig_bytes > 0 ? round( ( $tri_savings_bytes / $tri_orig_bytes ) * 100, 1 ) : 0.0;
@@ -198,12 +197,12 @@ foreach ( $tri_ids as $tri_id ) {
 		(int) $tri_id,                                                                          // 4.
 		$tri_warning_html,                                                                      // 5: pre-escaped.
 		esc_html( $tri_orig_mime ),                                                             // 6.
-		$tri_orig_w,                                                                            // 7.
-		$tri_orig_h,                                                                            // 8.
+		$tri_orig_width,                                                                            // 7.
+		$tri_orig_height,                                                                            // 8.
 		esc_html( size_format( $tri_orig_bytes ) ),                                             // 9.
 		esc_html( $tri_current_mime ),                                                          // 10.
-		$tri_current_w,                                                                         // 11.
-		$tri_current_h,                                                                         // 12.
+		$tri_current_width,                                                                         // 11.
+		$tri_current_height,                                                                         // 12.
 		esc_html( size_format( $tri_current_bytes ) ),                                          // 13.
 		esc_html( size_format( max( 0, $tri_savings_bytes ) ) ),                                // 14.
 		esc_html(

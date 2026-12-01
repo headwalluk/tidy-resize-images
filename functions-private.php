@@ -210,24 +210,15 @@ function now_formatted(): string {
  * @return string
  */
 function compute_final_path( string $source_path, string $target_mime ): string {
-	$target_ext = mime_to_extension( $target_mime );
+	$target_extension  = mime_to_extension( $target_mime );
+	$pathinfo          = pathinfo( $source_path );
+	$current_extension = strtolower( $pathinfo['extension'] ?? '' );
+	$is_same_extension = $current_extension === $target_extension
+		|| ( 'jpg' === $target_extension && 'jpeg' === $current_extension );
 
-	if ( '' === $target_ext ) {
-		return $source_path;
-	}
-
-	$pathinfo  = pathinfo( $source_path );
-	$current_e = strtolower( $pathinfo['extension'] ?? '' );
-
-	if ( $current_e === $target_ext ) {
-		return $source_path;
-	}
-
-	if ( ( 'jpg' === $current_e || 'jpeg' === $current_e ) && 'jpg' === $target_ext ) {
-		return $source_path;
-	}
-
-	return $pathinfo['dirname'] . '/' . $pathinfo['filename'] . '.' . $target_ext;
+	return '' === $target_extension || $is_same_extension
+		? $source_path
+		: $pathinfo['dirname'] . '/' . $pathinfo['filename'] . '.' . $target_extension;
 }
 
 /**
@@ -343,8 +334,8 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
 function run_bulk_cron(): void {
 	$dry_run = Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
 
-	$bp = Plugin::instance()->get_bulk_processor();
-	$bp->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
+	$bulk_processor = Plugin::instance()->get_bulk_processor();
+	$bulk_processor->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
 }
 
 /**

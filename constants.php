@@ -163,6 +163,24 @@ const CRON_BATCH_SIZE = 20;
 const TRIAL_BATCH_SIZE = 20;
 
 /**
+ * Batch sizes for the admin AJAX drivers: Bulk page steps and Trash bulk restores.
+ *
+ * @since 2.0.0
+ */
+const BULK_STEP_SIZE          = 5;
+const BULK_STEP_SIZE_MAX      = 50;
+const TRASH_RESTORE_BATCH     = 5;
+const TRASH_RESTORE_BATCH_MAX = 25;
+const TRASH_PAGE_SIZE         = 20;
+
+/**
+ * Recurrence of both cron events.
+ *
+ * @since 2.0.0
+ */
+const CRON_RECURRENCE = 'daily';
+
+/**
  * Nonce actions. The per-attachment ones take the attachment ID as a suffix.
  *
  * @since 2.0.0

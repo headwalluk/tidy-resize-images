@@ -67,7 +67,7 @@ function tri_plugin_activate(): void {
 
 	foreach ( array( Tidy_Resize_Images\CRON_HOOK_BULK, Tidy_Resize_Images\CRON_HOOK_TRASH ) as $tri_cron_hook ) {
 		if ( ! wp_next_scheduled( $tri_cron_hook ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', $tri_cron_hook );
+			wp_schedule_event( time() + HOUR_IN_SECONDS, Tidy_Resize_Images\CRON_RECURRENCE, $tri_cron_hook );
 		}
 	}
 }

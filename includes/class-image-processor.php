@@ -1,8 +1,9 @@
 <?php
 /**
- * Decides what to do with an image and (in M2.4) carries out the transform.
+ * Image_Processor class.
  *
  * @package Tidy_Resize_Images
+ * @since 0.1.0
  */
 
 namespace Tidy_Resize_Images;
@@ -10,28 +11,18 @@ namespace Tidy_Resize_Images;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Image processor.
+ * Decides what to do with an image (plan) and writes the transformed file to a temp path (execute).
  *
- * Two responsibilities, separated for testability:
- *
- * - `plan( $path, $rules )` — read the source, run the decision tree, return
- *   a Plan describing what *would* happen. No filesystem mutation. Cheap to
- *   call repeatedly.
- * - `execute( $plan, $path, $tmp_path )` — carry out the transform, write
- *   to a temp path, return a Result. The on-disk swap (replacing the source
- *   with the temp file) and the DB rewrites belong to Trash_Manager (M4)
- *   and Search_Replace (M6).
- *
- * The decision step flows through the `tri_format_decision` filter so a
- * future Expert mode (or any third-party plugin) can override the default
- * Simple/Auto rules without subclassing.
+ * The plan() method reads the source and runs the decision tree through the tri_format_decision filter,
+ * changing nothing. execute() encodes to a temp file and returns it; swapping it in, backups
+ * and URL rewrites happen in Attachment_Processor.
  *
  * @since 0.1.0
  */
 class Image_Processor {
 
 	/**
-	 * Capability detector — gates AVIF/HEIC behaviour.
+	 * Capability detector; decides whether AVIF and HEIC are available.
 	 *
 	 * @var Capabilities
 	 */
@@ -104,9 +95,9 @@ class Image_Processor {
 			);
 			$decision    = $this->skip_plan( 'excluded_mime' );
 		} else {
-			$lib         = new Image_Library( $source_path, $this->caps );
-			$source_meta = $lib->get_meta();
-			$lib->close();
+			$library     = new Image_Library( $source_path, $this->caps );
+			$source_meta = $library->get_meta();
+			$library->close();
 
 			if ( empty( $source_meta ) ) {
 				$decision = $this->skip_plan( 'source_unreadable' );
@@ -145,7 +136,7 @@ class Image_Processor {
 	 *   image/png    → has_alpha ? alpha-target : lossy-target  → convert (or recompress if same MIME)
 	 *   image/jpeg   → lossy-target (convert if different, else recompress at jpeg_quality)
 	 *   image/webp   → lossy-target (convert if different, else recompress at lossy_quality)
-	 *   image/heic   → convert to lossy-target (capability-gated; skip if no Imagick HEIC)
+	 *   image/heic   → convert to lossy-target (only with Imagick HEIC support; skip otherwise)
 	 *   image/gif    → animated ? skip : convert to lossy-target
 	 *   image/svg+xml→ skip (vector format; out of our scope)
 	 *
@@ -319,42 +310,27 @@ class Image_Processor {
 	 *                                   fallback is applicable.
 	 */
 	public function recompress_plan( array $plan, array $rules ): ?array {
-		// Only the convert path has a meaningful "recompress in source
-		// format" fallback — recompress plans already are the fallback.
-		if ( 'convert' !== ( $plan['action'] ?? '' ) ) {
-			return null;
-		}
-
-		$source_mime = (string) ( $plan['source_meta']['mime'] ?? '' );
-		$quality     = 0;
-		$supported   = true;
-
-		switch ( $source_mime ) {
-			case MIME_JPEG:
-				$quality = (int) ( $rules['jpeg_quality'] ?? 0 );
-				break;
-			case MIME_WEBP:
-				$quality = (int) ( $rules['lossy_quality'] ?? 0 );
-				break;
-			default:
-				$supported = false;
-		}
-
-		if ( ! $supported ) {
-			return null;
-		}
-
-		return array(
-			'action'      => 'recompress',
-			'target_mime' => $source_mime,
-			'quality'     => $quality,
-			'max_edge'    => $plan['max_edge'] ?? null,
-			'strip_exif'  => (bool) ( $plan['strip_exif'] ?? true ),
-			'reason'      => 'recompress_fallback',
-			'source_meta' => isset( $plan['source_meta'] ) && is_array( $plan['source_meta'] )
-				? $plan['source_meta']
-				: array(),
+		$fallback_plan = null;
+		$source_mime   = (string) ( $plan['source_meta']['mime'] ?? '' );
+		$qualities     = array(
+			MIME_JPEG => (int) ( $rules['jpeg_quality'] ?? 0 ),
+			MIME_WEBP => (int) ( $rules['lossy_quality'] ?? 0 ),
 		);
+
+		// A recompress plan is already the fallback, so only a convert plan has one.
+		if ( 'convert' === ( $plan['action'] ?? '' ) && array_key_exists( $source_mime, $qualities ) ) {
+			$fallback_plan = array(
+				'action'      => 'recompress',
+				'target_mime' => $source_mime,
+				'quality'     => $qualities[ $source_mime ],
+				'max_edge'    => $plan['max_edge'] ?? null,
+				'strip_exif'  => (bool) ( $plan['strip_exif'] ?? true ),
+				'reason'      => 'recompress_fallback',
+				'source_meta' => isset( $plan['source_meta'] ) && is_array( $plan['source_meta'] ) ? $plan['source_meta'] : array(),
+			);
+		}
+
+		return $fallback_plan;
 	}
 
 	/**
@@ -411,32 +387,32 @@ class Image_Processor {
 			$tmp_path = $this->generate_tmp_path( $target_mime );
 		}
 
-		$lib     = new Image_Library( $source_path, $this->caps );
-		$proceed = true;
+		$library      = new Image_Library( $source_path, $this->caps );
+		$can_continue = true;
 
-		if ( is_int( $max_edge ) && ! $lib->resize( $max_edge ) ) {
-			$err              = $lib->get_last_error();
-			$result['error']  = ! is_null( $err ) ? $err->get_error_message() : __( 'Resize failed.', 'tidy-resize-images' );
+		if ( is_int( $max_edge ) && ! $library->resize( $max_edge ) ) {
+			$error            = $library->get_last_error();
+			$result['error']  = ! is_null( $error ) ? $error->get_error_message() : __( 'Resize failed.', 'tidy-resize-images' );
 			$result['reason'] = 'resize_failed';
-			$proceed          = false;
+			$can_continue     = false;
 		}
 
 		$written = '';
 
-		if ( $proceed ) {
-			$written = $lib->encode( $target_mime, $quality, $strip_exif, $tmp_path );
+		if ( $can_continue ) {
+			$written = $library->encode( $target_mime, $quality, $strip_exif, $tmp_path );
 
 			if ( '' === $written ) {
-				$err              = $lib->get_last_error();
-				$result['error']  = ! is_null( $err ) ? $err->get_error_message() : __( 'Encode failed.', 'tidy-resize-images' );
+				$error            = $library->get_last_error();
+				$result['error']  = ! is_null( $error ) ? $error->get_error_message() : __( 'Encode failed.', 'tidy-resize-images' );
 				$result['reason'] = 'encode_failed';
-				$proceed          = false;
+				$can_continue     = false;
 			}
 		}
 
-		$lib->close();
+		$library->close();
 
-		if ( $proceed ) {
+		if ( $can_continue ) {
 			$output_filesize = filesize( $written );
 			$output_bytes    = is_int( $output_filesize ) ? $output_filesize : 0;
 
@@ -452,9 +428,9 @@ class Image_Processor {
 				$result['reason']        = 'result_larger_than_source';
 				$result['savings_bytes'] = $source_bytes - $output_bytes;
 			} else {
-				$output_lib  = new Image_Library( $written, $this->caps );
-				$output_meta = $output_lib->get_meta();
-				$output_lib->close();
+				$output_library = new Image_Library( $written, $this->caps );
+				$output_meta    = $output_library->get_meta();
+				$output_library->close();
 
 				$result['success']         = true;
 				$result['committed']       = true;
@@ -481,7 +457,7 @@ class Image_Processor {
 	 * snapshots. Old size entries don't record crop offset, so we mirror
 	 * WP's own regenerate behaviour and crop from centre.
 	 *
-	 * Always emits the derivative — no "is it smaller?" gate. Once the
+	 * Always emits the derivative, with no "is it smaller?" check. Once the
 	 * parent has been renamed, the equivalent-named derivative *must*
 	 * exist on disk for content references to keep resolving.
 	 *
@@ -523,35 +499,35 @@ class Image_Processor {
 			$tmp_path = $this->generate_tmp_path( $target_mime );
 		}
 
-		$lib     = new Image_Library( $source_path, $this->caps );
-		$proceed = true;
+		$library      = new Image_Library( $source_path, $this->caps );
+		$can_continue = true;
 
-		if ( ! $lib->resize_to_dims( $width, $height ) ) {
-			$err              = $lib->get_last_error();
-			$result['error']  = ! is_null( $err ) ? $err->get_error_message() : __( 'Derivative resize failed.', 'tidy-resize-images' );
+		if ( ! $library->resize_to_dims( $width, $height ) ) {
+			$error            = $library->get_last_error();
+			$result['error']  = ! is_null( $error ) ? $error->get_error_message() : __( 'Derivative resize failed.', 'tidy-resize-images' );
 			$result['reason'] = 'resize_failed';
-			$proceed          = false;
+			$can_continue     = false;
 		}
 
 		$written = '';
 
-		if ( $proceed ) {
-			$written = $lib->encode( $target_mime, $quality, $strip_exif, $tmp_path );
+		if ( $can_continue ) {
+			$written = $library->encode( $target_mime, $quality, $strip_exif, $tmp_path );
 
 			if ( '' === $written ) {
-				$err              = $lib->get_last_error();
-				$result['error']  = ! is_null( $err ) ? $err->get_error_message() : __( 'Derivative encode failed.', 'tidy-resize-images' );
+				$error            = $library->get_last_error();
+				$result['error']  = ! is_null( $error ) ? $error->get_error_message() : __( 'Derivative encode failed.', 'tidy-resize-images' );
 				$result['reason'] = 'encode_failed';
-				$proceed          = false;
+				$can_continue     = false;
 			}
 		}
 
-		$lib->close();
+		$library->close();
 
-		if ( $proceed ) {
-			$output_lib  = new Image_Library( $written, $this->caps );
-			$output_meta = $output_lib->get_meta();
-			$output_lib->close();
+		if ( $can_continue ) {
+			$output_library = new Image_Library( $written, $this->caps );
+			$output_meta    = $output_library->get_meta();
+			$output_library->close();
 
 			$result['success']     = true;
 			$result['committed']   = true;
@@ -623,17 +599,9 @@ class Image_Processor {
 	 * @return string Absolute path under the WP temp directory.
 	 */
 	private function generate_tmp_path( string $target_mime ): string {
-		$ext_map = array(
-			MIME_JPEG => 'jpg',
-			MIME_PNG  => 'png',
-			MIME_WEBP => 'webp',
-			MIME_AVIF => 'avif',
-			MIME_GIF  => 'gif',
-		);
+		$extension = mime_to_extension( $target_mime );
 
-		$ext = $ext_map[ $target_mime ] ?? 'tmp';
-
-		return get_temp_dir() . 'tri_' . wp_generate_uuid4() . '.' . $ext;
+		return get_temp_dir() . 'tri_' . wp_generate_uuid4() . '.' . ( '' === $extension ? 'tmp' : $extension );
 	}
 
 	/**
