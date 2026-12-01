@@ -10,7 +10,7 @@
 		return;
 	}
 
-	var cfg = window.triMediaLibrary;
+	var config = window.triMediaLibrary;
 
 	// data-tri-action → wp_ajax action name.
 	var AJAX_ACTIONS = {
@@ -54,9 +54,9 @@
 		var body = new URLSearchParams();
 		body.append( 'action', ajaxAction );
 		body.append( 'post_id', String( postId ) );
-		body.append( 'nonce', cfg.nonce );
+		body.append( 'nonce', config.nonce );
 
-		fetch( cfg.ajaxUrl, {
+		fetch( config.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
 			body: body
@@ -66,17 +66,17 @@
 			} )
 			.then( function ( data ) {
 				if ( ! data || ! data.success ) {
-					var msg = data && data.data && data.data.message
+					var message = data && data.data && data.data.message
 						? data.data.message
-						: cfg.i18n.failed;
-					throw new Error( msg );
+						: config.i18n.failed;
+					throw new Error( message );
 				}
 
 				applySuccess( link, actionType, data.data || {} );
 			} )
-			.catch( function ( err ) {
+			.catch( function ( error ) {
 				link.textContent = originalLabel;
-				window.alert( err && err.message ? err.message : cfg.i18n.failed );
+				window.alert( error && error.message ? error.message : config.i18n.failed );
 			} )
 			.finally( function () {
 				link.dataset.busy = '';
@@ -109,10 +109,10 @@
 				link.remove();
 			}
 		} else if ( actionType === 'optimize' ) {
-			// Reset the link label. The column update is the operator-
-			// visible feedback; we accept that the freshly-applicable
-			// "Restore Original" link won't appear until page refresh.
-			link.textContent = cfg.i18n.optimizeNow;
+			// The updated column shows the result; a new Restore Original link needs a refresh.
+			link.textContent = config.i18n.optimizeNow;
+		} else {
+			// Unknown action type: nothing to update.
 		}
 	}
 }() );

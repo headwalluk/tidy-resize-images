@@ -20,6 +20,27 @@
 
   // ===== Settings tabs ===================================================
 
+  // Format a byte count with 1024-based units, matching WordPress's size_format().
+  function formatBytes(byteCount) {
+    let result = byteCount + ' B';
+
+    if (byteCount >= 1024 * 1024 * 1024) {
+      result = trimZero(byteCount / 1024 / 1024 / 1024) + ' GB';
+    } else if (byteCount >= 1024 * 1024) {
+      result = trimZero(byteCount / 1024 / 1024) + ' MB';
+    } else if (byteCount >= 1024) {
+      result = trimZero(byteCount / 1024) + ' KB';
+    } else {
+      // Under 1 KB: whole bytes.
+    }
+
+    return result;
+  }
+
+  function trimZero(value) {
+    return value.toFixed(1).replace(/\.0$/, '');
+  }
+
   function initTabs(wrap) {
     if (!wrap) {
       return;
@@ -55,8 +76,8 @@
     }
 
     tabs.forEach(function (tab) {
-      tab.addEventListener('click', function (e) {
-        e.preventDefault();
+      tab.addEventListener('click', function (event) {
+        event.preventDefault();
         const tabName = tab.dataset.tab;
         window.location.hash = tabName;
         activateTab(tabName);
@@ -141,30 +162,11 @@
 
     const humanEl = wrap.querySelector('.tri-bytes-human');
 
-    // Mirror WordPress size_format()'s 1024-based units so the live hint
-    // matches the server-rendered range text on the same line.
-    function humanBytes(n) {
-      if (n >= 1024 * 1024 * 1024) {
-        return trimZero(n / 1024 / 1024 / 1024) + ' GB';
-      }
-      if (n >= 1024 * 1024) {
-        return trimZero(n / 1024 / 1024) + ' MB';
-      }
-      if (n >= 1024) {
-        return trimZero(n / 1024) + ' KB';
-      }
-      return n + ' B';
-    }
-
-    function trimZero(v) {
-      return v.toFixed(1).replace(/\.0$/, '');
-    }
-
     function refreshHuman(input) {
       if (humanEl && input) {
-        const n = parseInt(input.value, 10);
-        if (!isNaN(n)) {
-          humanEl.textContent = humanBytes(n);
+        const byteCount = parseInt(input.value, 10);
+        if (!isNaN(byteCount)) {
+          humanEl.textContent = formatBytes(byteCount);
         }
       }
     }
@@ -212,8 +214,8 @@
 
     const totals = { examined: 0, changed: 0, skipped: 0, errored: 0, bytes: 0 };
     const LOG_CAP = 200;
-    let stopped = false;
-    let running = false;
+    let isStopped = false;
+    let isRunning = false;
     let batchNum = 0;
     // >0 for a capped "trial" live run — stop after this many examined.
     let runCap = 0;
@@ -235,13 +237,13 @@
       }
     }
 
-    function setRunning(on) {
-      running = on;
+    function setRunning(isNowRunning) {
+      isRunning = isNowRunning;
       startButtons.forEach(function (btn) {
-        btn.disabled = on || 0 === totalCandidates;
+        btn.disabled = isNowRunning || 0 === totalCandidates;
       });
       if (stopBtn) {
-        stopBtn.disabled = !on;
+        stopBtn.disabled = !isNowRunning;
       }
     }
 
@@ -303,11 +305,11 @@
     }
 
     function derivativesBadge(count) {
-      const n = parseInt(count, 10) || 0;
-      if (n <= 0) {
+      const derivativeCount = parseInt(count, 10) || 0;
+      if (derivativeCount <= 0) {
         return '';
       }
-      return ' <span style="display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#dcdcde;color:#1d2327;border-radius:9px;">+' + n + ' deriv</span>';
+      return ' <span style="display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#dcdcde;color:#1d2327;border-radius:9px;">+' + derivativeCount + ' deriv</span>';
     }
 
     function actionBadge(action) {
@@ -326,13 +328,7 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
-    function formatBytes(n) {
-      if (n < 1024) return n + ' B';
-      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-      return (n / 1024 / 1024).toFixed(2) + ' MB';
-    }
-
-    function step(cursor, dry) {
+    function step(cursor, isDryRun) {
       // Shrink the final batch of a trial so we land exactly on the cap
       // instead of overshooting by up to a batch.
       const stepSize = window.triBulk.stepSize || 5;
@@ -346,7 +342,7 @@
       formData.append('nonce', window.triBulk.nonce);
       formData.append('cursor', String(cursor));
       formData.append('limit', String(limit));
-      if (dry) {
+      if (isDryRun) {
         formData.append('dry_run', '1');
       }
 
@@ -375,7 +371,7 @@
           updateBar();
           appendLog(data.log);
 
-          if (stopped) {
+          if (isStopped) {
             setStatus(window.triBulk.i18n.stopped);
             setRunning(false);
             return;
@@ -395,17 +391,17 @@
             return;
           }
 
-          return step(data.last_cursor, dry);
+          return step(data.last_cursor, isDryRun);
         })
-        .catch(function (err) {
-          setStatus(window.triBulk.i18n.errored + ' ' + (err && err.message ? err.message : ''));
+        .catch(function (error) {
+          setStatus(window.triBulk.i18n.errored + ' ' + (error && error.message ? error.message : ''));
           setRunning(false);
         });
     }
 
     startButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (running) {
+        if (isRunning) {
           return;
         }
         const mode = btn.dataset.mode;
@@ -425,7 +421,7 @@
         renderTotals();
         if (bar) bar.style.width = '0%';
         if (logBody) logBody.innerHTML = '';
-        stopped = false;
+        isStopped = false;
         batchNum = 0;
         runCap = cap;
         setRunning(true);
@@ -437,8 +433,8 @@
 
     if (stopBtn) {
       stopBtn.addEventListener('click', function () {
-        if (!running) return;
-        stopped = true;
+        if (!isRunning) return;
+        isStopped = true;
         setStatus(window.triBulk.i18n.processing + ' (' + window.triBulk.i18n.stopped.replace(/\.$/, '') + '…)');
       });
     }
@@ -451,7 +447,7 @@
       return;
     }
 
-    const cbAll = wrap.querySelector('.tri-trash-cb-all');
+    const selectAllCheckbox = wrap.querySelector('.tri-trash-cb-all');
     const buttons = wrap.querySelectorAll('.tri-trash-bulk-restore');
     const statusEl = wrap.querySelector('.tri-trash-bulk-status');
     const progress = wrap.querySelector('.tri-trash-bulk-progress');
@@ -461,7 +457,7 @@
       return;
     }
 
-    let running = false;
+    let isRunning = false;
 
     function rowBoxes() {
       return Array.prototype.slice.call(wrap.querySelectorAll('.tri-trash-cb'));
@@ -469,19 +465,19 @@
 
     function selectedIds() {
       return rowBoxes()
-        .filter(function (cb) {
-          return cb.checked;
+        .filter(function (checkbox) {
+          return checkbox.checked;
         })
-        .map(function (cb) {
-          return parseInt(cb.value, 10);
+        .map(function (checkbox) {
+          return parseInt(checkbox.value, 10);
         })
-        .filter(function (n) {
-          return n > 0;
+        .filter(function (id) {
+          return id > 0;
         });
     }
 
     function refreshButtons() {
-      const disabled = running || 0 === selectedIds().length;
+      const disabled = isRunning || 0 === selectedIds().length;
       buttons.forEach(function (btn) {
         btn.disabled = disabled;
       });
@@ -511,7 +507,7 @@
       window.location.href = url.toString();
     }
 
-    function runBatches(ids, protect) {
+    function runBatches(ids, isProtecting) {
       const batchSize = window.triTrash.batchSize || 5;
       const total = ids.length;
       let index = 0;
@@ -531,7 +527,7 @@
         const formData = new FormData();
         formData.append('action', 'tri_trash_bulk_restore');
         formData.append('nonce', window.triTrash.nonce);
-        formData.append('protect', protect ? '1' : '0');
+        formData.append('protect', isProtecting ? '1' : '0');
         batch.forEach(function (id) {
           formData.append('ids[]', String(id));
         });
@@ -565,22 +561,22 @@
       next();
     }
 
-    if (cbAll) {
-      cbAll.addEventListener('change', function () {
-        rowBoxes().forEach(function (cb) {
-          cb.checked = cbAll.checked;
+    if (selectAllCheckbox) {
+      selectAllCheckbox.addEventListener('change', function () {
+        rowBoxes().forEach(function (checkbox) {
+          checkbox.checked = selectAllCheckbox.checked;
         });
         refreshButtons();
       });
     }
 
-    wrap.addEventListener('change', function (e) {
-      if (e.target && e.target.classList && e.target.classList.contains('tri-trash-cb')) {
+    wrap.addEventListener('change', function (event) {
+      if (event.target && event.target.classList && event.target.classList.contains('tri-trash-cb')) {
         refreshButtons();
-        if (cbAll) {
+        if (selectAllCheckbox) {
           const all = rowBoxes();
-          cbAll.checked = all.length > 0 && all.every(function (cb) {
-            return cb.checked;
+          selectAllCheckbox.checked = all.length > 0 && all.every(function (checkbox) {
+            return checkbox.checked;
           });
         }
       }
@@ -588,7 +584,7 @@
 
     buttons.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (running) {
+        if (isRunning) {
           return;
         }
         const ids = selectedIds();
@@ -596,20 +592,20 @@
           setStatus(window.triTrash.i18n.none, false);
           return;
         }
-        const protect = '1' === btn.dataset.protect;
-        const tmpl = protect ? window.triTrash.i18n.confirmRestoreProtect : window.triTrash.i18n.confirmRestore;
-        if (!window.confirm(tmpl.replace('%d', String(ids.length)))) {
+        const isProtecting = '1' === btn.dataset.protect;
+        const template = isProtecting ? window.triTrash.i18n.confirmRestoreProtect : window.triTrash.i18n.confirmRestore;
+        if (!window.confirm(template.replace('%d', String(ids.length)))) {
           return;
         }
 
-        running = true;
+        isRunning = true;
         refreshButtons();
-        if (cbAll) cbAll.disabled = true;
-        rowBoxes().forEach(function (cb) {
-          cb.disabled = true;
+        if (selectAllCheckbox) selectAllCheckbox.disabled = true;
+        rowBoxes().forEach(function (checkbox) {
+          checkbox.disabled = true;
         });
 
-        runBatches(ids, protect);
+        runBatches(ids, isProtecting);
       });
     });
 
