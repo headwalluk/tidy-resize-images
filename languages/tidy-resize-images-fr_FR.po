@@ -16,15 +16,8 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: tidy-resize-images.php
-#: includes/class-admin-hooks.php:81
-#: includes/class-media-library-hooks.php:436
 msgid "Tidy Resize Images"
-msgstr "Redimensionner proprement les images"
-
-#. Plugin URI of the plugin
-#: tidy-resize-images.php
-msgid "https://github.com/headwalluk/tidy-resize-images"
-msgstr "https://github.com/headwalluk/tidy-resize-images"
+msgstr "Tidy Resize Images"
 
 #. Description of the plugin
 #: tidy-resize-images.php
@@ -36,742 +29,624 @@ msgstr "Gardez la médiathèque WordPress allégée. Redimensionnez les fichiers
 msgid "Paul Faulkner"
 msgstr "Paul Faulkner"
 
-#. Author URI of the plugin
-#: tidy-resize-images.php
-msgid "https://headwall-hosting.com/"
-msgstr "https://headwall-hosting.com/"
-
-#: admin-templates/bulk-page.php:24
-#: admin-templates/trash-page.php:19
+#: admin-templates/bulk-page.php:13
+#: admin-templates/trash-page.php:13
 msgid "You do not have permission to view this page."
 msgstr "Vous n'êtes pas autorisé à consulter cette page."
 
-#: admin-templates/bulk-page.php:37
-#: includes/class-admin-hooks.php:104
-msgid "Tidy Images — Bulk"
-msgstr "Nettoyer les images — En masse"
-
-#: admin-templates/bulk-page.php:42
+#: admin-templates/bulk-page.php:32
 msgid "Process existing attachments in your Media Library. The runner scans for image attachments that are not protected and have not previously been touched by this plugin, then resizes / converts / recompresses them according to your Settings."
 msgstr "Traitez les pièces jointes existantes de votre bibliothèque multimédia. Le script recherche les pièces jointes sous forme d'images qui ne sont pas protégées et qui n'ont pas encore été traitées par ce plugin, puis les redimensionne, les convertit ou les recompresse selon vos paramètres."
 
-#: admin-templates/bulk-page.php:49
+#: admin-templates/bulk-page.php:39
 msgid "Before running:"
 msgstr "Avant de courir :"
 
-#: admin-templates/bulk-page.php:61
+#: admin-templates/bulk-page.php:51
 msgid "Candidates ready to process:"
 msgstr "Candidats prêts à être traités :"
 
-#: admin-templates/bulk-page.php:63
+#: admin-templates/bulk-page.php:53
 msgid "Excludes attachments marked \"do not touch\" and those previously processed by this plugin."
 msgstr "À l'exception des pièces jointes portant la mention « Ne pas toucher » et de celles qui ont déjà été traitées par ce plugin."
 
-#: admin-templates/bulk-page.php:64
+#: admin-templates/bulk-page.php:54
 msgid "Dry-run setting:"
 msgstr "Paramètres de simulation :"
 
-#: admin-templates/bulk-page.php:65
+#: admin-templates/bulk-page.php:55
 msgid "on (use \"Run dry\" only)"
 msgstr "activé (utiliser uniquement « Run dry »)"
 
-#: admin-templates/bulk-page.php:65
+#: admin-templates/bulk-page.php:55
 msgid "off"
 msgstr "désactivé"
 
-#: admin-templates/bulk-page.php:66
+#: admin-templates/bulk-page.php:56
 msgid "Backup originals:"
 msgstr "Fichiers originaux de sauvegarde :"
 
-#: admin-templates/bulk-page.php:67
+#: admin-templates/bulk-page.php:57
 msgid "enabled"
 msgstr "activé"
 
-#: admin-templates/bulk-page.php:67
+#: admin-templates/bulk-page.php:57
 msgid "disabled — modifications will be irreversible"
 msgstr "désactivé — les modifications seront irréversibles"
 
-#: admin-templates/bulk-page.php:80
+#: admin-templates/bulk-page.php:70
 msgid "Run dry (preview)"
 msgstr "Fonctionnement à sec (aperçu)"
 
-#: admin-templates/bulk-page.php:81
+#: admin-templates/bulk-page.php:71
 msgid "Run live (modify files)"
 msgstr "Exécuter en direct (modifier les fichiers)"
 
-#: admin-templates/bulk-page.php:82
+#: admin-templates/bulk-page.php:72
 msgid "Stop"
 msgstr "Stop"
 
-#: admin-templates/bulk-page.php:117
+#: admin-templates/bulk-page.php:107
 msgid "Idle. Press a Run button to begin."
 msgstr "En attente. Appuyez sur un bouton « Démarrer » pour commencer."
 
-#: admin-templates/bulk-page.php:118
+#: admin-templates/bulk-page.php:108
 msgid "Examined"
 msgstr "Examiné"
 
-#: admin-templates/bulk-page.php:119
+#: admin-templates/bulk-page.php:109
 msgid "Changed"
 msgstr "Modifié"
 
-#: admin-templates/bulk-page.php:120
+#: admin-templates/bulk-page.php:110
 msgid "Skipped (planned / discarded / memo)"
 msgstr "Ignoré (prévu / rejeté / note)"
 
-#: admin-templates/bulk-page.php:121
+#: admin-templates/bulk-page.php:111
 msgid "Errored"
 msgstr "Une erreur s'est produite"
 
-#: admin-templates/bulk-page.php:122
+#: admin-templates/bulk-page.php:112
 msgid "Bytes saved"
 msgstr "Octets économisés"
 
-#: admin-templates/bulk-page.php:139
+#: admin-templates/bulk-page.php:129
 msgid "Log"
 msgstr "Journal"
 
-#: admin-templates/bulk-page.php:140
+#: admin-templates/bulk-page.php:130
 msgid "ID"
 msgstr "Numéro d'identification"
 
-#: admin-templates/bulk-page.php:141
+#: admin-templates/bulk-page.php:131
 msgid "Title"
 msgstr "Titre"
 
-#: admin-templates/bulk-page.php:142
+#: admin-templates/bulk-page.php:132
 msgid "Action"
 msgstr "Action"
 
-#: admin-templates/bulk-page.php:143
+#: admin-templates/bulk-page.php:133
 msgid "Reason"
 msgstr "Raison"
 
-#: admin-templates/bulk-page.php:144
-#: admin-templates/trash-page.php:270
+#: admin-templates/bulk-page.php:134
+#: admin-templates/trash-page.php:268
 msgid "Saved"
 msgstr "Enregistré"
 
-#: admin-templates/conflict-notice.php:26
-msgid "Tidy Resize Images:"
-msgstr "Redimensionner proprement les images :"
-
-#: admin-templates/conflict-notice.php:27
-msgid "detected the following image-optimization plugins active alongside this one. Running multiple image processors can cause unexpected behaviour. We will not deactivate them — your call."
-msgstr "Nous avons détecté que les plugins d'optimisation d'images suivants sont actifs en même temps que celui-ci. L'utilisation simultanée de plusieurs processeurs d'images peut entraîner des comportements inattendus. Nous ne les désactiverons pas — c'est à vous de décider."
-
-#: admin-templates/conflict-notice.php:29
+#: admin-templates/conflict-notice.php:33
 msgid "Visit Plugins to deactivate any that you no longer need."
 msgstr "Rendez-vous dans la section « Plugins » pour désactiver ceux dont vous n'avez plus besoin."
 
-#: admin-templates/settings-page.php:24
-#: admin-templates/settings-tabs/limits.php:25
+#: admin-templates/settings-page.php:13
+#: admin-templates/settings-tabs/limits.php:18
 msgid "Limits"
 msgstr "Limites"
 
-#: admin-templates/settings-page.php:25
-#: admin-templates/settings-tabs/format.php:96
+#: admin-templates/settings-page.php:14
+#: admin-templates/settings-tabs/format.php:80
 msgid "Format"
 msgstr "Format"
 
-#: admin-templates/settings-page.php:26
-#: admin-templates/settings-tabs/behaviour.php:54
+#: admin-templates/settings-page.php:15
+#: admin-templates/settings-tabs/behaviour.php:45
 msgid "Behaviour"
 msgstr "Comportement"
 
-#: admin-templates/settings-page.php:27
-#: admin-templates/settings-tabs/status.php:78
+#: admin-templates/settings-page.php:16
+#: admin-templates/settings-tabs/status.php:66
 msgid "Status"
 msgstr "Statut"
 
-#: admin-templates/settings-page.php:62
-msgid "This tab is being built — content lands in a subsequent milestone."
-msgstr "Cet onglet est en cours de création — son contenu sera ajouté lors d'une prochaine étape."
-
-#: admin-templates/settings-page.php:86
+#: admin-templates/settings-page.php:67
 msgid "Save Changes"
 msgstr "Enregistrer les modifications"
 
-#: admin-templates/settings-tabs/behaviour.php:55
+#: admin-templates/settings-tabs/behaviour.php:46
 msgid "Operational toggles that apply to every processing path (upload-time, bulk, WP-CLI)."
 msgstr "Paramètres opérationnels applicables à tous les modes de traitement (au moment du téléchargement, en masse, via WP-CLI)."
 
-#: admin-templates/settings-tabs/behaviour.php:63
+#: admin-templates/settings-tabs/behaviour.php:54
 msgid "Dry-run mode"
 msgstr "Mode simulation"
 
-#: admin-templates/settings-tabs/behaviour.php:66
+#: admin-templates/settings-tabs/behaviour.php:57
 msgid "Plan but do not modify anything"
 msgstr "Préparez-vous, mais ne modifiez rien"
 
-#: admin-templates/settings-tabs/behaviour.php:67
+#: admin-templates/settings-tabs/behaviour.php:58
 msgid "When enabled, every code path produces a report of what it would do without writing files or updating the database. Useful for previewing a bulk run before committing."
 msgstr "Lorsque cette option est activée, chaque chemin d'exécution génère un rapport décrivant les actions qu'il effectuerait sans enregistrer de fichiers ni mettre à jour la base de données. Cela s'avère utile pour prévisualiser une exécution en masse avant de la valider."
 
-#: admin-templates/settings-tabs/behaviour.php:73
+#: admin-templates/settings-tabs/behaviour.php:64
 msgid "Strip EXIF metadata"
 msgstr "Supprimer les métadonnées EXIF"
 
-#: admin-templates/settings-tabs/behaviour.php:76
+#: admin-templates/settings-tabs/behaviour.php:67
 msgid "Remove EXIF / XMP / IPTC on encode"
 msgstr "Supprimer les données EXIF / XMP / IPTC lors de l'encodage"
 
-#: admin-templates/settings-tabs/behaviour.php:77
+#: admin-templates/settings-tabs/behaviour.php:68
 msgid "Drops camera metadata (timestamps, GPS, device info) and authoring metadata from re-encoded images. Recommended for public sites — modest size savings and removes accidental information disclosure."
 msgstr "Supprime les métadonnées de l'appareil photo (horodatage, coordonnées GPS, informations sur l'appareil) ainsi que les métadonnées de création des images réencodées. Recommandé pour les sites publics : permet un gain de taille modeste et évite la divulgation accidentelle d'informations."
 
-#: admin-templates/settings-tabs/behaviour.php:83
+#: admin-templates/settings-tabs/behaviour.php:74
 msgid "Backup originals to Trash"
 msgstr "Envoyer les originaux vers la corbeille"
 
-#: admin-templates/settings-tabs/behaviour.php:86
+#: admin-templates/settings-tabs/behaviour.php:77
 msgid "Keep a restorable copy of every modified original"
 msgstr "Conservez une copie récupérable de chaque original modifié"
 
-#: admin-templates/settings-tabs/behaviour.php:87
+#: admin-templates/settings-tabs/behaviour.php:78
 msgid "Originals are moved to wp-content/uploads/tri-trash/ and can be restored from the Trash admin page or via WP-CLI. Highly recommended — disabling this means modifications are irreversible."
 msgstr "Les fichiers originaux sont déplacés vers wp-content/uploads/tri-trash/ et peuvent être restaurés depuis la page d'administration de la corbeille ou via WP-CLI. Fortement recommandé : si vous désactivez cette option, les modifications seront irréversibles."
 
-#: admin-templates/settings-tabs/behaviour.php:94
+#: admin-templates/settings-tabs/behaviour.php:85
 msgid "Trash retention"
 msgstr "Rétention des déchets"
 
-#: admin-templates/settings-tabs/behaviour.php:98
+#: admin-templates/settings-tabs/behaviour.php:89
 msgid "days"
 msgstr "jours"
 
-#: admin-templates/settings-tabs/behaviour.php:119
+#: admin-templates/settings-tabs/behaviour.php:110
 msgid "Always skip these MIME types"
 msgstr "Ignorer systématiquement ces types MIME"
 
-#: admin-templates/settings-tabs/behaviour.php:121
+#: admin-templates/settings-tabs/behaviour.php:112
 msgid "The image processor will refuse to touch sources of these MIME types regardless of other settings. Defaults: SVG and GIF (vector and animated formats are out of v1 scope)."
 msgstr "Le processeur d'images refusera de traiter les fichiers de ces types MIME, quels que soient les autres paramètres. Par défaut : SVG et GIF (les formats vectoriels et animés ne sont pas pris en charge par la version 1)."
 
-#: admin-templates/settings-tabs/behaviour.php:131
+#: admin-templates/settings-tabs/behaviour.php:122
 msgid "rewrite raw + JSON-escaped URLs in post body content"
 msgstr "Réécrire les URL brutes et celles avec échappement JSON dans le corps de la requête POST"
 
-#: admin-templates/settings-tabs/behaviour.php:134
+#: admin-templates/settings-tabs/behaviour.php:125
 msgid "rewrite serialised + JSON meta values (Elementor, ACF, etc.)"
 msgstr "Réécrire les valeurs de métadonnées sérialisées et au format JSON (Elementor, ACF, etc.)"
 
-#: admin-templates/settings-tabs/behaviour.php:140
+#: admin-templates/settings-tabs/behaviour.php:131
 msgid "Search-replace scope"
 msgstr "Portée de la fonction « Rechercher-Remplacer »"
 
-#: admin-templates/settings-tabs/behaviour.php:142
+#: admin-templates/settings-tabs/behaviour.php:133
 msgid "When the processor renames a file (e.g. PNG → WebP), references in these tables are rewritten. Disable a scope only if you know references will be updated by another mechanism. wp_options and multisite tables are out of v1 scope."
 msgstr "Lorsque le processeur renomme un fichier (par exemple, PNG → WebP), les références contenues dans ces tables sont réécrites. Ne désactivez une portée que si vous savez que les références seront mises à jour par un autre mécanisme. Les tables wp_options et multisite ne relèvent pas de la portée v1."
 
-#: admin-templates/settings-tabs/format.php:75
+#: admin-templates/settings-tabs/format.php:59
 msgid "not supported on this server"
 msgstr "n'est pas pris en charge sur ce serveur"
 
-#: admin-templates/settings-tabs/format.php:97
+#: admin-templates/settings-tabs/format.php:81
 msgid "Choose the target format for converted and recompressed images. Simple/Auto mode is the only mode in v1 — Expert mode (a from→to mapping matrix) is planned."
 msgstr "Choisissez le format de destination pour les images converties et recompressées. Le mode Simple/Auto est le seul mode disponible dans la version 1 — le mode Expert (une matrice de correspondance « de → vers ») est prévu."
 
-#: admin-templates/settings-tabs/format.php:115
+#: admin-templates/settings-tabs/format.php:99
 msgid "Lossy target format"
 msgstr "Format cible avec perte"
 
-#: admin-templates/settings-tabs/format.php:117
+#: admin-templates/settings-tabs/format.php:101
 msgid "Used when converting PNG-without-alpha, HEIC, and static GIF. JPEG and WebP sources are always recompressed in place."
 msgstr "À utiliser lors de la conversion de fichiers PNG sans canal alpha, HEIC et GIF statiques. Les fichiers JPEG et WebP sont toujours recompressés sur place."
 
-#: admin-templates/settings-tabs/format.php:124
+#: admin-templates/settings-tabs/format.php:108
 msgid "Lossy quality"
 msgstr "Qualité avec perte"
 
-#: admin-templates/settings-tabs/format.php:128
+#: admin-templates/settings-tabs/format.php:112
 msgid "Encoder quality 1–100. Lower = smaller file, more visible artefacts."
 msgstr "Qualité d'encodage : 1–100. Plus la valeur est faible, plus le fichier est petit, mais plus les artefacts sont visibles."
 
-#: admin-templates/settings-tabs/format.php:144
+#: admin-templates/settings-tabs/format.php:128
 msgid "Alpha-preserving target format"
 msgstr "Format de destination conservant les lettres majuscules"
 
-#: admin-templates/settings-tabs/format.php:146
+#: admin-templates/settings-tabs/format.php:130
 msgid "Used when the source has a meaningful alpha channel (PNG, AVIF, HEIC). Selecting \"PNG (keep)\" leaves alpha sources untouched."
 msgstr "À utiliser lorsque la source dispose d'un canal alpha significatif (PNG, AVIF, HEIC). En sélectionnant « PNG (conserver) », les sources alpha ne sont pas modifiées."
 
-#: admin-templates/settings-tabs/format.php:153
+#: admin-templates/settings-tabs/format.php:137
 msgid "Alpha-preserving quality"
 msgstr "Qualité préservant l'alpha"
 
-#: admin-templates/settings-tabs/format.php:157
+#: admin-templates/settings-tabs/format.php:141
 msgid "Encoder quality 1–100. Higher than lossy quality is recommended — alpha-bearing images are usually graphics where artefacts are more visible."
 msgstr "Qualité d'encodage : 1 à 100. Il est recommandé d'opter pour une qualité supérieure à « lossy » ; les images avec canal alpha sont généralement des graphiques sur lesquels les artefacts sont plus visibles."
 
-#: admin-templates/settings-tabs/format.php:164
+#: admin-templates/settings-tabs/format.php:148
 msgid "JPEG recompression quality"
 msgstr "Qualité de recompression JPEG"
 
-#: admin-templates/settings-tabs/format.php:168
+#: admin-templates/settings-tabs/format.php:152
 msgid "Quality used when recompressing JPEG sources in place (no format change)."
 msgstr "Qualité utilisée lors de la recompression sur place des fichiers JPEG (sans changement de format)."
 
-#: admin-templates/settings-tabs/format.php:176
+#: admin-templates/settings-tabs/format.php:160
 msgid "Expert mode"
 msgstr "Mode expert"
 
-#: admin-templates/settings-tabs/format.php:177
+#: admin-templates/settings-tabs/format.php:161
 msgid "Coming soon."
 msgstr "À venir."
 
-#: admin-templates/settings-tabs/format.php:178
+#: admin-templates/settings-tabs/format.php:162
 msgid "Expert mode will replace the Simple/Auto decision tree with a from→to mapping matrix, so you can configure per-source-MIME outcomes (e.g. \"JPEG → AVIF for sources over 2 MB, otherwise recompress JPEG in place\"). Simple/Auto mode covers most use cases; Expert mode is for power users who want full control."
 msgstr "Le mode Expert remplace l'arbre de décision « Simple/Auto » par une matrice de correspondance « de → vers », ce qui vous permet de configurer les résultats en fonction du type MIME de la source (par exemple : « JPEG → AVIF pour les fichiers de plus de 2 Mo, sinon recompresser le JPEG sur place »). Le mode « Simple/Auto » couvre la plupart des cas d'utilisation ; le mode Expert est destiné aux utilisateurs avancés qui souhaitent un contrôle total."
 
-#: admin-templates/settings-tabs/limits.php:26
+#: admin-templates/settings-tabs/limits.php:19
 msgid "Set the dimensional and file-size thresholds at which images become candidates for processing. These thresholds drive the bulk scanner — they are not enforced as caps on otherwise-good images."
 msgstr "Définissez les seuils de dimensions et de taille de fichier à partir desquels les images sont prises en compte pour le traitement. Ces seuils régissent le fonctionnement du scanner en masse ; ils ne s'appliquent pas comme des limites maximales aux images qui seraient par ailleurs de bonne qualité."
 
-#: admin-templates/settings-tabs/limits.php:35
+#: admin-templates/settings-tabs/limits.php:28
 msgid "Max longest edge"
 msgstr "Longueur maximale du côté le plus long"
 
-#: admin-templates/settings-tabs/limits.php:39
+#: admin-templates/settings-tabs/limits.php:32
 msgid "pixels"
 msgstr "pixels"
 
 #. translators: 1: min, 2: max
-#: admin-templates/settings-tabs/limits.php:43
+#: admin-templates/settings-tabs/limits.php:36
 #, php-format
 msgid "Images whose longest side exceeds this value are proportionally resized. Range: %1$d – %2$d px."
 msgstr "Les images dont le côté le plus long dépasse cette valeur sont redimensionnées proportionnellement. Plage : %1$d – %2$d px."
 
-#: admin-templates/settings-tabs/limits.php:102
+#: admin-templates/settings-tabs/limits.php:95
 msgid "Max file size"
 msgstr "Taille maximale du fichier"
 
-#: admin-templates/settings-tabs/limits.php:106
+#: admin-templates/settings-tabs/limits.php:99
 msgid "bytes"
 msgstr "octets"
 
 #. translators: 1: human-readable current value, 2: human-readable min, 3: human-readable max
-#: admin-templates/settings-tabs/limits.php:88
+#: admin-templates/settings-tabs/limits.php:81
 #, php-format
 msgid "Images larger than this become candidates for re-encoding. Current value: %1$s. Range: %2$s – %3$s."
 msgstr "Les images dont la taille dépasse cette limite sont susceptibles d'être réencodées. Valeur actuelle : %1$s. Plage : %2$s – %3$s."
 
-#: admin-templates/settings-tabs/status.php:79
+#: admin-templates/settings-tabs/status.php:67
 msgid "Read-only summary of capabilities, counts, and runtime debug values."
 msgstr "Résumé en lecture seule des capacités, des compteurs et des valeurs de débogage d'exécution."
 
-#: admin-templates/settings-tabs/status.php:92
+#: admin-templates/settings-tabs/status.php:80
 msgid "Backends"
 msgstr "Back-ends"
 
-#: admin-templates/settings-tabs/status.php:120
+#: admin-templates/settings-tabs/status.php:108
 msgid "MIME type"
 msgstr "MIME type"
 
-#: admin-templates/settings-tabs/status.php:121
+#: admin-templates/settings-tabs/status.php:109
 msgid "GD"
 msgstr "Bonjour"
 
-#: admin-templates/settings-tabs/status.php:122
+#: admin-templates/settings-tabs/status.php:110
 msgid "Imagick"
 msgstr "Imagick"
 
-#: admin-templates/settings-tabs/status.php:130
+#: admin-templates/settings-tabs/status.php:118
 msgid "Counts"
 msgstr "Nombre"
 
-#: admin-templates/settings-tabs/status.php:139
+#: admin-templates/settings-tabs/status.php:127
 msgid "Total attachments"
 msgstr "Nombre total de pièces jointes"
 
-#: admin-templates/settings-tabs/status.php:141
-msgid "Processed by Tidy Images"
-msgstr "Traité par Tidy Images"
-
-#: admin-templates/settings-tabs/status.php:143
+#: admin-templates/settings-tabs/status.php:132
 msgid "Protected (do not touch)"
 msgstr "Réservé (ne pas toucher)"
 
-#: admin-templates/settings-tabs/status.php:145
+#: admin-templates/settings-tabs/status.php:134
 msgid "Has trash backup"
 msgstr "La corbeille est pleine"
 
-#: admin-templates/settings-tabs/status.php:147
+#: admin-templates/settings-tabs/status.php:136
 msgid "Conversion skipped (result-larger memo)"
 msgstr "Conversion ignorée (mémo de résultat plus grand)"
 
-#: admin-templates/settings-tabs/status.php:161
+#: admin-templates/settings-tabs/status.php:150
 msgid "Debug"
 msgstr "Débogage"
 
-#: admin-templates/settings-tabs/status.php:162
+#: admin-templates/settings-tabs/status.php:151
 msgid "Settings hash:"
 msgstr "Hachage des paramètres :"
 
-#: admin-templates/settings-tabs/status.php:164
+#: admin-templates/settings-tabs/status.php:153
 msgid "Failed-conversion memoisation markers are invalidated automatically when this hash changes. Useful for confirming that a settings change has actually altered the encoding-affecting subset of options."
 msgstr "Les marqueurs de mémorisation des conversions ayant échoué sont automatiquement invalidés lorsque ce hachage change. Cela permet de vérifier qu'une modification des paramètres a bien affecté le sous-ensemble d'options ayant une incidence sur l'encodage."
 
-#: admin-templates/trash-page.php:32
-#: includes/class-admin-hooks.php:113
-msgid "Tidy Images — Trash"
-msgstr "Images — Corbeille"
-
-#: admin-templates/trash-page.php:51
+#: admin-templates/trash-page.php:48
 msgid "Restore failed — see the error log."
 msgstr "Échec de la restauration — consultez le journal des erreurs."
 
-#: admin-templates/trash-page.php:76
+#: admin-templates/trash-page.php:73
 msgid "Backup purged."
 msgstr "Sauvegarde supprimée."
 
-#: admin-templates/trash-page.php:79
-msgid "Purge failed — see the error log."
-msgstr "Échec de la purge — consultez le journal des erreurs."
-
-#: admin-templates/trash-page.php:143
+#: admin-templates/trash-page.php:139
 msgid "Filename changed."
 msgstr "Le nom du fichier a été modifié."
 
 #. translators: %s: signed percentage like "40.6%" or "-3.2%"
-#: admin-templates/trash-page.php:212
+#: admin-templates/trash-page.php:208
 #, php-format
 msgid "(%s%%)"
 msgstr "(%s%%)"
 
-#: admin-templates/trash-page.php:219
+#: admin-templates/trash-page.php:216
 msgid "Restore"
 msgstr "Restaurer"
 
-#: admin-templates/trash-page.php:224
+#: admin-templates/trash-page.php:222
 msgid "Permanently delete this backup? Cannot be undone."
 msgstr "Souhaitez-vous supprimer définitivement cette sauvegarde ? Cette action ne peut pas être annulée."
 
-#: admin-templates/trash-page.php:225
+#: admin-templates/trash-page.php:223
 msgid "Purge"
 msgstr "Purge"
 
-#: admin-templates/trash-page.php:266
+#: admin-templates/trash-page.php:264
 msgid "Thumbnail"
 msgstr "Vignette"
 
-#: admin-templates/trash-page.php:267
+#: admin-templates/trash-page.php:265
 msgid "Attachment"
 msgstr "Pièce jointe"
 
-#: admin-templates/trash-page.php:268
+#: admin-templates/trash-page.php:266
 msgid "Original"
 msgstr "Original"
 
-#: admin-templates/trash-page.php:269
+#: admin-templates/trash-page.php:267
 msgid "Current"
 msgstr "Actuel"
 
-#: admin-templates/trash-page.php:271
+#: admin-templates/trash-page.php:269
 msgid "Trashed at"
 msgstr "Fin de soirée à"
 
-#: admin-templates/trash-page.php:272
+#: admin-templates/trash-page.php:270
 msgid "Actions"
 msgstr "Actions"
 
-#: includes/class-admin-hooks.php:82
-msgid "Tidy Images"
-msgstr "Des images bien rangées"
-
-#: includes/class-admin-hooks.php:95
-msgid "Tidy Resize Images — Settings"
-msgstr "Redimensionner les images — Paramètres"
-
-#: includes/class-admin-hooks.php:96
+#: includes/class-admin-hooks.php:80
 msgid "Settings"
 msgstr "Paramètres"
 
-#: includes/class-admin-hooks.php:105
+#: includes/class-admin-hooks.php:90
 msgid "Bulk"
 msgstr "En vrac"
 
-#: includes/class-admin-hooks.php:114
+#: includes/class-admin-hooks.php:100
 msgid "Trash"
 msgstr "Épais"
 
-#: includes/class-admin-hooks.php:222
-#: includes/class-admin-hooks.php:248
-#: includes/class-admin-hooks.php:284
-#: includes/class-media-library-hooks.php:957
+#: includes/class-admin-hooks.php:208
+#: includes/class-admin-hooks.php:234
+#: includes/class-admin-hooks.php:268
+#: includes/class-media-library-hooks.php:699
 msgid "Insufficient permissions."
 msgstr "Droits d'accès insuffisants."
 
-#: includes/class-admin-hooks.php:362
+#: includes/class-admin-hooks.php:316
 msgid "You do not have permission to perform this action."
 msgstr "Vous n'êtes pas autorisé(e) à effectuer cette action."
 
-#: includes/class-admin-hooks.php:368
-#: includes/class-media-library-hooks.php:965
+#: includes/class-admin-hooks.php:322
+#: includes/class-media-library-hooks.php:705
 msgid "Missing attachment ID."
 msgstr "Identifiant de pièce jointe manquant."
 
-#: includes/class-admin-hooks.php:374
+#: includes/class-admin-hooks.php:326
 msgid "Security check failed. Refresh the Trash page and try again."
 msgstr "Le contrôle de sécurité a échoué. Actualisez la page « Corbeille » et réessayez."
 
-#: includes/class-admin-hooks.php:436
+#: includes/class-admin-hooks.php:390
 msgid "Starting…"
 msgstr "C'est parti…"
 
-#: includes/class-admin-hooks.php:437
+#: includes/class-admin-hooks.php:391
 msgid "Processing…"
 msgstr "Traitement en cours…"
 
-#: includes/class-admin-hooks.php:438
+#: includes/class-admin-hooks.php:392
 msgid "Done."
 msgstr "C'est fait."
 
-#: includes/class-admin-hooks.php:439
+#: includes/class-admin-hooks.php:393
 msgid "Stopped."
 msgstr "Arrêté."
 
-#: includes/class-admin-hooks.php:440
+#: includes/class-admin-hooks.php:394
 msgid "Error."
 msgstr "Erreur."
 
-#: includes/class-admin-hooks.php:441
+#: includes/class-admin-hooks.php:395
 msgid "No attachments need processing."
 msgstr "Aucune pièce jointe ne doit être traitée."
 
-#: includes/class-admin-hooks.php:442
+#: includes/class-admin-hooks.php:396
 msgid "Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour."
 msgstr "Vous souhaitez lancer un traitement groupé en temps réel ? Les fichiers originaux seront sauvegardés dans la corbeille, sauf si vous avez désactivé les sauvegardes dans Paramètres → Comportement."
 
 #. translators: %d: attachment ID
-#: includes/class-bulk-processor.php:220
+#: includes/class-bulk-processor.php:180
 #, php-format
 msgid "Attachment %d"
 msgstr "Pièce jointe %d"
 
 #. translators: %s: file path
-#: includes/class-image-library.php:137
+#: includes/class-image-library.php:133
 #, php-format
 msgid "Source image is not readable: %s"
 msgstr "L'image source n'est pas lisible : %s"
 
 #. translators: %s: file path
-#: includes/class-image-library.php:150
+#: includes/class-image-library.php:146
 #, php-format
 msgid "File is not a recognised image: %s"
 msgstr "Le fichier n'est pas une image reconnue : %s"
 
-#: includes/class-image-library.php:299
+#: includes/class-image-library.php:297
 msgid "Image editor returned no path."
 msgstr "L'éditeur d'images n'a renvoyé aucun chemin d'accès."
 
-#: includes/class-image-library.php:308
+#: includes/class-image-library.php:306
 msgid "Encoded successfully but EXIF strip failed."
 msgstr "L'encodage s'est déroulé avec succès, mais l'extraction des données EXIF a échoué."
 
-#: includes/class-image-processor.php:562
+#: includes/class-image-processor.php:395
 msgid "Resize failed."
 msgstr "Le redimensionnement a échoué."
 
-#: includes/class-image-processor.php:574
+#: includes/class-image-processor.php:407
 msgid "Encode failed."
 msgstr "L'encodage a échoué."
 
-#: admin-templates/trash-page.php:45
-msgid "Original restored. Tidy will treat this image as a fresh candidate on the next bulk run."
-msgstr "Fichier original restauré. Tidy traitera cette image comme une nouvelle entrée lors du prochain traitement groupé."
-
-#: admin-templates/trash-page.php:48
-msgid "Original restored and marked do-not-touch. Tidy will skip this image on future runs."
-msgstr "Original restauré et portant la mention « Ne pas toucher ». Tidy ignorera cette image lors des prochains traitements."
-
-#: admin-templates/trash-page.php:218
-msgid "Put the original file back. Tidy will treat this attachment as a fresh candidate on the next bulk run."
-msgstr "Remettez le fichier d'origine à sa place. Tidy considérera cette pièce jointe comme un nouveau candidat lors de la prochaine exécution groupée."
-
-#: admin-templates/trash-page.php:221
-msgid "Put the original file back AND mark this attachment do-not-touch so Tidy never modifies it again."
-msgstr "Remettez le fichier d'origine à sa place ET marquez cette pièce jointe comme « ne pas modifier » afin que Tidy ne la modifie plus jamais."
-
-#: admin-templates/trash-page.php:222
+#: admin-templates/trash-page.php:220
 msgid "Restore & protect"
 msgstr "Restaurer et protéger"
 
-#: includes/class-media-library-hooks.php:67
-#: includes/class-media-library-hooks.php:75
-msgid "Tidy"
-msgstr "Nettoyer"
-
-#: includes/class-media-library-hooks.php:144
-#: includes/class-media-library-hooks.php:470
-msgid "Protected — Tidy will never modify this file."
-msgstr "Protégé — Tidy ne modifiera jamais ce fichier."
-
-#. translators: %s: human-readable timestamp like "2026-05-04 18:32:11 BST"
-#: includes/class-media-library-hooks.php:154
-#, php-format
-msgid "Processed by Tidy on %s."
-msgstr "Traité par Tidy le %s."
-
-#: includes/class-media-library-hooks.php:161
-msgid "Original is in the Tidy trash and can be restored."
-msgstr "L'original se trouve dans la corbeille de Tidy et peut être restauré."
-
-#. translators: 1: target MIME e.g. image/webp, 2: machine reason
-#: includes/class-media-library-hooks.php:174
-#, php-format
-msgid "Tidy tried to convert this to %1$s but the result was no smaller (%2$s). It will be skipped on future runs unless settings change."
-msgstr "Tidy a tenté de convertir cette valeur en %1$s, mais le résultat n'était pas plus court (%2$s). Elle sera ignorée lors des prochaines exécutions, sauf si les paramètres sont modifiés."
-
-#: includes/class-media-library-hooks.php:179
-msgid "Tidy will skip this attachment on future runs (a previous attempt produced no benefit)."
-msgstr "Tidy ignorera cette pièce jointe lors des prochaines exécutions (une tentative précédente n'a donné aucun résultat)."
-
-#: includes/class-media-library-hooks.php:238
-#: includes/class-media-library-hooks.php:785
+#: includes/class-media-library-hooks.php:173
+#: includes/class-media-library-hooks.php:566
 msgid "Unprotect"
 msgstr "Déverrouiller"
 
-#: includes/class-media-library-hooks.php:239
-#: includes/class-media-library-hooks.php:786
+#: includes/class-media-library-hooks.php:173
+#: includes/class-media-library-hooks.php:567
 msgid "Protect"
 msgstr "Protéger"
 
-#: includes/class-media-library-hooks.php:971
+#: includes/class-media-library-hooks.php:711
 msgid "Attachment not found."
 msgstr "Pièce jointe introuvable."
 
-#: includes/class-media-library-hooks.php:233
-#: includes/class-media-library-hooks.php:914
+#: includes/class-media-library-hooks.php:170
+#: includes/class-media-library-hooks.php:677
 msgid "Optimize Now"
 msgstr "Optimiser maintenant"
 
-#: includes/class-media-library-hooks.php:251
+#: includes/class-media-library-hooks.php:177
 msgid "Restore Original"
 msgstr "Restaurer l'original"
 
-#: includes/class-media-library-hooks.php:283
-#: includes/class-media-library-hooks.php:535
-msgid "Tidy: Protect"
-msgstr "Tidy : Protéger"
-
-#: includes/class-media-library-hooks.php:284
-msgid "Tidy: Unprotect"
-msgstr "Nettoyer : Déverrouiller"
-
-#. translators: %d: number of attachments protected
-#: includes/class-media-library-hooks.php:389
-#, php-format
-msgid "%d attachment marked as protected by Tidy."
-msgid_plural "%d attachments marked as protected by Tidy."
-msgstr[0] "%d pièce jointe marquée comme protégée par Tidy."
-msgstr[1] "%d pièces jointes marquées comme protégées par Tidy."
-
 #. translators: %d: number of attachments unprotected
-#: includes/class-media-library-hooks.php:401
+#: includes/class-media-library-hooks.php:275
 #, php-format
 msgid "%d attachment unprotected."
 msgid_plural "%d attachments unprotected."
 msgstr[0] "%d pièce jointe non protégée."
 msgstr[1] "%d pièces jointes non protégées."
 
-#: includes/class-media-library-hooks.php:478
+#: includes/class-media-library-hooks.php:340
 msgid "Recent activity"
 msgstr "Activité récente"
 
-#: includes/class-media-library-hooks.php:484
-msgid "No Tidy activity yet for this attachment."
-msgstr "Aucune activité Tidy n'a encore été enregistrée pour cette pièce jointe."
-
-#: includes/class-media-library-hooks.php:546
-msgid "Tidy will never modify this file."
-msgstr "Tidy ne modifiera jamais ce fichier."
-
-#: includes/class-media-library-hooks.php:548
+#: includes/class-media-library-hooks.php:390
 msgid "Marks the attachment as do-not-touch. Bulk runs and the upload handler will skip it."
 msgstr "Marque la pièce jointe comme « ne pas modifier ». Les traitements en masse et le gestionnaire de téléchargement l'ignoreront."
 
-#: includes/class-media-library-hooks.php:679
+#: includes/class-media-library-hooks.php:484
 msgid "Optimised"
 msgstr "Optimisé"
 
-#: includes/class-media-library-hooks.php:682
+#: includes/class-media-library-hooks.php:487
 msgid "Discarded"
 msgstr "Écarté"
 
-#: includes/class-media-library-hooks.php:685
+#: includes/class-media-library-hooks.php:490
 msgid "Skipped"
 msgstr "Ignoré"
 
-#: includes/class-media-library-hooks.php:688
+#: includes/class-media-library-hooks.php:493
 msgid "Error"
 msgstr "Erreur"
 
-#: includes/class-media-library-hooks.php:691
+#: includes/class-media-library-hooks.php:496
 msgid "Planned (dry-run)"
 msgstr "Prévu (simulation)"
 
 #. translators: 1: human-readable bytes saved, 2: percentage
-#: includes/class-media-library-hooks.php:706
+#: includes/class-media-library-hooks.php:516
 #, php-format
 msgid "saved %1$s (%2$s%%)"
 msgstr "économisé %1$s (%2$s%%)"
 
-#: includes/class-media-library-hooks.php:811
+#: includes/class-media-library-hooks.php:589
 msgid "This attachment is protected. Unprotect it first to optimise."
 msgstr "Cette pièce jointe est protégée. Veuillez d'abord la déprotéger pour l'optimiser."
 
-#: includes/class-media-library-hooks.php:848
+#: includes/class-media-library-hooks.php:626
 msgid "No backup is available for this attachment."
 msgstr "Il n'y a pas de sauvegarde disponible pour cette pièce jointe."
 
-#: includes/class-media-library-hooks.php:859
+#: includes/class-media-library-hooks.php:635
 msgid "Restore failed. The original file may be missing from the trash directory."
 msgstr "La restauration a échoué. Le fichier d'origine est peut-être introuvable dans la corbeille."
 
-#: includes/class-media-library-hooks.php:913
-msgid "Tidy could not complete that action. Please refresh the page and try again."
-msgstr "Tidy n'a pas pu effectuer cette action. Veuillez actualiser la page et réessayer."
-
-#: includes/class-image-processor.php:674
+#: includes/class-image-processor.php:507
 msgid "Derivative resize failed."
 msgstr "Le redimensionnement du dérivé a échoué."
 
-#: includes/class-image-processor.php:686
+#: includes/class-image-processor.php:519
 msgid "Derivative encode failed."
 msgstr "Échec de l'encodage dérivé."
 
-#: admin-templates/bulk-page.php:50
+#: admin-templates/bulk-page.php:40
 msgid "mark logos and brand artwork as \"do not touch\" using the Protect row action in the Media Library. Auto mode applies the same compression rules to every attachment regardless of visual sensitivity. Always run a dry-run first to preview decisions."
 msgstr "Marquez les logos et les visuels de marque comme « à ne pas modifier » à l'aide de l'action de ligne « Protéger » dans la bibliothèque multimédia. Le mode automatique applique les mêmes règles de compression à toutes les pièces jointes, quelle que soit leur sensibilité visuelle. Effectuez toujours un test préalable pour prévisualiser les résultats."
 
 #. translators: %d: number of images processed in a trial run.
-#: admin-templates/bulk-page.php:86
+#: admin-templates/bulk-page.php:76
 #, php-format
 msgid "Run a trial (live, first %d)"
 msgstr "Lancer un essai (en direct, les %d premiers)"
 
 #. translators: %d: number of images processed in a trial run.
-#: admin-templates/bulk-page.php:95
+#: admin-templates/bulk-page.php:85
 #, php-format
 msgid "Nervous about a full run? A trial modifies just the first %d candidates so you can check the results. Originals go to Trash (unless backups are disabled), so you can Bulk-Restore them and adjust your Settings before committing to the full pass."
 msgstr "Vous hésitez à lancer un traitement complet ? Un traitement d'essai ne modifie que les %d premiers candidats, ce qui vous permet de vérifier les résultats. Les originaux sont envoyés dans la corbeille (sauf si les sauvegardes sont désactivées) ; vous pouvez donc les restaurer en bloc et ajuster vos paramètres avant de lancer le traitement complet."
 
-#: admin-templates/settings-tabs/behaviour.php:99
+#: admin-templates/settings-tabs/behaviour.php:90
 msgid "Trashed originals are auto-purged after this many days by a daily background task. Set to 0 to keep originals indefinitely (purge manually from the Trash page)."
 msgstr "Les originaux placés dans la corbeille sont automatiquement supprimés au bout de ce nombre de jours par une tâche quotidienne s'exécutant en arrière-plan. Définissez cette valeur sur 0 pour conserver les originaux indéfiniment (vous pouvez les supprimer manuellement depuis la page « Corbeille »)."
 
-#: admin-templates/settings-tabs/limits.php:107
+#: admin-templates/settings-tabs/limits.php:100
 msgctxt "label preceding the max file-size preset buttons"
 msgid "Quick-set:"
 msgstr "Réglage rapide :"
 
-#: admin-templates/settings-tabs/status.php:85
+#: admin-templates/settings-tabs/status.php:73
 msgid "No processing has run on this site yet. Counts below will populate once the upload handler or bulk processor start touching attachments."
 msgstr "Aucun traitement n'a encore été effectué sur ce site. Les chiffres ci-dessous s'afficheront dès que le gestionnaire de téléchargement ou le processeur en masse commencera à traiter les pièces jointes."
 
 #. translators: %d: number of originals restored.
-#: admin-templates/trash-page.php:62
+#: admin-templates/trash-page.php:59
 #, php-format
 msgid "%d original restored."
 msgid_plural "%d originals restored."
@@ -779,65 +654,219 @@ msgstr[0] "%d original restauré."
 msgstr[1] "%d originaux restaurés."
 
 #. translators: %d: number of attachments that could not be restored.
-#: admin-templates/trash-page.php:70
+#: admin-templates/trash-page.php:67
 #, php-format
 msgid "%d could not be restored — see the error log."
 msgid_plural "%d could not be restored — see the error log."
 msgstr[0] "%d n'ont pas pu être restaurés — voir le journal des erreurs."
 msgstr[1] "%d n’ont pas pu être restaurés — consultez le journal des erreurs."
 
-#: admin-templates/trash-page.php:98
+#: admin-templates/trash-page.php:94
 msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
 msgstr "Aucune image supprimée. Les originaux s'afficheront ici lorsque le processeur en masse ou le gestionnaire de téléchargement modifiera une image."
 
-#: admin-templates/trash-page.php:144
+#: admin-templates/trash-page.php:140
 msgid "The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename."
 msgstr "Le processeur a renommé ce fichier lors de la conversion. La restauration rétablit le fichier d'origine et annule les réécritures d'URL dans la portée de recherche-remplacement que vous avez configurée (Paramètres → Comportement). Les références stockées en dehors de cette portée, le cas échéant, peuvent toutefois continuer à pointer vers le nom de fichier converti."
 
 #. translators: %s: attachment title.
-#: admin-templates/trash-page.php:156
+#: admin-templates/trash-page.php:152
 #, php-format
 msgid "Select %s"
 msgstr "Sélectionnez %s"
 
-#: admin-templates/trash-page.php:245
+#: admin-templates/trash-page.php:243
 msgid "Restore selected"
 msgstr "Restaurer la sélection"
 
-#: admin-templates/trash-page.php:246
+#: admin-templates/trash-page.php:244
 msgid "Restore & protect selected"
 msgstr "Restaurer et protéger les éléments sélectionnés"
 
-#: admin-templates/trash-page.php:251
+#: admin-templates/trash-page.php:249
 msgid "Select all rows on this page"
 msgstr "Sélectionner toutes les lignes de cette page"
 
 #. translators: %d: number of images in the trial batch.
-#: includes/class-admin-hooks.php:447
+#: includes/class-admin-hooks.php:401
 #, php-format
 msgid "Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass."
 msgstr "Souhaitez-vous lancer un essai en temps réel sur un maximum de %d images ? Les originaux sont sauvegardés dans la Corbeille (à moins que vous n'ayez désactivé les sauvegardes), ce qui vous permet de vérifier les résultats — et de les restaurer en masse — avant de lancer le traitement complet."
 
-#: includes/class-admin-hooks.php:451
+#: includes/class-admin-hooks.php:405
 msgid "Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first."
 msgstr "Essai terminé. Consultez les résultats ci-dessous, puis lancez le cycle complet — ou restaurez-les depuis la corbeille et modifiez d'abord vos paramètres."
 
-#: includes/class-admin-hooks.php:470
+#: includes/class-admin-hooks.php:424
 msgid "Restoring…"
 msgstr "Restauration en cours…"
 
-#: includes/class-admin-hooks.php:471
+#: includes/class-admin-hooks.php:425
 msgid "Select at least one row first."
 msgstr "Sélectionnez d'abord au moins une ligne."
 
 #. translators: %d: number of selected attachments.
-#: includes/class-admin-hooks.php:473
+#: includes/class-admin-hooks.php:427
 #, php-format
 msgid "Restore %d selected original(s)? Their optimised versions will be discarded."
 msgstr "Restaurer %d fichier(s) d'origine sélectionné(s) ? Leurs versions optimisées seront supprimées."
 
-#. translators: %d: number of selected attachments.
-#: includes/class-admin-hooks.php:475
+#. Plugin URI of the plugin
+#: tidy-resize-images.php
+msgid "https://headwall-hosting.com/plugins/tidy-resize-images/"
+msgstr "https://headwall-hosting.com/plugins/tidy-resize-images/"
+
+#. Author URI of the plugin
+#: tidy-resize-images.php
+msgid "https://headwall-hosting.com/a-web-guys-blog/"
+msgstr "https://headwall-hosting.com/a-web-guys-blog/"
+
+#. translators: %s: the plugin's menu name, Tidy Images
+#: admin-templates/bulk-page.php:27
+#: includes/class-admin-hooks.php:89
 #, php-format
-msgid "Restore %d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and Tidy will skip them on future runs."
-msgstr "Restaurer %d fichiers originaux sélectionnés et les marquer comme « à ne pas modifier » ? Leurs versions optimisées seront supprimées et Tidy les ignorera lors des prochaines exécutions."
+msgid "%s — Bulk"
+msgstr "%s — Traitement par lots"
+
+#. translators: %s: the plugin's name, Tidy Resize Images
+#: admin-templates/conflict-notice.php:28
+#, php-format
+msgid "%s found these image optimization plugins active alongside it. Running more than one image processor can cause unexpected results. It will not deactivate them; that decision is yours."
+msgstr "%s a détecté que ces plugins d'optimisation d'images sont actifs en même temps que lui. L'exécution simultanée de plusieurs processeurs d'images peut entraîner des résultats inattendus. Il ne les désactivera pas ; c'est à vous de décider."
+
+#: admin-templates/settings-tabs/behaviour.php:140
+msgid "Uninstall"
+msgstr "Désinstaller"
+
+#: admin-templates/settings-tabs/behaviour.php:143
+msgid "Delete all plugin data when the plugin is deleted"
+msgstr "Supprimer toutes les données du plugin lorsque celui-ci est supprimé"
+
+#: admin-templates/settings-tabs/behaviour.php:144
+msgid "Removes the settings and the per-image records (protection flags, processing logs, backup records). Backed-up originals in wp-content/uploads/tri-trash/ are never deleted; purge them from the Trash page first if you want them gone. Leave this off to keep everything for a reinstall."
+msgstr "Supprime les paramètres et les enregistrements propres à chaque image (indicateurs de protection, journaux de traitement, enregistrements de sauvegarde). Les fichiers originaux sauvegardés dans le dossier `wp-content/uploads/tri-trash/` ne sont jamais supprimés ; si vous souhaitez vous en débarrasser, commencez par les purger depuis la page « Corbeille ». Laissez cette option désactivée pour conserver tous les fichiers en vue d'une réinstallation."
+
+#: admin-templates/settings-tabs/format.php:31
+msgid "PNG (keep, do not convert)"
+msgstr "PNG (à conserver, ne pas convertir)"
+
+#. translators: %s: the plugin's menu name, Tidy Images
+#: admin-templates/settings-tabs/status.php:130
+#, php-format
+msgid "Processed by %s"
+msgstr "Traité par %s"
+
+#. translators: %s: the plugin's menu name, Tidy Images
+#: admin-templates/trash-page.php:27
+#: includes/class-admin-hooks.php:99
+#, php-format
+msgid "%s — Trash"
+msgstr "%s — Corbeille"
+
+#. translators: %s: the plugin's short name, Tidy
+#: admin-templates/trash-page.php:41
+#, php-format
+msgid "Original restored. %s will treat this image as a fresh candidate on the next bulk run."
+msgstr "Fichier d'origine restauré. %s traitera cette image comme une nouvelle candidate lors de la prochaine exécution groupée."
+
+#. translators: %s: the plugin's short name, Tidy
+#: admin-templates/trash-page.php:45
+#, php-format
+msgid "Original restored and marked do-not-touch. %s will skip this image on future runs."
+msgstr "L'original a été restauré et marqué comme « ne pas modifier ». %s ignorera cette image lors des prochaines exécutions."
+
+#. translators: %s: the plugin's short name, Tidy
+#: admin-templates/trash-page.php:215
+#, php-format
+msgid "Put the original file back. %s will treat this attachment as a fresh candidate on the next bulk run."
+msgstr "Remettez le fichier d'origine en place. %s traitera cette pièce jointe comme un nouveau candidat lors de la prochaine exécution groupée."
+
+#. translators: %s: the plugin's short name, Tidy
+#: admin-templates/trash-page.php:219
+#, php-format
+msgid "Put the original file back AND mark this attachment do-not-touch so %s never modifies it again."
+msgstr "Remettez le fichier d'origine à sa place ET marquez cette pièce jointe comme « à ne pas modifier » afin que %s ne la modifie plus jamais."
+
+#. translators: %s: the plugin's name, Tidy Resize Images
+#: includes/class-admin-hooks.php:79
+#, php-format
+msgid "%s — Settings"
+msgstr "%s — Paramètres"
+
+#. translators: 1: number of selected attachments. 2: the plugin's short name, Tidy
+#: includes/class-admin-hooks.php:433
+#, php-format
+msgid "Restore %1$d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and %2$s will skip them on future runs."
+msgstr "Restaurer %1$d fichier(s) d'origine sélectionné(s) et les marquer comme « à ne pas modifier » ? Leurs versions optimisées seront supprimées et %2$s les ignorera lors des prochaines exécutions."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:104
+#: includes/class-media-library-hooks.php:332
+#, php-format
+msgid "Protected — %s will never modify this file."
+msgstr "Protégé — %s ne modifiera jamais ce fichier."
+
+#. translators: 1: the plugin's short name, Tidy. 2: date and time, in the site's format
+#: includes/class-media-library-hooks.php:114
+#, php-format
+msgid "Processed by %1$s on %2$s."
+msgstr "Traité par %1$s le %2$s."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:122
+#, php-format
+msgid "Original is in the %s trash and can be restored."
+msgstr "L'original se trouve dans la corbeille %s et peut être restauré."
+
+#. translators: 1: the plugin's short name, Tidy. 2: target MIME type, e.g. image/webp. 3: machine-readable reason
+#: includes/class-media-library-hooks.php:135
+#, php-format
+msgid "%1$s tried to convert this to %2$s but the result was no smaller (%3$s). It will be skipped on future runs unless settings change."
+msgstr "%1$s a tenté de convertir ce fichier en %2$s, mais le résultat n'était pas plus petit (%3$s). Il sera ignoré lors des prochaines exécutions, sauf si les paramètres sont modifiés."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:142
+#, php-format
+msgid "%s will skip this attachment on future runs (a previous attempt produced no benefit)."
+msgstr "%s ignorera cette pièce jointe lors des prochaines exécutions (une tentative précédente n'a donné aucun résultat)."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:198
+#: includes/class-media-library-hooks.php:380
+#, php-format
+msgctxt "bulk action"
+msgid "%s: Protect"
+msgstr "%s : Protéger"
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:200
+#, php-format
+msgctxt "bulk action"
+msgid "%s: Unprotect"
+msgstr "%s : Déprotéger"
+
+#. translators: 1: number of attachments protected. 2: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:272
+#, php-format
+msgid "%1$d attachment marked as protected by %2$s."
+msgid_plural "%1$d attachments marked as protected by %2$s."
+msgstr[0] "%1$d pièce jointe marquée comme protégée par %2$s."
+msgstr[1] "%1$d pièces jointes marquées comme protégées par %2$s."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:347
+#, php-format
+msgid "No %s activity yet for this attachment."
+msgstr "Aucune activité %s n'a encore été enregistrée pour cette pièce jointe."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:388
+#, php-format
+msgid "%s will never modify this file."
+msgstr "%s ne modifiera jamais ce fichier."
+
+#. translators: %s: the plugin's short name, Tidy
+#: includes/class-media-library-hooks.php:676
+#, php-format
+msgid "%s could not complete that action. Please refresh the page and try again."
+msgstr "%s n'a pas pu effectuer cette action. Veuillez actualiser la page et réessayer."

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+**Breaking changes.** Requires WordPress 6.9 or later. Deleting the plugin no longer deletes
+its data unless you opt in. `wp tidy-images settings set` rejects invalid values instead of
+clamping them. Admin CSS classes and script/style handles are renamed (the old handles keep
+working until 3.0.0). New dates are stored as Unix timestamps. Details below.
+
+The plugin now follows the Headwall plugin standard throughout and updates itself from
+GitHub Releases.
+
 ### Added
 - Updates through WordPress's update screen, from GitHub Releases. The `tri_updater_enabled`
   filter turns this off for a site (`docs/developers/hooks-and-filters.md`).
@@ -39,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`column-tri_tidy`) is unchanged.
 - The admin pages no longer use inline styles or inline JavaScript, and use logical CSS
   properties, so they lay out correctly in right-to-left languages.
+- The bundled sRGB colour profile is now the ICC's own `sRGB2014.icc`, which the ICC licenses
+  for redistribution without restriction, in place of a Ghostscript-derived profile.
+  Conversions produce identical colours.
+- Translations: British English and French are updated for 2.0.0. In German, Greek,
+  Spanish, Italian, Dutch and Polish, strings new or changed in 2.0.0 show in English.
+- The plugin name is no longer translated in British English or French. The other six locales
+  still translate it until their next translation run.
 - `readme.txt` is gone. Its install steps and FAQ are now in `docs/getting-started.md` and
   `docs/faq.md`.
 
