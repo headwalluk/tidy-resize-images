@@ -29,7 +29,7 @@ ProPhoto RGB sources (often from Lightroom exports) are the worst case, renderin
 41% less chroma across typical photographic colours.
 
 So `Image_Library::normalise_profile_and_strip_metadata()` converts the pixels to sRGB with the
-bundled profile (`assets/icc/sRGB.icc`) *before* stripping. The output is then genuinely sRGB
+bundled profile (`assets/icc/sRGB2014.icc`) *before* stripping. The output is then genuinely sRGB
 and renders correctly untagged, and the profile bytes can go. If the conversion fails, the
 original profile is put back: a slightly larger image beats one with the wrong colour. Images
 with no profile are already read as sRGB and are left alone. SVG is skipped; stripping XML

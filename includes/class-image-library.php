@@ -34,7 +34,7 @@ class Image_Library {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	private const SRGB_PROFILE_RELPATH = 'assets/icc/sRGB.icc';
+	private const SRGB_PROFILE_RELPATH = 'assets/icc/sRGB2014.icc';
 
 	/**
 	 * Path to the source image on disk.
