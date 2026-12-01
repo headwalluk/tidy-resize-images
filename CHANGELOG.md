@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Updates through WordPress's update screen, from GitHub Releases. The `tri_updater_enabled`
+  filter turns this off for a site (`docs/developers/hooks-and-filters.md`).
+
+### Changed
+- `readme.txt` is gone. Its install steps and FAQ are now in `docs/getting-started.md` and
+  `docs/faq.md`.
+
 ## [1.0.0] - 2026-09-02
 
 First stable release. No functional changes since 0.7.0 — this release

@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name:       Tidy Resize Images
- * Plugin URI:        https://github.com/headwalluk/tidy-resize-images
+ * Plugin URI:        https://headwall-hosting.com/plugins/tidy-resize-images/
  * Description:       Keep the WordPress Media Library lean. Resize oversized uploads, convert unsuitable formats, and recompress bloated files — with originals safely backed up to a Trash directory, dry-run preview, and full WP-CLI control.
  * Version:           1.0.0
  * Requires at least: 6.2
  * Requires PHP:      8.3
  * Author:            Paul Faulkner
- * Author URI:        https://headwall-hosting.com/
+ * Author URI:        https://headwall-hosting.com/a-web-guys-blog/
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       tidy-resize-images
@@ -49,6 +49,12 @@ require_once TRI_PLUGIN_DIR . 'includes/class-media-library-hooks.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-cli.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-cli-trash.php';
 require_once TRI_PLUGIN_DIR . 'includes/class-cli-settings.php';
+
+// GitHub updates: admin, cron and WP-CLI only.
+if ( is_admin() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+	require_once TRI_PLUGIN_DIR . 'includes/class-github-updater.php';
+	new Tidy_Resize_Images\Github_Updater( TRI_PLUGIN_FILE, Tidy_Resize_Images\UPDATER_GITHUB_REPO, TRI_PLUGIN_VERSION, 'tri_updater_enabled' );
+}
 
 /**
  * Bootstrap the plugin: instantiate the orchestrator and register hooks.

@@ -14,6 +14,10 @@ defined( 'ABSPATH' ) || die();
 const ADMIN_MENU_SLUG  = 'tidy-resize-images';
 const ADMIN_CAPABILITY = 'manage_options';
 
+// --- Updates ----------------------------------------------------------------.
+
+const UPDATER_GITHUB_REPO = 'headwalluk/tidy-resize-images';
+
 // --- Option keys (wp_options) - prefix with OPT_ ----------------------------.
 
 // Limits.
