@@ -39,8 +39,7 @@ code-analysis/
 .#*
 \#*#
 
-# Local test-bed tooling, snapshots and phpcs reports. Host-specific.
-dev-scripts/
+# Local test-bed snapshots and phpcs reports. Host-specific.
 backups/
 phpcs-report.*
 build/

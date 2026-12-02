@@ -50,6 +50,5 @@ CLAUDE.md
 AGENTS.md
 .claude
 
-# Local test-bed tooling and snapshots.
-dev-scripts
+# Local test-bed snapshots.
 backups
