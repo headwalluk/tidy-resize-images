@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-04
+
+### Changed
+- Trash page: the pager under the table shows each page as a button, so pages are easier to
+  click. The current page is highlighted.
+
+### Fixed
+- British English: eight admin labels had been machine-translated into the wrong words since
+  0.2.0, including "Trash" shown as "Thick", "GD" as "Good day" and "Actions" as "Shares".
+  They now read as the English source.
+- The short labels "Trash", "Actions", "Errored" and "GD" now carry translator context, so
+  they translate as the right part of speech. Locales other than British English and French
+  show these four labels in English until their next translation pass.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added
