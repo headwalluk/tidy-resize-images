@@ -64,7 +64,7 @@ msgstr "off"
 
 #: admin-templates/bulk-page.php:56
 msgid "Backup originals:"
-msgstr "Original backups:"
+msgstr "Backup originals:"
 
 #: admin-templates/bulk-page.php:57
 msgid "enabled"
@@ -102,10 +102,6 @@ msgstr "Changed"
 msgid "Skipped (planned / discarded / memo)"
 msgstr "Skipped (planned / discarded / memo)"
 
-#: admin-templates/bulk-page.php:111
-msgid "Errored"
-msgstr "An error occurred"
-
 #: admin-templates/bulk-page.php:112
 msgid "Bytes saved"
 msgstr "Bytes saved"
@@ -116,7 +112,7 @@ msgstr "Log"
 
 #: admin-templates/bulk-page.php:130
 msgid "ID"
-msgstr "Identification number"
+msgstr "ID"
 
 #: admin-templates/bulk-page.php:131
 msgid "Title"
@@ -181,7 +177,7 @@ msgstr "When enabled, every code path produces a report of what it would do with
 
 #: admin-templates/settings-tabs/behaviour.php:66
 msgid "Strip EXIF metadata"
-msgstr "Remove EXIF metadata"
+msgstr "Strip EXIF metadata"
 
 #: admin-templates/settings-tabs/behaviour.php:69
 msgid "Remove EXIF / XMP / IPTC on encode"
@@ -315,7 +311,7 @@ msgstr "Images whose longest side exceeds this value are proportionally resized.
 
 #: admin-templates/settings-tabs/limits.php:95
 msgid "Max file size"
-msgstr "Maximum file size"
+msgstr "Max file size"
 
 #: admin-templates/settings-tabs/limits.php:99
 msgid "bytes"
@@ -338,10 +334,6 @@ msgstr "Backends"
 #: admin-templates/settings-tabs/status.php:108
 msgid "MIME type"
 msgstr "MIME type"
-
-#: admin-templates/settings-tabs/status.php:109
-msgid "GD"
-msgstr "Good day"
 
 #: admin-templates/settings-tabs/status.php:110
 msgid "Imagick"
@@ -429,10 +421,6 @@ msgstr "Current"
 msgid "Trashed at"
 msgstr "Trashed at"
 
-#: admin-templates/trash-page.php:270
-msgid "Actions"
-msgstr "Shares"
-
 #: includes/class-admin-hooks.php:80
 msgid "Settings"
 msgstr "Settings"
@@ -440,10 +428,6 @@ msgstr "Settings"
 #: includes/class-admin-hooks.php:90
 msgid "Bulk"
 msgstr "Bulk"
-
-#: includes/class-admin-hooks.php:100
-msgid "Trash"
-msgstr "Thick"
 
 #: includes/class-admin-hooks.php:208
 #: includes/class-admin-hooks.php:234
@@ -1089,3 +1073,23 @@ msgstr "The site's dry-run setting, for uploads and bulk runs. Abilities ignore 
 #: includes/class-abilities.php:1115
 msgid "The most images process-images or restore-images accepts per call."
 msgstr "The most images process-images or restore-images accepts per call."
+
+#: admin-templates/bulk-page.php:111
+msgctxt "progress counter label; number of images that failed"
+msgid "Errored"
+msgstr "Errored"
+
+#: admin-templates/settings-tabs/status.php:109
+msgctxt "name of the PHP GD image library; do not translate"
+msgid "GD"
+msgstr "GD"
+
+#: admin-templates/trash-page.php:270
+msgctxt "table column heading; buttons that act on the row"
+msgid "Actions"
+msgstr "Actions"
+
+#: includes/class-admin-hooks.php:100
+msgctxt "noun; admin menu label for the store of backed-up original images"
+msgid "Trash"
+msgstr "Trash"

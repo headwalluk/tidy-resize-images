@@ -106,7 +106,7 @@ foreach ( $tri_summary['formats'] as $tri_mime => $tri_per_backend ) {
 printf(
 	'<table class="tidy-resize-images-cap-table"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>',
 	esc_html__( 'MIME type', 'tidy-resize-images' ),
-	esc_html__( 'GD', 'tidy-resize-images' ),
+	esc_html_x( 'GD', 'name of the PHP GD image library; do not translate', 'tidy-resize-images' ),
 	esc_html__( 'Imagick', 'tidy-resize-images' ),
 	$tri_caps_rows
 );

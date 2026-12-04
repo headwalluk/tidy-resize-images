@@ -267,7 +267,7 @@ printf(
 	esc_html__( 'Current', 'tidy-resize-images' ),
 	esc_html__( 'Saved', 'tidy-resize-images' ),
 	esc_html__( 'Trashed at', 'tidy-resize-images' ),
-	esc_html__( 'Actions', 'tidy-resize-images' ),
+	esc_html_x( 'Actions', 'table column heading; buttons that act on the row', 'tidy-resize-images' ),
 	$tri_rows_html,
 	$tri_selectall_cb
 );

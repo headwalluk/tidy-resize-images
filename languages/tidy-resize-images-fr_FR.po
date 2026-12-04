@@ -102,10 +102,6 @@ msgstr "Modifié"
 msgid "Skipped (planned / discarded / memo)"
 msgstr "Ignoré (prévu / rejeté / note)"
 
-#: admin-templates/bulk-page.php:111
-msgid "Errored"
-msgstr "Une erreur s'est produite"
-
 #: admin-templates/bulk-page.php:112
 msgid "Bytes saved"
 msgstr "Octets économisés"
@@ -339,10 +335,6 @@ msgstr "Back-ends"
 msgid "MIME type"
 msgstr "MIME type"
 
-#: admin-templates/settings-tabs/status.php:109
-msgid "GD"
-msgstr "Bonjour"
-
 #: admin-templates/settings-tabs/status.php:110
 msgid "Imagick"
 msgstr "Imagick"
@@ -429,10 +421,6 @@ msgstr "Actuel"
 msgid "Trashed at"
 msgstr "Fin de soirée à"
 
-#: admin-templates/trash-page.php:270
-msgid "Actions"
-msgstr "Actions"
-
 #: includes/class-admin-hooks.php:80
 msgid "Settings"
 msgstr "Paramètres"
@@ -440,10 +428,6 @@ msgstr "Paramètres"
 #: includes/class-admin-hooks.php:90
 msgid "Bulk"
 msgstr "En vrac"
-
-#: includes/class-admin-hooks.php:100
-msgid "Trash"
-msgstr "Épais"
 
 #: includes/class-admin-hooks.php:208
 #: includes/class-admin-hooks.php:234
@@ -1089,3 +1073,23 @@ msgstr "Paramètre « dry-run » du site, destiné aux importations et aux trait
 #: includes/class-abilities.php:1115
 msgid "The most images process-images or restore-images accepts per call."
 msgstr "Nombre maximal d'images que les fonctions « process-images » ou « restore-images » acceptent par appel."
+
+#: admin-templates/bulk-page.php:111
+msgctxt "progress counter label; number of images that failed"
+msgid "Errored"
+msgstr "Erreur"
+
+#: admin-templates/settings-tabs/status.php:109
+msgctxt "name of the PHP GD image library; do not translate"
+msgid "GD"
+msgstr "GD"
+
+#: admin-templates/trash-page.php:270
+msgctxt "table column heading; buttons that act on the row"
+msgid "Actions"
+msgstr "Actions"
+
+#: includes/class-admin-hooks.php:100
+msgctxt "noun; admin menu label for the store of backed-up original images"
+msgid "Trash"
+msgstr "Corbeille"

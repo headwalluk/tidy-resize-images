@@ -97,7 +97,7 @@ class Admin_Hooks {
 			ADMIN_MENU_SLUG,
 			/* translators: %s: the plugin's menu name, Tidy Images */
 			sprintf( __( '%s — Trash', 'tidy-resize-images' ), PLUGIN_MENU_NAME ),
-			__( 'Trash', 'tidy-resize-images' ),
+			_x( 'Trash', 'noun; admin menu label for the store of backed-up original images', 'tidy-resize-images' ),
 			ADMIN_CAPABILITY,
 			self::TRASH_MENU_SLUG,
 			array( $this, 'render_trash_page' )

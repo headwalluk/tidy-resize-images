@@ -108,7 +108,7 @@ printf(
 	esc_html__( 'Examined', 'tidy-resize-images' ),
 	esc_html__( 'Changed', 'tidy-resize-images' ),
 	esc_html__( 'Skipped (planned / discarded / memo)', 'tidy-resize-images' ),
-	esc_html__( 'Errored', 'tidy-resize-images' ),
+	esc_html_x( 'Errored', 'progress counter label; number of images that failed', 'tidy-resize-images' ),
 	esc_html__( 'Bytes saved', 'tidy-resize-images' )
 );
 
