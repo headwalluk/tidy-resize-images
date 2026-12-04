@@ -278,7 +278,7 @@ printf(
 $tri_total_pages = (int) ceil( $tri_total / $tri_per_page );
 
 if ( $tri_total_pages > 1 ) {
-	$tri_pagination_html = paginate_links(
+	$tri_page_links = paginate_links(
 		array(
 			'base'      => add_query_arg( 'paged', '%#%' ),
 			'format'    => '',
@@ -286,12 +286,29 @@ if ( $tri_total_pages > 1 ) {
 			'total'     => $tri_total_pages,
 			'prev_text' => '&laquo;',
 			'next_text' => '&raquo;',
+			'type'      => 'array',
 		)
 	);
 
+	// Links become core .button elements; the current page is a primary button; the dots stay as text.
+	$tri_pagination_html = '';
+	foreach ( (array) $tri_page_links as $tri_page_link ) {
+		$tri_page_link = (string) $tri_page_link;
+
+		if ( str_contains( $tri_page_link, 'page-numbers current' ) ) {
+			$tri_page_link = str_replace( 'class="page-numbers current"', 'class="button button-primary page-numbers current"', $tri_page_link );
+		} elseif ( str_contains( $tri_page_link, 'page-numbers dots' ) ) {
+			// Dots keep their plain styling.
+		} else {
+			$tri_page_link = str_replace( 'class="', 'class="button ', $tri_page_link );
+		}
+
+		$tri_pagination_html .= $tri_page_link;
+	}
+
 	if ( ! empty( $tri_pagination_html ) ) {
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- paginate_links output is WP-escaped.
-		printf( '<div class="tablenav"><div class="tablenav-pages">%s</div></div>', $tri_pagination_html );
+		printf( '<div class="tablenav tidy-resize-images-trash-pager"><div class="tablenav-pages">%s</div></div>', $tri_pagination_html );
 	}
 }
 

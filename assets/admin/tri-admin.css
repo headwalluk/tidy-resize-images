@@ -189,3 +189,19 @@
 .tidy-resize-images-trash-table .tidy-resize-images-column-narrow {
 	width: 80px;
 }
+
+.tidy-resize-images-trash-pager .tablenav-pages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.tidy-resize-images-trash-pager .page-numbers.button {
+	min-width: 32px;
+	text-align: center;
+}
+
+.tidy-resize-images-trash-pager .page-numbers.dots {
+	padding: 0 4px;
+}
