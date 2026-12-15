@@ -170,7 +170,7 @@ class Media_Library_Hooks {
 				$actions['tri_optimize'] = $this->row_action_link( $post->ID, 'optimize', __( 'Optimize Now', 'tidy-resize-images' ) );
 			}
 
-			$protect_label          = $is_protected ? __( 'Unprotect', 'tidy-resize-images' ) : __( 'Protect', 'tidy-resize-images' );
+			$protect_label          = $is_protected ? _x( 'Unprotect', 'verb; allow the plugin to change this image again', 'tidy-resize-images' ) : __( 'Protect', 'tidy-resize-images' );
 			$actions['tri_protect'] = $this->row_action_link( $post->ID, 'protect', $protect_label );
 
 			if ( $has_backup ) {
@@ -545,7 +545,7 @@ class Media_Library_Hooks {
 			array(
 				'protected'   => $is_now_protected,
 				'label'       => $is_now_protected
-					? __( 'Unprotect', 'tidy-resize-images' )
+					? _x( 'Unprotect', 'verb; allow the plugin to change this image again', 'tidy-resize-images' )
 					: __( 'Protect', 'tidy-resize-images' ),
 				'column_html' => $this->column_html_for( $post_id ),
 			)

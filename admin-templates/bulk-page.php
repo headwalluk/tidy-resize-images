@@ -131,7 +131,7 @@ printf(
 	esc_html__( 'Title', 'tidy-resize-images' ),
 	esc_html__( 'Action', 'tidy-resize-images' ),
 	esc_html__( 'Reason', 'tidy-resize-images' ),
-	esc_html__( 'Saved', 'tidy-resize-images' )
+	esc_html_x( 'Saved', 'table column heading; amount of disk space saved', 'tidy-resize-images' )
 );
 
 echo '</div>';

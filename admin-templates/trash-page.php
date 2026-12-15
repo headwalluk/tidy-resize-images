@@ -225,7 +225,7 @@ foreach ( $tri_ids as $tri_id ) {
 		esc_html__( 'Restore & protect', 'tidy-resize-images' ),                                // 22.
 		esc_url( $tri_purge_url ),                                                              // 23.
 		esc_attr__( 'Permanently delete this backup? Cannot be undone.', 'tidy-resize-images' ),   // 24.
-		esc_html__( 'Purge', 'tidy-resize-images' ),                                            // 25.
+		esc_html_x( 'Purge', 'verb; button label, permanently delete a backup file', 'tidy-resize-images' ),                                            // 25.
 		$tri_row_cb                                                                             // 26: pre-escaped.
 	);
 }
@@ -270,8 +270,8 @@ printf(
 	esc_html__( 'Attachment', 'tidy-resize-images' ),
 	esc_html__( 'Original', 'tidy-resize-images' ),
 	esc_html__( 'Current', 'tidy-resize-images' ),
-	esc_html__( 'Saved', 'tidy-resize-images' ),
-	esc_html__( 'Trashed at', 'tidy-resize-images' ),
+	esc_html_x( 'Saved', 'table column heading; amount of disk space saved', 'tidy-resize-images' ),
+	esc_html_x( 'Trashed at', 'table column heading; date and time the file was moved to the trash', 'tidy-resize-images' ),
 	esc_html_x( 'Actions', 'table column heading; buttons that act on the row', 'tidy-resize-images' ),
 	$tri_rows_html,
 	$tri_selectall_cb

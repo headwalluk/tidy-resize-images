@@ -78,7 +78,7 @@ class Admin_Hooks {
 			ADMIN_MENU_SLUG,
 			/* translators: %s: the plugin's menu name, Tidy Images */
 			sprintf( __( '%s — Bulk', 'tidy-resize-images' ), PLUGIN_MENU_NAME ),
-			__( 'Bulk', 'tidy-resize-images' ),
+			_x( 'Bulk', 'admin menu label; page for processing many images at once', 'tidy-resize-images' ),
 			ADMIN_CAPABILITY,
 			self::BULK_MENU_SLUG,
 			array( $this, 'render_bulk_page' )
@@ -390,13 +390,13 @@ class Admin_Hooks {
 							'restoring'             => __( 'Restoring…', 'tidy-resize-images' ),
 							'none'                  => __( 'Select at least one row first.', 'tidy-resize-images' ),
 							/* translators: %d: number of selected attachments. */
-							'confirmRestore'        => __( 'Restore %d selected original(s)? Their optimised versions will be discarded.', 'tidy-resize-images' ),
+							'confirmRestore'        => __( 'Restore the selected originals? Number selected: %d. Their optimised versions will be discarded.', 'tidy-resize-images' ),
 							// The script fills in the count (%1$d); only the name is replaced here.
 							'confirmRestoreProtect' => str_replace(
 								'%2$s',
 								PLUGIN_SHORT_NAME,
 								/* translators: 1: number of selected attachments. 2: the plugin's short name, Tidy */
-								__( 'Restore %1$d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and %2$s will skip them on future runs.', 'tidy-resize-images' )
+								__( 'Restore the selected originals and mark them do-not-touch? Number selected: %1$d. Their optimised versions will be discarded and %2$s will skip them on future runs.', 'tidy-resize-images' )
 							),
 						),
 					)

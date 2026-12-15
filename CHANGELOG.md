@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.2] - 2026-12-15
 
 ### Fixed
 - **Processing a converted image again could delete its original from the trash.** If the second
@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.png`).
 - Saving the Protect checkbox on an image's edit screen now also checks that the user can edit
   that image, and ignores autosaves.
+- French: "Trashed at", "Saved" and "Unprotect" had been machine-translated into the wrong words.
 
 ### Changed
 - Recompressing an image in its own format now backs up its thumbnails as well as the original, as
@@ -59,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of guessing that the backup is missing.
 - `wp tidy-images process --all` prints the error detail under each failed image, as it already
   did for explicit IDs.
+- The labels "Saved", "Trashed at", "Purge", "Unprotect" and "Bulk" carry translator context, and
+  the Status tab's "available" and "not available" can be translated. Locales other than British
+  English and French show these in English until their next translation pass.
 
 ## [2.1.1] - 2026-12-04
 

@@ -74,6 +74,9 @@ if ( $tri_no_processing_yet_msg ) {
 	);
 }
 
+$tri_available_label   = _x( 'available', 'status of a PHP image library', 'tidy-resize-images' );
+$tri_unavailable_label = _x( 'not available', 'status of a PHP image library', 'tidy-resize-images' );
+
 // --- Backend capabilities -------------------------------------------------.
 printf(
 	'<h3>%s</h3><p>%s &nbsp; %s</p>',
@@ -81,12 +84,12 @@ printf(
 	sprintf(
 		'GD: <span class="tidy-resize-images-cap-%s">%s</span>',
 		esc_attr( $tri_summary['gd'] ? 'yes' : 'no' ),
-		esc_html( $tri_summary['gd'] ? 'available' : 'not available' )
+		esc_html( $tri_summary['gd'] ? $tri_available_label : $tri_unavailable_label )
 	),
 	sprintf(
 		'Imagick: <span class="tidy-resize-images-cap-%s">%s</span>',
 		esc_attr( $tri_summary['imagick'] ? 'yes' : 'no' ),
-		esc_html( $tri_summary['imagick'] ? 'available' : 'not available' )
+		esc_html( $tri_summary['imagick'] ? $tri_available_label : $tri_unavailable_label )
 	)
 );
 

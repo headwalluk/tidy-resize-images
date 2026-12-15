@@ -2,40 +2,40 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tidy Resize Images 2.1.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tidy-resize-images\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T13:49:57+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-15T14:51:49+00:00\n"
+"Project-Id-Version: Tidy Resize Images 2.1.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tidy-resize-images\n"
 "X-Domain: tidy-resize-images\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: tidy-resize-images.php
+#: tidy-resize-images.php:3
 msgid "Tidy Resize Images"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: tidy-resize-images.php
+#: tidy-resize-images.php:4
 msgid "https://headwall-hosting.com/plugins/tidy-resize-images/"
 msgstr ""
 
 #. Description of the plugin
-#: tidy-resize-images.php
+#: tidy-resize-images.php:5
 msgid "Keep the WordPress Media Library lean. Resize oversized uploads, convert unsuitable formats, and recompress bloated files — with originals safely backed up to a Trash directory, dry-run preview, and full WP-CLI control."
 msgstr ""
 
 #. Author of the plugin
-#: tidy-resize-images.php
+#: tidy-resize-images.php:9
 msgid "Paul Faulkner"
 msgstr ""
 
 #. Author URI of the plugin
-#: tidy-resize-images.php
+#: tidy-resize-images.php:10
 msgid "https://headwall-hosting.com/a-web-guys-blog/"
 msgstr ""
 
@@ -46,7 +46,7 @@ msgstr ""
 
 #. translators: %s: the plugin's menu name, Tidy Images
 #: admin-templates/bulk-page.php:27
-#: includes/class-admin-hooks.php:89
+#: includes/class-admin-hooks.php:80
 #, php-format
 msgid "%s — Bulk"
 msgstr ""
@@ -165,7 +165,8 @@ msgid "Reason"
 msgstr ""
 
 #: admin-templates/bulk-page.php:134
-#: admin-templates/trash-page.php:268
+#: admin-templates/trash-page.php:273
+msgctxt "table column heading; amount of disk space saved"
 msgid "Saved"
 msgstr ""
 
@@ -425,64 +426,74 @@ msgstr ""
 msgid "No processing has run on this site yet. Counts below will populate once the upload handler or bulk processor start touching attachments."
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:80
+#: admin-templates/settings-tabs/status.php:77
+msgctxt "status of a PHP image library"
+msgid "available"
+msgstr ""
+
+#: admin-templates/settings-tabs/status.php:78
+msgctxt "status of a PHP image library"
+msgid "not available"
+msgstr ""
+
+#: admin-templates/settings-tabs/status.php:83
 msgid "Backends"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:108
+#: admin-templates/settings-tabs/status.php:111
 msgid "MIME type"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:109
+#: admin-templates/settings-tabs/status.php:112
 msgctxt "name of the PHP GD image library; do not translate"
 msgid "GD"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:110
+#: admin-templates/settings-tabs/status.php:113
 msgid "Imagick"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:118
+#: admin-templates/settings-tabs/status.php:121
 msgid "Counts"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:127
+#: admin-templates/settings-tabs/status.php:130
 msgid "Total attachments"
 msgstr ""
 
 #. translators: %s: the plugin's menu name, Tidy Images
-#: admin-templates/settings-tabs/status.php:130
+#: admin-templates/settings-tabs/status.php:133
 #, php-format
 msgid "Processed by %s"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:132
+#: admin-templates/settings-tabs/status.php:135
 msgid "Protected (do not touch)"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:134
+#: admin-templates/settings-tabs/status.php:137
 msgid "Has trash backup"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:136
+#: admin-templates/settings-tabs/status.php:139
 msgid "Conversion skipped (result-larger memo)"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:150
+#: admin-templates/settings-tabs/status.php:153
 msgid "Debug"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:151
+#: admin-templates/settings-tabs/status.php:154
 msgid "Settings hash:"
 msgstr ""
 
-#: admin-templates/settings-tabs/status.php:153
+#: admin-templates/settings-tabs/status.php:156
 msgid "Failed-conversion memoisation markers are invalidated automatically when this hash changes. Useful for confirming that a settings change has actually altered the encoding-affecting subset of options."
 msgstr ""
 
 #. translators: %s: the plugin's menu name, Tidy Images
 #: admin-templates/trash-page.php:27
-#: includes/class-admin-hooks.php:99
+#: includes/class-admin-hooks.php:90
 #, php-format
 msgid "%s — Trash"
 msgstr ""
@@ -520,94 +531,100 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: admin-templates/trash-page.php:73
+msgid "The backup was not purged; the reason is in the PHP error log."
+msgstr ""
+
+#: admin-templates/trash-page.php:78
 msgid "Backup purged."
 msgstr ""
 
-#: admin-templates/trash-page.php:94
+#: admin-templates/trash-page.php:99
 msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
 msgstr ""
 
-#: admin-templates/trash-page.php:139
+#: admin-templates/trash-page.php:144
 msgid "Filename changed."
 msgstr ""
 
-#: admin-templates/trash-page.php:140
+#: admin-templates/trash-page.php:145
 msgid "The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename."
 msgstr ""
 
 #. translators: %s: attachment title.
-#: admin-templates/trash-page.php:152
+#: admin-templates/trash-page.php:157
 #, php-format
 msgid "Select %s"
 msgstr ""
 
 #. translators: %s: signed percentage like "40.6%" or "-3.2%"
-#: admin-templates/trash-page.php:208
+#: admin-templates/trash-page.php:213
 #, php-format
 msgid "(%s%%)"
 msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:215
+#: admin-templates/trash-page.php:220
 #, php-format
 msgid "Put the original file back. %s will treat this attachment as a fresh candidate on the next bulk run."
 msgstr ""
 
-#: admin-templates/trash-page.php:216
+#: admin-templates/trash-page.php:221
 msgid "Restore"
 msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:219
+#: admin-templates/trash-page.php:224
 #, php-format
 msgid "Put the original file back AND mark this attachment do-not-touch so %s never modifies it again."
 msgstr ""
 
-#: admin-templates/trash-page.php:220
+#: admin-templates/trash-page.php:225
 msgid "Restore & protect"
 msgstr ""
 
-#: admin-templates/trash-page.php:222
+#: admin-templates/trash-page.php:227
 msgid "Permanently delete this backup? Cannot be undone."
 msgstr ""
 
-#: admin-templates/trash-page.php:223
+#: admin-templates/trash-page.php:228
+msgctxt "verb; button label, permanently delete a backup file"
 msgid "Purge"
 msgstr ""
 
-#: admin-templates/trash-page.php:243
+#: admin-templates/trash-page.php:248
 msgid "Restore selected"
 msgstr ""
 
-#: admin-templates/trash-page.php:244
+#: admin-templates/trash-page.php:249
 msgid "Restore & protect selected"
 msgstr ""
 
-#: admin-templates/trash-page.php:249
+#: admin-templates/trash-page.php:254
 msgid "Select all rows on this page"
 msgstr ""
 
-#: admin-templates/trash-page.php:264
+#: admin-templates/trash-page.php:269
 msgid "Thumbnail"
 msgstr ""
 
-#: admin-templates/trash-page.php:265
+#: admin-templates/trash-page.php:270
 msgid "Attachment"
 msgstr ""
 
-#: admin-templates/trash-page.php:266
+#: admin-templates/trash-page.php:271
 msgid "Original"
 msgstr ""
 
-#: admin-templates/trash-page.php:267
+#: admin-templates/trash-page.php:272
 msgid "Current"
 msgstr ""
 
-#: admin-templates/trash-page.php:269
+#: admin-templates/trash-page.php:274
+msgctxt "table column heading; date and time the file was moved to the trash"
 msgid "Trashed at"
 msgstr ""
 
-#: admin-templates/trash-page.php:270
+#: admin-templates/trash-page.php:275
 msgctxt "table column heading; buttons that act on the row"
 msgid "Actions"
 msgstr ""
@@ -715,6 +732,7 @@ msgid "Live conversions are refused while \"Backup originals to Trash\" is off, 
 msgstr ""
 
 #: includes/class-abilities.php:444
+#: includes/class-media-library-hooks.php:613
 msgid "The restore failed; the reason is in the PHP error log."
 msgstr ""
 
@@ -807,147 +825,148 @@ msgid "The most images process-images or restore-images accepts per call."
 msgstr ""
 
 #. translators: %s: the plugin's name, Tidy Resize Images
-#: includes/class-admin-hooks.php:79
+#: includes/class-admin-hooks.php:70
 #, php-format
 msgid "%s — Settings"
 msgstr ""
 
-#: includes/class-admin-hooks.php:80
+#: includes/class-admin-hooks.php:71
 msgid "Settings"
 msgstr ""
 
-#: includes/class-admin-hooks.php:90
+#: includes/class-admin-hooks.php:81
+msgctxt "admin menu label; page for processing many images at once"
 msgid "Bulk"
 msgstr ""
 
-#: includes/class-admin-hooks.php:100
+#: includes/class-admin-hooks.php:91
 msgctxt "noun; admin menu label for the store of backed-up original images"
 msgid "Trash"
 msgstr ""
 
-#: includes/class-admin-hooks.php:208
-#: includes/class-admin-hooks.php:234
-#: includes/class-admin-hooks.php:268
-#: includes/class-media-library-hooks.php:699
+#: includes/class-admin-hooks.php:190
+#: includes/class-admin-hooks.php:211
+#: includes/class-admin-hooks.php:237
+#: includes/class-media-library-hooks.php:677
 msgid "Insufficient permissions."
 msgstr ""
 
-#: includes/class-admin-hooks.php:316
+#: includes/class-admin-hooks.php:285
 msgid "You do not have permission to perform this action."
 msgstr ""
 
-#: includes/class-admin-hooks.php:322
-#: includes/class-media-library-hooks.php:705
+#: includes/class-admin-hooks.php:291
+#: includes/class-media-library-hooks.php:683
 msgid "Missing attachment ID."
 msgstr ""
 
-#: includes/class-admin-hooks.php:326
+#: includes/class-admin-hooks.php:295
 msgid "Security check failed. Refresh the Trash page and try again."
 msgstr ""
 
-#: includes/class-admin-hooks.php:390
+#: includes/class-admin-hooks.php:356
 msgid "Starting…"
 msgstr ""
 
-#: includes/class-admin-hooks.php:391
+#: includes/class-admin-hooks.php:357
 msgid "Processing…"
 msgstr ""
 
-#: includes/class-admin-hooks.php:392
+#: includes/class-admin-hooks.php:358
 msgid "Done."
 msgstr ""
 
-#: includes/class-admin-hooks.php:393
+#: includes/class-admin-hooks.php:359
 msgid "Stopped."
 msgstr ""
 
-#: includes/class-admin-hooks.php:394
+#: includes/class-admin-hooks.php:360
 msgid "Error."
 msgstr ""
 
-#: includes/class-admin-hooks.php:395
+#: includes/class-admin-hooks.php:361
 msgid "No attachments need processing."
 msgstr ""
 
-#: includes/class-admin-hooks.php:396
+#: includes/class-admin-hooks.php:362
 msgid "Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour."
 msgstr ""
 
 #. translators: %d: number of images in the trial batch.
-#: includes/class-admin-hooks.php:401
+#: includes/class-admin-hooks.php:367
 #, php-format
 msgid "Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass."
 msgstr ""
 
-#: includes/class-admin-hooks.php:405
+#: includes/class-admin-hooks.php:371
 msgid "Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first."
 msgstr ""
 
-#: includes/class-admin-hooks.php:424
+#: includes/class-admin-hooks.php:390
 msgid "Restoring…"
 msgstr ""
 
-#: includes/class-admin-hooks.php:425
+#: includes/class-admin-hooks.php:391
 msgid "Select at least one row first."
 msgstr ""
 
 #. translators: %d: number of selected attachments.
-#: includes/class-admin-hooks.php:427
+#: includes/class-admin-hooks.php:393
 #, php-format
-msgid "Restore %d selected original(s)? Their optimised versions will be discarded."
+msgid "Restore the selected originals? Number selected: %d. Their optimised versions will be discarded."
 msgstr ""
 
 #. translators: 1: number of selected attachments. 2: the plugin's short name, Tidy
-#: includes/class-admin-hooks.php:433
+#: includes/class-admin-hooks.php:399
 #, php-format
-msgid "Restore %1$d selected original(s) and mark them do-not-touch? Their optimised versions will be discarded and %2$s will skip them on future runs."
+msgid "Restore the selected originals and mark them do-not-touch? Number selected: %1$d. Their optimised versions will be discarded and %2$s will skip them on future runs."
 msgstr ""
 
 #. translators: %d: attachment ID
-#: includes/class-bulk-processor.php:180
+#: includes/class-bulk-processor.php:184
 #, php-format
 msgid "Attachment %d"
 msgstr ""
 
 #. translators: %s: file path
-#: includes/class-image-library.php:133
+#: includes/class-image-library.php:131
 #, php-format
 msgid "Source image is not readable: %s"
 msgstr ""
 
 #. translators: %s: file path
-#: includes/class-image-library.php:146
+#: includes/class-image-library.php:144
 #, php-format
 msgid "File is not a recognised image: %s"
 msgstr ""
 
-#: includes/class-image-library.php:297
+#: includes/class-image-library.php:282
 msgid "Image editor returned no path."
 msgstr ""
 
-#: includes/class-image-library.php:306
+#: includes/class-image-library.php:291
 msgid "Encoded successfully but EXIF strip failed."
 msgstr ""
 
-#: includes/class-image-processor.php:395
+#: includes/class-image-processor.php:358
 msgid "Resize failed."
 msgstr ""
 
-#: includes/class-image-processor.php:407
+#: includes/class-image-processor.php:370
 msgid "Encode failed."
 msgstr ""
 
-#: includes/class-image-processor.php:507
+#: includes/class-image-processor.php:466
 msgid "Derivative resize failed."
 msgstr ""
 
-#: includes/class-image-processor.php:519
+#: includes/class-image-processor.php:478
 msgid "Derivative encode failed."
 msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
 #: includes/class-media-library-hooks.php:104
-#: includes/class-media-library-hooks.php:332
+#: includes/class-media-library-hooks.php:323
 #, php-format
 msgid "Protected — %s will never modify this file."
 msgstr ""
@@ -977,17 +996,18 @@ msgid "%s will skip this attachment on future runs (a previous attempt produced 
 msgstr ""
 
 #: includes/class-media-library-hooks.php:170
-#: includes/class-media-library-hooks.php:677
+#: includes/class-media-library-hooks.php:655
 msgid "Optimize Now"
 msgstr ""
 
 #: includes/class-media-library-hooks.php:173
-#: includes/class-media-library-hooks.php:566
+#: includes/class-media-library-hooks.php:548
+msgctxt "verb; allow the plugin to change this image again"
 msgid "Unprotect"
 msgstr ""
 
 #: includes/class-media-library-hooks.php:173
-#: includes/class-media-library-hooks.php:567
+#: includes/class-media-library-hooks.php:549
 msgid "Protect"
 msgstr ""
 
@@ -997,7 +1017,7 @@ msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
 #: includes/class-media-library-hooks.php:198
-#: includes/class-media-library-hooks.php:380
+#: includes/class-media-library-hooks.php:371
 #, php-format
 msgctxt "bulk action"
 msgid "%s: Protect"
@@ -1026,70 +1046,66 @@ msgid_plural "%d attachments unprotected."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-media-library-hooks.php:340
+#: includes/class-media-library-hooks.php:331
 msgid "Recent activity"
 msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
-#: includes/class-media-library-hooks.php:347
+#: includes/class-media-library-hooks.php:338
 #, php-format
 msgid "No %s activity yet for this attachment."
 msgstr ""
 
 #. translators: %s: the plugin's short name, Tidy
-#: includes/class-media-library-hooks.php:388
+#: includes/class-media-library-hooks.php:379
 #, php-format
 msgid "%s will never modify this file."
 msgstr ""
 
-#: includes/class-media-library-hooks.php:390
+#: includes/class-media-library-hooks.php:381
 msgid "Marks the attachment as do-not-touch. Bulk runs and the upload handler will skip it."
 msgstr ""
 
-#: includes/class-media-library-hooks.php:484
+#: includes/class-media-library-hooks.php:466
 msgid "Optimised"
 msgstr ""
 
-#: includes/class-media-library-hooks.php:487
+#: includes/class-media-library-hooks.php:469
 msgid "Discarded"
 msgstr ""
 
-#: includes/class-media-library-hooks.php:490
+#: includes/class-media-library-hooks.php:472
 msgid "Skipped"
 msgstr ""
 
-#: includes/class-media-library-hooks.php:493
+#: includes/class-media-library-hooks.php:475
 msgid "Error"
 msgstr ""
 
-#: includes/class-media-library-hooks.php:496
+#: includes/class-media-library-hooks.php:478
 msgid "Planned (dry-run)"
 msgstr ""
 
 #. translators: 1: human-readable bytes saved, 2: percentage
-#: includes/class-media-library-hooks.php:516
+#: includes/class-media-library-hooks.php:498
 #, php-format
 msgid "saved %1$s (%2$s%%)"
 msgstr ""
 
-#: includes/class-media-library-hooks.php:589
+#: includes/class-media-library-hooks.php:571
 msgid "This attachment is protected. Unprotect it first to optimise."
 msgstr ""
 
-#: includes/class-media-library-hooks.php:626
+#: includes/class-media-library-hooks.php:604
 msgid "No backup is available for this attachment."
 msgstr ""
 
-#: includes/class-media-library-hooks.php:635
-msgid "Restore failed. The original file may be missing from the trash directory."
-msgstr ""
-
 #. translators: %s: the plugin's short name, Tidy
-#: includes/class-media-library-hooks.php:676
+#: includes/class-media-library-hooks.php:654
 #, php-format
 msgid "%s could not complete that action. Please refresh the page and try again."
 msgstr ""
 
-#: includes/class-media-library-hooks.php:711
+#: includes/class-media-library-hooks.php:689
 msgid "Attachment not found."
 msgstr ""
