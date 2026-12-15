@@ -213,8 +213,11 @@ class Trash_Manager {
 			$trash_path          = (string) ( $backup['path'] ?? '' );
 			$orig_path           = (string) ( $backup['orig_path'] ?? '' );
 			$is_filename_changed = ! empty( $backup['filename_changed'] );
+			$conflicting_path    = $this->find_restore_conflict( $attachment_id, $backup );
 
-			if ( '' !== $trash_path && '' !== $orig_path && file_exists( $trash_path ) ) {
+			if ( '' !== $conflicting_path ) {
+				log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: another image now uses %s. The backup is kept.', $attachment_id, $conflicting_path ) );
+			} elseif ( '' !== $trash_path && '' !== $orig_path && file_exists( $trash_path ) ) {
 				// Capture metadata BEFORE we delete the converted file —
 				// needed by Search_Replace below to compute the reverse
 				// rename pairs (current converted URLs → restored URLs).
@@ -293,6 +296,45 @@ class Trash_Manager {
 		}
 
 		return $success;
+	}
+
+	/**
+	 * Find a path a restore would write to that now holds another image; '' when there is none.
+	 *
+	 * @since 2.1.2
+	 * @param int                 $attachment_id Attachment being restored.
+	 * @param array<string,mixed> $backup        Its backup record.
+	 * @return string
+	 */
+	private function find_restore_conflict( int $attachment_id, array $backup ): string {
+		$conflicting_path = '';
+		$current_file     = (string) get_attached_file( $attachment_id );
+		$metadata         = wp_get_attachment_metadata( $attachment_id );
+		$own_paths        = array( $current_file );
+		$restores         = array( (string) ( $backup['orig_path'] ?? '' ) => (string) ( $backup['path'] ?? '' ) );
+
+		foreach ( is_array( $metadata ) ? array_column( (array) ( $metadata['sizes'] ?? array() ), 'file' ) : array() as $size_basename ) {
+			$own_paths[] = dirname( $current_file ) . '/' . $size_basename;
+		}
+
+		foreach ( (array) ( $backup['derivatives'] ?? array() ) as $entry ) {
+			if ( is_array( $entry ) ) {
+				$restores[ (string) ( $entry['orig_path'] ?? '' ) ] = (string) ( $entry['trash_path'] ?? '' );
+			}
+		}
+
+		foreach ( $restores as $orig_path => $trash_path ) {
+			$is_present = file_exists( $orig_path ) && ! in_array( $orig_path, $own_paths, true );
+
+			// A leftover identical to the backup is harmless, unless an attachment is using it.
+			if ( $is_present && file_exists( $trash_path )
+				&& ( is_file_used_by_another_attachment( $orig_path, $attachment_id ) || md5_file( $orig_path ) !== md5_file( $trash_path ) ) ) {
+				$conflicting_path = $orig_path;
+				break;
+			}
+		}
+
+		return $conflicting_path;
 	}
 
 	/**
@@ -710,7 +752,7 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Delete the attachment's current file, its intermediate sizes and any unscaled original.
+	 * Delete the attachment's current file, sizes and unscaled original, unless another attachment uses it.
 	 *
 	 * @since 0.1.0
 	 *
@@ -720,7 +762,7 @@ class Trash_Manager {
 		$current_file = (string) get_attached_file( $attachment_id );
 		$metadata     = wp_get_attachment_metadata( $attachment_id );
 
-		if ( '' !== $current_file && file_exists( $current_file ) ) {
+		if ( '' !== $current_file && file_exists( $current_file ) && ! is_file_used_by_another_attachment( $current_file, $attachment_id ) ) {
 			wp_delete_file( $current_file );
 
 			if ( is_array( $metadata ) ) {

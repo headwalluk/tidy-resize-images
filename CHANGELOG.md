@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Converting an image could overwrite another image.** Two images with the same name and
+  different formats (`photo.jpg` and `photo.png`), or a file uploaded again under the same name
+  after the first was converted, both became `photo.webp`, and the second replaced the first.
+  The second is now named `photo-1.webp`. Affects every version since 0.2.0. This doesn't
+  repair images already overwritten; attachments that share one file need their originals
+  restoring from a backup. Until then, deleting either attachment deletes the file for both.
+- The same overwrite could happen to old thumbnail sizes the theme no longer registers (since
+  0.5.0). They are now named after the converted image.
+- Restoring an original could overwrite another image that had since taken its name. The
+  restore is now refused, the backup is kept, and the PHP error log names the file in the way.
+- Converting or restoring one of two attachments that use the same file no longer deletes the
+  file the other still uses.
+- The original is deleted only once the converted file is in place. A failed move used to leave
+  the attachment without a file until it was restored.
+- Links now follow the rename when a file's extension didn't match its contents (a WebP named
+  `.png`).
+
+### Changed
+- `source_unreadable` errors say what is wrong in the PHP error log, WP-CLI and the abilities:
+  the missing file's path, no file recorded, or a file that isn't a readable image. The reason
+  code is unchanged.
+- `wp tidy-images process --all` prints the error detail under each failed image, as it already
+  did for explicit IDs.
+
 ## [2.1.1] - 2026-12-04
 
 ### Changed

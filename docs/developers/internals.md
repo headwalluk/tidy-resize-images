@@ -43,6 +43,29 @@ cron. Bulk Restore is on the Trash page, where the selection is deliberate and t
 names the count: restoring throws away the optimised version, so it shouldn't be one click
 away from the Media Library's selection checkboxes.
 
+## File names
+
+A conversion swaps the extension in place (`photo.png` becomes `photo.webp`), so two sources with
+one stem want the same name: `photo.jpg` beside `photo.png`, or `photo.jpg` uploaded again after
+the first was converted, which WordPress allows because the first `photo.jpg` is gone.
+`get_available_final_path()` adds a number (`photo-1.webp`) when the name is taken, which means
+any of:
+
+- the file exists
+- a file exists that WordPress would name as one of its sizes (`photo-300x200.webp`), unless it
+  is one of the attachment's own
+- another attachment records the path, even if its file is missing
+
+A number is added only when needed, so most names are unchanged. `wp_unique_filename()` isn't
+used because it always numbers names ending in `-scaled`.
+
+Old sizes the theme no longer registers are regenerated under the new file's stem, so a free stem
+means free size names.
+
+Two attachments can also share one file: translation plugins duplicate attachments that way, and
+versions before 2.1.2 could cause it by overwriting. The source or converted file is deleted only
+when no other attachment uses it.
+
 ## Search-replace
 
 When a conversion renames a file (`photo.png` → `photo.webp`), `Search_Replace` rewrites every
@@ -80,6 +103,8 @@ and timestamp keep names unique when an image is backed up again after a purge. 
 `_tri_backup` meta records the paths, MIME type, size and dimensions, and `filename_changed`
 when a conversion renamed the file. When it did, the old size files are backed up too, with
 the full pre-conversion metadata, so a restore puts back sizes the theme no longer registers.
+
+A restore is refused, and the backup kept, when a path it would write to now holds another image.
 
 Restoring deletes the current files, moves the original back, writes the old metadata back,
 reverses the URL rewrites, and clears `_tri_processed_at` and the skip memo, so the image is

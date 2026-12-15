@@ -632,7 +632,7 @@ class Media_Library_Hooks {
 		if ( ! Plugin::instance()->get_trash_manager()->restore( $post_id ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Restore failed. The original file may be missing from the trash directory.', 'tidy-resize-images' ),
+					'message' => __( 'The restore failed; the reason is in the PHP error log.', 'tidy-resize-images' ),
 				),
 				500
 			);

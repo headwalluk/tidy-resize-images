@@ -265,12 +265,9 @@ function format_stored_time( mixed $value, string $format = '' ): string {
 }
 
 /**
- * Compute the destination path for a processed image file.
+ * Swap a source path's extension to match the target MIME; unchanged when it already does.
  *
- * Same directory as the source; extension swapped to match the target
- * MIME. If MIME hasn't changed, returns the source path (overwrite). The
- * `.jpg`/`.jpeg` ambiguity is collapsed to `.jpg` so JPEG → JPEG
- * recompression doesn't churn the filename.
+ * Says nothing about whether the path is free; see get_available_final_path().
  *
  * @since 0.2.0
  *
@@ -289,6 +286,78 @@ function compute_final_path( string $source_path, string $target_mime ): string 
 	return '' === $target_extension || $is_same_extension
 		? $source_path
 		: $pathinfo['dirname'] . '/' . $pathinfo['filename'] . '.' . $target_extension;
+}
+
+/**
+ * Get the destination path for a processed image, numbered when another image has the name.
+ *
+ * See docs/developers/internals.md, "File names".
+ *
+ * @since 2.1.2
+ * @param int                 $attachment_id Attachment being processed.
+ * @param string              $source_path   Its current file.
+ * @param string              $target_mime   Target MIME type.
+ * @param array<string,mixed> $metadata      Its current metadata; its own size files don't count as taken.
+ * @return string
+ */
+function get_available_final_path( int $attachment_id, string $source_path, string $target_mime, array $metadata ): string {
+	$base_path  = compute_final_path( $source_path, $target_mime );
+	$final_path = $base_path;
+
+	if ( $base_path !== $source_path ) {
+		$pathinfo   = pathinfo( $base_path );
+		$own_sizes  = array_column( is_array( $metadata['sizes'] ?? null ) ? $metadata['sizes'] : array(), 'file' );
+		$file_names = array_diff( (array) scandir( $pathinfo['dirname'] ), $own_sizes );
+		$suffix     = 0;
+
+		while ( is_image_path_taken( $attachment_id, $final_path, $file_names ) ) {
+			++$suffix;
+			$final_path = sprintf( '%s/%s-%d.%s', $pathinfo['dirname'], $pathinfo['filename'], $suffix, $pathinfo['extension'] );
+		}
+	}
+
+	return $final_path;
+}
+
+/**
+ * Check whether a path, or a size file WordPress would name after it, belongs to another image.
+ *
+ * @since 2.1.2
+ * @param int               $attachment_id Attachment that wants the path.
+ * @param string            $path          Path to check.
+ * @param array<int,string> $file_names    Names of the other files in the path's directory.
+ * @return bool
+ */
+function is_image_path_taken( int $attachment_id, string $path, array $file_names ): bool {
+	$size_pattern = sprintf( '/^%s-\d+x\d+\.%s$/i', preg_quote( pathinfo( $path, PATHINFO_FILENAME ), '/' ), preg_quote( pathinfo( $path, PATHINFO_EXTENSION ), '/' ) );
+
+	return file_exists( $path )
+		|| ! empty( preg_grep( $size_pattern, $file_names ) )
+		|| is_file_used_by_another_attachment( $path, $attachment_id );
+}
+
+/**
+ * Check whether another attachment's attached file is this path, whether or not the file exists.
+ *
+ * @since 2.1.2
+ * @param string $path          Absolute path.
+ * @param int    $attachment_id Attachment to leave out.
+ * @return bool
+ */
+function is_file_used_by_another_attachment( string $path, int $attachment_id ): bool {
+	global $wpdb;
+
+	// BINARY: the column's collation ignores case, but file names don't.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up post meta by value, which has no API; a cached answer could be stale.
+	$other_id = $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND BINARY meta_value = %s AND post_id <> %d LIMIT 1",
+			_wp_relative_upload_path( $path ),
+			$attachment_id
+		)
+	);
+
+	return ! is_null( $other_id );
 }
 
 /**
@@ -313,30 +382,6 @@ function mime_to_extension( string $mime ): string {
 	);
 
 	return (string) ( $ext_map[ $mime ] ?? '' );
-}
-
-/**
- * Swap the extension on a basename or path (`foo-300x200.jpg` → `foo-300x200.webp`); no extension, no change.
- *
- * @since 0.5.0
- *
- * @param string $path    Basename or path with extension.
- * @param string $new_ext New extension, sans dot (e.g. 'webp').
- *
- * @return string
- */
-function swap_extension( string $path, string $new_ext ): string {
-	$result = $path;
-
-	if ( '' !== $new_ext ) {
-		$dot = strrpos( $path, '.' );
-
-		if ( false !== $dot ) {
-			$result = substr( $path, 0, $dot ) . '.' . $new_ext;
-		}
-	}
-
-	return $result;
 }
 
 /**

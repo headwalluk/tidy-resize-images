@@ -90,6 +90,9 @@ class Attachment_Processor {
 		} elseif ( '' === $current_file || ! file_exists( $current_file ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'source_unreadable';
+			$result['error']  = '' === $current_file
+				? 'No file is recorded for this attachment.'
+				: sprintf( 'File not found: %s', _wp_relative_upload_path( $current_file ) );
 		} elseif ( Plugin::instance()->get_skip_memo()->should_skip( $id, $hash ) ) {
 			$result['action'] = 'skipped';
 			$result['reason'] = 'skip_memo_match';
@@ -106,8 +109,8 @@ class Attachment_Processor {
 			$result = $this->plan_and_run( $context, $is_dry_run, $result );
 		}
 
-		if ( 'errored' === $result['action'] ) {
-			log_error( sprintf( 'Attachment_Processor: attachment %d errored (%s). %s', $id, $result['reason'], $result['error'] ) );
+		if ( 'errored' === $result['action'] || '' !== $result['error'] ) {
+			log_error( sprintf( 'Attachment_Processor: attachment %d %s (%s). %s', $id, $result['action'], $result['reason'], $result['error'] ) );
 		}
 
 		return $result;
@@ -137,6 +140,11 @@ class Attachment_Processor {
 
 		if ( 'skip' === ( $plan['action'] ?? 'skip' ) ) {
 			$result['action'] = 'skipped';
+
+			if ( 'source_unreadable' === $result['reason'] ) {
+				$result['error'] = sprintf( 'Could not read the file as an image: %s', _wp_relative_upload_path( $context['current_file'] ) );
+			}
+
 			$this->record_log( $id, $result );
 		} elseif ( $is_dry_run ) {
 			// A dry run is a preview, so it leaves no entry in the processing log.
@@ -144,6 +152,7 @@ class Attachment_Processor {
 		} elseif ( $context['is_backup_enabled'] && ! Plugin::instance()->get_trash_manager()->backup( $id ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'backup_failed';
+			$result['error']  = sprintf( 'Could not copy the original to the trash: %s', _wp_relative_upload_path( $context['current_file'] ) );
 			$this->record_log( $id, $result );
 		} else {
 			$result = $this->execute_plan( $context, $processor, $plan, $result );
@@ -221,6 +230,8 @@ class Attachment_Processor {
 	/**
 	 * Swap the file in, regenerate intermediates, rewrite URLs and record the change.
 	 *
+	 * Nothing is deleted until the new file is in place, nor while another attachment uses it.
+	 *
 	 * @since 0.2.0
 	 *
 	 * @param int                  $id                Attachment post ID.
@@ -237,8 +248,8 @@ class Attachment_Processor {
 		$output_path         = (string) $exec['output_path'];
 		$output_mime         = (string) ( $exec['output_meta']['mime'] ?? $plan['target_mime'] ?? '' );
 		$source_mime         = (string) ( $plan['source_meta']['mime'] ?? '' );
-		$final_path          = compute_final_path( $current_file, $output_mime );
-		$is_filename_changed = ( $output_mime !== $source_mime );
+		$final_path          = get_available_final_path( $id, $current_file, $output_mime, $orig_metadata );
+		$is_filename_changed = $output_mime !== $source_mime || $final_path !== $current_file;
 		$trash_manager       = Plugin::instance()->get_trash_manager();
 
 		// Back up the old derivatives before they are deleted, so restore() can put them back.
@@ -246,23 +257,24 @@ class Attachment_Processor {
 			$trash_manager->backup_derivatives( $id, $orig_metadata );
 		}
 
-		delete_intermediate_files( $current_file, $orig_metadata );
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; a failure is reported below.
+		if ( ! @rename( $output_path, $final_path ) ) {
+			wp_delete_file( $output_path );
 
-		if ( $current_file !== $final_path && file_exists( $current_file ) ) {
-			wp_delete_file( $current_file );
-		}
-
-		if ( $output_path !== $final_path ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; a failure is caught by the file_exists() check below.
-			@rename( $output_path, $final_path );
-		}
-
-		if ( ! file_exists( $final_path ) ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'swap_failed';
 			$result['error']  = sprintf( 'Could not move %s to %s.', $output_path, $final_path );
 			$this->record_log( $id, $result );
 		} else {
+			if ( $current_file === $final_path ) {
+				delete_intermediate_files( $current_file, $orig_metadata );
+			} elseif ( ! is_file_used_by_another_attachment( $current_file, $id ) ) {
+				delete_intermediate_files( $current_file, $orig_metadata );
+				wp_delete_file( $current_file );
+			} else {
+				// Another attachment still needs the source and its sizes.
+			}
+
 			update_attached_file( $id, $final_path );
 
 			if ( $is_filename_changed ) {
@@ -338,7 +350,7 @@ class Attachment_Processor {
 	 * step those references would 404 after a format conversion.
 	 *
 	 * For each old size_key not present in the new metadata:
-	 *   1. Compute the expected new basename (old basename with new ext).
+	 *   1. Name it after the new parent, as WordPress names its sizes.
 	 *   2. Regenerate the file at the old recorded width × height via
 	 *      `Image_Processor::execute_derivative()`. Hard-cropped from
 	 *      centre; old metadata has no crop offset.
@@ -359,7 +371,8 @@ class Attachment_Processor {
 	 */
 	private function fill_orphan_derivatives( string $final_path, string $output_mime, array $plan, array $orig_metadata, array $new_meta ): array {
 		$base_dir   = trailingslashit( dirname( $final_path ) );
-		$new_ext    = mime_to_extension( $output_mime );
+		$new_stem   = pathinfo( $final_path, PATHINFO_FILENAME );
+		$new_ext    = pathinfo( $final_path, PATHINFO_EXTENSION );
 		$count      = 0;
 		$processor  = new Image_Processor();
 		$strip_exif = (bool) ( $plan['strip_exif'] ?? false );
@@ -380,7 +393,7 @@ class Attachment_Processor {
 				continue;
 			}
 
-			$new_basename = swap_extension( $old_basename, $new_ext );
+			$new_basename = sprintf( '%s-%dx%d.%s', $new_stem, $width, $height, $new_ext );
 			$new_path     = $base_dir . $new_basename;
 
 			$spec = array(

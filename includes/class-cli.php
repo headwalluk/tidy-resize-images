@@ -516,6 +516,10 @@ class CLI {
 						(int) ( $entry['savings_bytes'] ?? 0 )
 					)
 				);
+
+				if ( ! empty( $entry['error'] ) ) {
+					\WP_CLI::log( sprintf( '    error: %s', (string) $entry['error'] ) );
+				}
 			}
 
 			if ( ! empty( $result['done'] ) || 0 === (int) $result['attachments_examined'] ) {
