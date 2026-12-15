@@ -24,11 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the attachment without a file until it was restored.
 - Links now follow the rename when a file's extension didn't match its contents (a WebP named
   `.png`).
+- Saving the Protect checkbox on an image's edit screen now also checks that the user can edit
+  that image, and ignores autosaves.
 
 ### Changed
 - `source_unreadable` errors say what is wrong in the PHP error log, WP-CLI and the abilities:
   the missing file's path, no file recorded, or a file that isn't a readable image. The reason
   code is unchanged.
+- Images skipped because they can't be read as an image are now written to the PHP error log;
+  before, only the processing log recorded them.
+- `backup_failed` errors name the file that couldn't be copied to the trash.
+- When a restore from the Media Library fails, the message points to the PHP error log instead
+  of guessing that the backup is missing.
 - `wp tidy-images process --all` prints the error detail under each failed image, as it already
   did for explicit IDs.
 
