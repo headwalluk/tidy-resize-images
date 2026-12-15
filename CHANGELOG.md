@@ -27,10 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   being processed gets a name of its own.
 - The original is deleted only once the converted file is in place and every old file is backed
   up. A failed move used to leave the attachment without a file until it was restored.
-- A restore that fails keeps the current image. It used to delete it first.
+- A restore that fails keeps the current image and its thumbnails. It used to delete them first.
 - A restore whose backup lacks a thumbnail regenerates it, instead of leaving broken links to it.
 - Two requests changing images at once (cron during a bulk run, say) could pick the same file
-  name. Only one now runs at a time; another waits up to 30 seconds, then reports `busy`.
+  name. Only one conversion, restore or purge now runs at a time; another waits up to 30 seconds,
+  then reports `busy`. This needs a database that supports `GET_LOCK()`, as MySQL and MariaDB do.
+- A conversion or restore no longer overwrites a file uploaded while it runs.
+- Links to a file that another attachment still uses are left alone, instead of being pointed at
+  the converted image.
 - Links to a thumbnail larger than the converted image, or to the unscaled original, broke when
   the file was removed. They now point at the full-size image.
 - Recompressing an image in its own format could rename or remove thumbnails without updating

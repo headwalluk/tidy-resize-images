@@ -201,10 +201,11 @@ class Trash_Manager {
 	 * @return bool True on success; on failure the current files and the backup are kept.
 	 */
 	public function restore( int $attachment_id ): bool {
-		$success = false;
+		$success    = false;
+		$lock_error = acquire_file_lock();
 
-		if ( ! acquire_file_lock() ) {
-			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: another request was still changing images after %d seconds.', $attachment_id, FILE_LOCK_TIMEOUT ) );
+		if ( '' !== $lock_error ) {
+			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d. %s', $attachment_id, $lock_error ) );
 		} else {
 			try {
 				// Another request may have changed this attachment while we waited.
@@ -240,14 +241,15 @@ class Trash_Manager {
 		} elseif ( '' === $orig_path || ! is_file( $trash_path ) ) {
 			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: the backed-up file %s is missing.', $attachment_id, $trash_path ) );
 		} else {
-			$current_file = (string) get_attached_file( $attachment_id );
-			$current_meta = wp_get_attachment_metadata( $attachment_id );
-			$current_meta = is_array( $current_meta ) ? $current_meta : array();
+			$current_file   = (string) get_attached_file( $attachment_id );
+			$current_meta   = wp_get_attachment_metadata( $attachment_id );
+			$current_meta   = is_array( $current_meta ) ? $current_meta : array();
+			$restored_paths = $this->put_back_files( $backup, get_attachment_file_paths( $current_file, $current_meta ) );
 
-			if ( ! $this->put_back_files( $backup, get_attachment_file_paths( $current_file, $current_meta ) ) ) {
+			if ( empty( $restored_paths ) ) {
 				log_error( sprintf( 'Trash_Manager: restore of attachment %d failed: its files could not be copied back to %s. The current image and the backup are kept.', $attachment_id, dirname( $orig_path ) ) );
 			} else {
-				$this->finish_restore( $attachment_id, $backup, $current_file, $current_meta );
+				$this->finish_restore( $attachment_id, $backup, $current_file, $current_meta, $restored_paths );
 				$success = true;
 			}
 		}
@@ -256,41 +258,52 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Copy the backed-up files to their original paths, the main file last.
+	 * Copy the backed-up files to their original paths, the main file last; all or nothing.
 	 *
-	 * Each is first copied beside its target, so a full disk or a read-only directory is found
-	 * before any file is replaced.
+	 * Each is first copied beside its target, and so is any current file it replaces, so a full
+	 * disk is found before anything changes and a later failure can be undone.
 	 *
 	 * @since 2.1.2
 	 * @param array<string, mixed> $backup        Backup record.
 	 * @param array<int, string>   $current_paths The attachment's current files.
-	 * @return bool False when any file could not be put back.
+	 * @return array<int, string> Paths that now hold their backed-up file; empty on failure.
 	 */
-	private function put_back_files( array $backup, array $current_paths ): bool {
-		$targets       = $this->get_restore_targets( $backup );
-		$staged_paths  = array();
-		$placed_paths  = array();
-		$is_successful = true;
+	private function put_back_files( array $backup, array $current_paths ): array {
+		$main_path      = (string) $backup['orig_path'];
+		$staged_paths   = array();
+		$saved_paths    = array();
+		$placed_paths   = array();
+		$restored_paths = array();
+		$is_successful  = true;
 
-		foreach ( $targets as $orig_path => $trash_path ) {
+		foreach ( $this->get_restore_targets( $backup ) as $orig_path => $trash_path ) {
+			$temp_stem = dirname( $orig_path ) . '/' . uniqid( 'tri-restore-', true );
+
 			if ( '' === $trash_path || ! is_file( $trash_path ) ) {
-				// finish_restore() regenerates a size that has no backup file.
-				continue;
+				// repair_missing_sizes() makes a size that has no backup, but nothing can make the main file.
+				$is_successful = $orig_path !== $main_path;
+			} elseif ( is_file( $orig_path ) && md5_file( $orig_path ) === md5_file( $trash_path ) ) {
+				$restored_paths[] = $orig_path;
+			} else {
+				$staged_paths[ $orig_path ] = $temp_stem . '-new.tmp';
+				$is_successful              = $this->copy_file( $trash_path, $staged_paths[ $orig_path ] );
+
+				if ( $is_successful && is_file( $orig_path ) && in_array( $orig_path, $current_paths, true ) ) {
+					$saved_paths[ $orig_path ] = $temp_stem . '-old.tmp';
+					$is_successful             = $this->copy_file( $orig_path, $saved_paths[ $orig_path ] );
+				}
 			}
 
-			$staged_path = dirname( $orig_path ) . '/' . uniqid( 'tri-restore-', true ) . '.tmp';
-
-			if ( ! $this->copy_file( $trash_path, $staged_path ) ) {
-				$is_successful = false;
+			if ( ! $is_successful ) {
 				break;
 			}
-
-			$staged_paths[ $orig_path ] = $staged_path;
 		}
 
+		$is_successful = $is_successful && '' === renew_file_lock();
+
 		foreach ( $is_successful ? array_reverse( $staged_paths, true ) : array() as $orig_path => $staged_path ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- A rename within one directory; the caller logs a failure.
-			if ( ! @rename( $staged_path, $orig_path ) ) {
+			// A file that isn't ours and wasn't there at the conflict check makes this fail.
+			if ( ! publish_file( $staged_path, $orig_path, isset( $saved_paths[ $orig_path ] ) ) ) {
 				$is_successful = false;
 				break;
 			}
@@ -299,26 +312,48 @@ class Trash_Manager {
 		}
 
 		if ( ! $is_successful ) {
-			foreach ( array_merge( array_values( $staged_paths ), array_diff( $placed_paths, $current_paths ) ) as $path ) {
-				if ( is_file( $path ) ) {
-					wp_delete_file( $path );
-				}
+			$this->undo_put_back( $placed_paths, $saved_paths );
+		}
+
+		foreach ( array_merge( array_values( $staged_paths ), array_values( $saved_paths ) ) as $temp_path ) {
+			if ( is_file( $temp_path ) ) {
+				wp_delete_file( $temp_path );
 			}
 		}
 
-		return $is_successful;
+		return $is_successful ? array_merge( $restored_paths, $placed_paths ) : array();
+	}
+
+	/**
+	 * Undo a part-finished restore: put back the files it replaced and remove the ones it added.
+	 *
+	 * @since 2.1.2
+	 * @param array<int, string>    $placed_paths Paths already filled.
+	 * @param array<string, string> $saved_paths  Copies of the files they replaced, by path.
+	 */
+	private function undo_put_back( array $placed_paths, array $saved_paths ): void {
+		foreach ( $placed_paths as $placed_path ) {
+			if ( ! isset( $saved_paths[ $placed_path ] ) ) {
+				wp_delete_file( $placed_path );
+			} elseif ( ! publish_file( $saved_paths[ $placed_path ], $placed_path, true ) ) {
+				log_error( sprintf( 'Trash_Manager: could not put back %s after a failed restore.', $placed_path ) );
+			} else {
+				// Put back.
+			}
+		}
 	}
 
 	/**
 	 * Point the attachment at its restored files, remove the replaced ones, and drop the backup.
 	 *
 	 * @since 2.1.2
-	 * @param int                  $attachment_id Attachment post ID.
-	 * @param array<string, mixed> $backup        Backup record.
-	 * @param string               $current_file  The file being replaced.
-	 * @param array<string, mixed> $current_meta  Its metadata.
+	 * @param int                  $attachment_id  Attachment post ID.
+	 * @param array<string, mixed> $backup         Backup record.
+	 * @param string               $current_file   The file being replaced.
+	 * @param array<string, mixed> $current_meta   Its metadata.
+	 * @param array<int, string>   $restored_paths Paths put_back_files() filled.
 	 */
-	private function finish_restore( int $attachment_id, array $backup, string $current_file, array $current_meta ): void {
+	private function finish_restore( int $attachment_id, array $backup, string $current_file, array $current_meta, array $restored_paths ): void {
 		$orig_path = (string) $backup['orig_path'];
 
 		delete_attachment_files( $attachment_id, $current_file, $current_meta, array_keys( $this->get_restore_targets( $backup ) ) );
@@ -326,7 +361,7 @@ class Trash_Manager {
 
 		if ( isset( $backup['metadata'] ) && is_array( $backup['metadata'] ) ) {
 			// Regenerating would drop sizes the theme no longer registers.
-			$metadata = $this->repair_missing_sizes( $attachment_id, $backup );
+			$metadata = $this->repair_missing_sizes( $attachment_id, $backup, $restored_paths, get_attachment_file_paths( $current_file, $current_meta ) );
 		} else {
 			if ( ! function_exists( 'wp_create_image_subsizes' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/image.php';
@@ -356,7 +391,7 @@ class Trash_Manager {
 			Plugin::instance()->get_search_replace()->rewrite_attachment_rename( $attachment_id, $current_meta, $metadata, $scope, false );
 		}
 
-		$this->purge( $attachment_id );
+		$this->delete_backup( $attachment_id );
 
 		// Without these the restored image would stay out of every later bulk run.
 		delete_post_meta( $attachment_id, META_PROCESSED_AT );
@@ -367,11 +402,13 @@ class Trash_Manager {
 	 * Regenerate sizes the old metadata lists but the backup lacked; one that can't be made is dropped.
 	 *
 	 * @since 2.1.2
-	 * @param int                  $attachment_id Attachment post ID.
-	 * @param array<string, mixed> $backup        Backup record, its main file already restored.
-	 * @return array<string, mixed> Metadata that lists only files that exist.
+	 * @param int                  $attachment_id  Attachment post ID.
+	 * @param array<string, mixed> $backup         Backup record, its main file already restored.
+	 * @param array<int, string>   $restored_paths Paths that hold their backed-up file.
+	 * @param array<int, string>   $own_paths      The attachment's files before the restore.
+	 * @return array<string, mixed> Metadata that lists only the attachment's own files.
 	 */
-	private function repair_missing_sizes( int $attachment_id, array $backup ): array {
+	private function repair_missing_sizes( int $attachment_id, array $backup, array $restored_paths, array $own_paths ): array {
 		$metadata  = $backup['metadata'];
 		$orig_path = (string) $backup['orig_path'];
 		$base_dir  = trailingslashit( dirname( $orig_path ) );
@@ -381,12 +418,13 @@ class Trash_Manager {
 		foreach ( is_array( $metadata['sizes'] ?? null ) ? $metadata['sizes'] : array() as $size_key => $size ) {
 			$size_path = $base_dir . (string) ( $size['file'] ?? '' );
 
-			if ( is_file( $size_path ) ) {
+			if ( in_array( $size_path, $restored_paths, true ) ) {
 				continue;
 			}
 
-			$mime  = (string) ( $size['mime-type'] ?? $backup['mime'] ?? '' );
-			$error = empty( $size['file'] ) ? 'It has no file name.' : $processor->write_derivative(
+			$is_own_file = is_file( $size_path ) && in_array( $size_path, $own_paths, true );
+			$mime        = (string) ( $size['mime-type'] ?? $backup['mime'] ?? '' );
+			$error       = empty( $size['file'] ) ? 'It has no file name.' : $processor->write_derivative(
 				array(
 					'width'       => (int) ( $size['width'] ?? 0 ),
 					'height'      => (int) ( $size['height'] ?? 0 ),
@@ -395,18 +433,30 @@ class Trash_Manager {
 					'strip_exif'  => false,
 				),
 				$orig_path,
-				$size_path
+				$size_path,
+				$is_own_file
 			);
 
-			if ( '' !== $error ) {
-				unset( $metadata['sizes'][ $size_key ] );
+			if ( '' === $error ) {
+				$restored_paths[] = $size_path;
+			} else {
 				log_error( sprintf( 'Trash_Manager: size %s of attachment %d was not in the backup and could not be regenerated. %s', $size_key, $attachment_id, $error ) );
+
+				// The optimized file of the same size still serves; without one, drop the entry.
+				if ( ! $is_own_file ) {
+					unset( $metadata['sizes'][ $size_key ] );
+				}
 			}
 		}
 
-		if ( ! empty( $metadata['original_image'] ) && ! is_file( $base_dir . $metadata['original_image'] ) ) {
+		$unscaled_path = $base_dir . (string) ( $metadata['original_image'] ?? '' );
+
+		if ( ! empty( $metadata['original_image'] ) && ! in_array( $unscaled_path, $restored_paths, true ) ) {
 			log_error( sprintf( 'Trash_Manager: the unscaled original %s of attachment %d was not in the backup.', $metadata['original_image'], $attachment_id ) );
-			unset( $metadata['original_image'] );
+
+			if ( ! is_file( $unscaled_path ) || ! in_array( $unscaled_path, $own_paths, true ) ) {
+				unset( $metadata['original_image'] );
+			}
 		}
 
 		return $metadata;
@@ -466,18 +516,62 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Purge an attachment's backup — delete the trash file and clear meta.
-	 *
-	 * Returns true even if there was nothing to purge (no backup recorded
-	 * or file already missing) — purge is idempotent.
+	 * Purge an attachment's backup: delete its trash files and the record.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param int $attachment_id Attachment post ID.
+	 * @param int      $attachment_id Attachment post ID.
+	 * @param int|null $cutoff        Timestamp; a backup made at or after it is kept. Null purges any.
 	 *
-	 * @return bool
+	 * @return bool False when another request holds the lock; true otherwise, backup or not.
 	 */
-	public function purge( int $attachment_id ): bool {
+	public function purge( int $attachment_id, ?int $cutoff = null ): bool {
+		$lock_error = acquire_file_lock();
+
+		if ( '' !== $lock_error ) {
+			log_error( sprintf( 'Trash_Manager: cannot purge the backup of attachment %d. %s', $attachment_id, $lock_error ) );
+		} else {
+			try {
+				// Another request may have restored the image, or backed it up again, while we waited.
+				wp_cache_delete( $attachment_id, 'post_meta' );
+
+				$backup     = $this->get_backup( $attachment_id );
+				$trashed_at = parse_stored_time( $backup['trashed_at'] ?? null );
+
+				if ( is_null( $cutoff ) || ( ! is_null( $trashed_at ) && $trashed_at < $cutoff ) ) {
+					$this->delete_backup( $attachment_id );
+				}
+			} finally {
+				release_file_lock();
+			}
+		}
+
+		return '' === $lock_error;
+	}
+
+	/**
+	 * Purge a backup only while the live file is identical to it, so it can't be the last original.
+	 *
+	 * @since 2.1.2
+	 * @param int $attachment_id Attachment post ID.
+	 */
+	public function purge_if_unchanged( int $attachment_id ): void {
+		wp_cache_delete( $attachment_id, 'post_meta' );
+
+		$backup = $this->get_backup( $attachment_id );
+
+		if ( ! is_null( $backup ) && $this->is_backup_of_file( $backup, (string) get_attached_file( $attachment_id ) ) ) {
+			$this->delete_backup( $attachment_id );
+		}
+	}
+
+	/**
+	 * Delete an attachment's trash files and backup record; the caller holds the lock.
+	 *
+	 * @since 2.1.2
+	 * @param int $attachment_id Attachment post ID.
+	 */
+	private function delete_backup( int $attachment_id ): void {
 		$backup = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $backup ) ) {
@@ -515,8 +609,6 @@ class Trash_Manager {
 				$this->prune_empty_dirs( $trash_dir );
 			}
 		}
-
-		return true;
 	}
 
 	/**
@@ -524,19 +616,28 @@ class Trash_Manager {
 	 *
 	 * @since 0.7.0
 	 *
-	 * @return array{records: int, dir_removed: bool} Report.
+	 * @return array{records: int, dir_removed: bool, error: string} Report; `error` is '' on success.
 	 */
 	public function empty_trash(): array {
-		$records = $this->count_trashed();
-
-		delete_post_meta_by_key( META_BACKUP );
-
-		$dir_removed = $this->remove_directory_tree( $this->trash_root() );
-
-		return array(
-			'records'     => $records,
-			'dir_removed' => $dir_removed,
+		$report = array(
+			'records'     => 0,
+			'dir_removed' => false,
+			'error'       => acquire_file_lock(),
 		);
+
+		if ( '' === $report['error'] ) {
+			try {
+				$report['records'] = $this->count_trashed();
+
+				delete_post_meta_by_key( META_BACKUP );
+
+				$report['dir_removed'] = $this->remove_directory_tree( $this->trash_root() );
+			} finally {
+				release_file_lock();
+			}
+		}
+
+		return $report;
 	}
 
 	/**
@@ -646,8 +747,9 @@ class Trash_Manager {
 					$trashed_at = parse_stored_time( $backup['trashed_at'] ?? null );
 
 					if ( ! is_null( $trashed_at ) && $trashed_at < $cutoff ) {
-						if ( ! $is_dry_run ) {
-							$this->purge( $attachment_id );
+						// purge() logs why; the rest wait for the next run.
+						if ( ! $is_dry_run && ! $this->purge( $attachment_id, $cutoff ) ) {
+							break;
 						}
 
 						++$report['purged'];

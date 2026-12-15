@@ -88,7 +88,8 @@ class Search_Replace {
 	 * intermediate size + the WP-core `original_image` (when present) —
 	 * then rewrites all pairs in a single combined scan.
 	 *
-	 * Called when a conversion changes the MIME type, and in reverse on restore.
+	 * Called after each conversion, and in reverse on restore. Links to a file another attachment
+	 * still uses are left alone; see docs/developers/internals.md, "Search-replace".
 	 *
 	 * @since 0.1.0
 	 *
@@ -108,7 +109,7 @@ class Search_Replace {
 		array $scope = array(),
 		bool $is_dry_run = false
 	): array {
-		$pairs  = $this->derive_rename_pairs( $old_meta, $new_meta );
+		$pairs  = $this->drop_shared_pairs( $this->derive_rename_pairs( $old_meta, $new_meta ), $attachment_id );
 		$report = $this->blank_report( $is_dry_run );
 
 		$report['attachment_id']   = $attachment_id;
@@ -190,7 +191,7 @@ class Search_Replace {
 			$old_basename = (string) ( $old_size['file'] ?? '' );
 			$new_basename = (string) ( $new_sizes[ $size_key ]['file'] ?? '' );
 
-			if ( '' !== $old_basename && '' !== $new_basename && $old_basename !== $new_basename ) {
+			if ( '' !== $old_basename && '' !== $new_basename && $old_dir_url . $old_basename !== $new_dir_url . $new_basename ) {
 				$pairs[] = array(
 					'old_url' => $old_dir_url . $old_basename,
 					'new_url' => $new_dir_url . $new_basename,
@@ -202,7 +203,7 @@ class Search_Replace {
 		$old_orig = (string) ( $old_meta['original_image'] ?? '' );
 		$new_orig = (string) ( $new_meta['original_image'] ?? '' );
 
-		if ( '' !== $old_orig && '' !== $new_orig && $old_orig !== $new_orig ) {
+		if ( '' !== $old_orig && '' !== $new_orig && $old_dir_url . $old_orig !== $new_dir_url . $new_orig ) {
 			$pairs[] = array(
 				'old_url' => $old_dir_url . $old_orig,
 				'new_url' => $new_dir_url . $new_orig,
@@ -210,6 +211,37 @@ class Search_Replace {
 		}
 
 		return $this->add_full_size_pairs( $pairs, $old_meta, $new_meta, $old_dir_url, $new_dir_url );
+	}
+
+	/**
+	 * Drop pairs whose old file is still on disk and used by another attachment.
+	 *
+	 * A bare URL doesn't say which attachment it meant, and it still works.
+	 *
+	 * @since 2.1.2
+	 *
+	 * @param array<int, array{old_url: string, new_url: string}> $pairs         Rename pairs.
+	 * @param int                                                 $attachment_id Attachment that was renamed.
+	 *
+	 * @return array<int, array{old_url: string, new_url: string}>
+	 */
+	private function drop_shared_pairs( array $pairs, int $attachment_id ): array {
+		$upload    = wp_upload_dir();
+		$base_url  = trailingslashit( (string) ( $upload['baseurl'] ?? '' ) );
+		$base_path = trailingslashit( (string) ( $upload['basedir'] ?? '' ) );
+		$paths     = array();
+
+		foreach ( $pairs as $pair ) {
+			$path = $base_path . substr( $pair['old_url'], strlen( $base_url ) );
+
+			if ( is_file( $path ) ) {
+				$paths[ $pair['old_url'] ] = $path;
+			}
+		}
+
+		$shared_paths = get_paths_used_by_others( array_values( $paths ), $attachment_id );
+
+		return array_values( array_filter( $pairs, static fn( array $pair ): bool => ! in_array( $paths[ $pair['old_url'] ] ?? '', $shared_paths, true ) ) );
 	}
 
 	/**

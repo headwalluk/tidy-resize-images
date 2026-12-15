@@ -69,6 +69,11 @@ if ( '' !== $tri_notice ) {
 				);
 			}
 			break;
+		case 'purge_failed':
+			$tri_notice_text = __( 'The backup was not purged; the reason is in the PHP error log.', 'tidy-resize-images' );
+			$tri_notice_type = 'error';
+			break;
+
 		case 'purged':
 			$tri_notice_text = __( 'Backup purged.', 'tidy-resize-images' );
 			break;

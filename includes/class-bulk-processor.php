@@ -90,10 +90,9 @@ class Bulk_Processor {
 		$is_busy = false;
 
 		foreach ( $ids as $id ) {
-			$process_result        = $processor->process( $id, $is_dry_run );
-			$log_entry             = $this->log_entry_from_result( $id, $process_result );
-			$result['log'][]       = $log_entry;
-			$result['last_cursor'] = $id;
+			$process_result  = $processor->process( $id, $is_dry_run );
+			$log_entry       = $this->log_entry_from_result( $id, $process_result );
+			$result['log'][] = $log_entry;
 
 			switch ( $log_entry['action'] ) {
 				case 'committed':
@@ -111,15 +110,18 @@ class Bulk_Processor {
 					break;
 			}
 
-			// Each image would wait for the same lock, so leave the rest to the next batch.
+			// Each image would wait for the same lock, so end the run. The cursor stays before this
+			// image, and it is still a candidate.
 			if ( 'busy' === $log_entry['reason'] ) {
 				$is_busy = true;
 				break;
 			}
+
+			$result['last_cursor'] = $id;
 		}
 
 		$result['attachments_examined'] = count( $result['log'] );
-		$result['done']                 = ! $is_busy && count( $ids ) < $limit;
+		$result['done']                 = $is_busy || count( $ids ) < $limit;
 
 		return $result;
 	}

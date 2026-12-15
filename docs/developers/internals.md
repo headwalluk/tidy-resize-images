@@ -67,7 +67,12 @@ means free size names.
 Two attachments can share files: translation plugins duplicate attachments that way, and versions
 before 2.1.2 could cause it by overwriting. `get_paths_used_by_others()` checks the main file,
 sizes and unscaled original of every other attachment, and `delete_attachment_files()` deletes only
-what nobody else uses. If the database can't answer, every file counts as in use.
+what nobody else uses. If the database can't answer, every file counts as in use. Paths are compared
+with symlinks and `.` segments resolved, since a migration can leave two spellings of one path.
+
+`publish_file()` moves a file to a new name by first creating an empty file there in exclusive mode,
+which fails if the name exists. So a file that appears after the check, an ordinary upload included,
+is never overwritten: a conversion picks another name, and a restore stops.
 
 Not covered: a plugin that makes WordPress write sizes in another format
 (`image_editor_output_format`), or lowers the big-image threshold below the maximum edge, can make
@@ -77,14 +82,16 @@ WordPress write names the check doesn't look for.
 
 Cron, the Bulk page, WP-CLI and an upload can all run at once, and a name that is free when checked
 could be taken before the file is moved. `acquire_file_lock()` takes a MySQL named lock
-(`GET_LOCK()`) around each live conversion and each restore, so only one runs at a time on a site.
+(`GET_LOCK()`) around each live conversion, restore and purge, so only one runs at a time on a site.
 The database releases it if the request dies, so it can't be left behind as an option or lock file
-can. A request waits up to 30 seconds, then reports `busy` and leaves the image as it was; a batch
-stops at the first `busy`. If another run finished the same image during the wait, it is skipped as
-`already_processed`.
+can. A request waits up to 30 seconds, then reports `busy` and leaves the image as it was. A bulk run
+ends at the first `busy`; the image is still a candidate for the next. If another run finished the
+same image during the wait, it is skipped as `already_processed`.
 
-WordPress doesn't take this lock when it saves an upload, so an upload that claims a name in the
-moment between the check and the move can still collide.
+The lock belongs to the database connection, which can time out during a long encode, so it is
+checked again (`renew_file_lock()`) just before files move. A database that can't provide the lock
+(some clusters reject `GET_LOCK()`) also gives `busy`, with the database's own error: changing images
+without it isn't safe.
 
 ## Search-replace
 
@@ -100,6 +107,10 @@ It also runs when only the size names change: recompressing `photo-scaled.webp` 
 size larger than the new image or the unscaled original, has its links sent to the new full-size
 file. A restore can't tell those links from ordinary full-size ones, so it points them at the
 restored full-size file.
+
+Links to a file another attachment still uses are left alone. A bare URL doesn't say which
+attachment it meant, and the file is still there, so the link works. Once the last of the sharers is
+converted, the remaining links follow it.
 
 Finding the rows: a leading-wildcard `LIKE` can't use an index, so the database checks every
 condition against every row, and the cost is rows × conditions. One `LIKE` per URL is about 24
@@ -131,14 +142,15 @@ when a conversion renamed the file. The old size files are backed up too, with t
 so a restore puts back sizes the theme no longer registers. If any of these copies fails, nothing
 is changed.
 
-A backup always holds the first original. Processing an image again keeps it, and a run that is
-discarded or fails removes only a backup it made itself.
+A backup always holds the first original, and processing an image again keeps it. A run that is
+discarded or fails purges the backup only while the live file is still identical to it.
 
 A restore is refused, and the backup kept, when a path it would write to belongs to another
 attachment or holds a different image.
 
-Restoring copies each backed-up file beside its target, then renames them into place, the main file
-last. If any step fails, the current image and the backup are both kept. Only then are the replaced
+Restoring copies each backed-up file beside its target, and each current file it will replace, then
+renames the backups into place, the main file last. If any step fails, the replaced files are put
+back and the backup is kept. Only then are the replaced
 files deleted, the old metadata written back, the URL rewrites reversed, and `_tri_processed_at` and
 the skip memo cleared, so the image is a candidate again. A size the backup lacks is regenerated
 from the original, or dropped from the metadata if it can't be. Purging deletes the backup files and record and prunes empty directories.

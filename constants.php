@@ -48,6 +48,13 @@ const UPDATER_GITHUB_REPO = 'headwalluk/tidy-resize-images';
 const FILE_LOCK_TIMEOUT = 30;
 
 /**
+ * Times to pick another file name when one is taken between the check and the move.
+ *
+ * @since 2.1.2
+ */
+const MAX_PUBLISH_ATTEMPTS = 3;
+
+/**
  * Highest number tried when looking for a free file name.
  *
  * @since 2.1.2

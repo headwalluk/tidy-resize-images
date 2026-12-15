@@ -169,9 +169,9 @@ class Admin_Hooks {
 	 */
 	public function handle_trash_purge(): void {
 		$attachment_id = $this->verify_trash_action_request();
-		Plugin::instance()->get_trash_manager()->purge( $attachment_id );
+		$is_purged     = Plugin::instance()->get_trash_manager()->purge( $attachment_id );
 
-		$this->redirect_to_trash_page( 'purged' );
+		$this->redirect_to_trash_page( $is_purged ? 'purged' : 'purge_failed' );
 	}
 
 	/**

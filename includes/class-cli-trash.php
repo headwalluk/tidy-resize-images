@@ -142,6 +142,11 @@ class CLI_Trash {
 		} elseif ( $is_all ) {
 			\WP_CLI::confirm( sprintf( 'Purge all %d backup record(s)? The originals cannot be restored afterwards.', $trash_manager->count_trashed() ), $assoc_args );
 			$report = $trash_manager->empty_trash();
+
+			if ( '' !== $report['error'] ) {
+				\WP_CLI::error( sprintf( 'Nothing was purged. %s', $report['error'] ) );
+			}
+
 			\WP_CLI::success( sprintf( 'Purged %d backup record(s); trash directory %s.', (int) $report['records'], ! empty( $report['dir_removed'] ) ? 'removed' : 'was already clear' ) );
 		} elseif ( ! empty( $args ) ) {
 			$this->purge_ids( $args, $is_dry_run );
@@ -168,11 +173,9 @@ class CLI_Trash {
 
 			if ( is_null( $trash_manager->get_backup( $id ) ) ) {
 				$problems[] = sprintf( '%s: no backup record.', $raw_id );
+			} elseif ( ! $is_dry_run && ! $trash_manager->purge( $id ) ) {
+				$problems[] = sprintf( '%s: not purged; the reason is in the PHP error log.', $raw_id );
 			} else {
-				if ( ! $is_dry_run ) {
-					$trash_manager->purge( $id );
-				}
-
 				\WP_CLI::log( sprintf( '%s #%d %s', $is_dry_run ? 'Would purge' : 'Purged', $id, get_the_title( $id ) ) );
 				++$purged_count;
 			}

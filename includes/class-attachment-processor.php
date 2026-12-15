@@ -80,13 +80,14 @@ class Attachment_Processor {
 	public function process( int $id, bool $is_dry_run, ?array $orig_metadata = null ): array {
 		$result       = $this->empty_result( $id );
 		$processed_at = get_post_meta( $id, META_PROCESSED_AT, true );
+		$lock_error   = $is_dry_run ? '' : acquire_file_lock();
 
 		if ( $is_dry_run ) {
 			$result = $this->process_unlocked( $id, true, $orig_metadata, $result );
-		} elseif ( ! acquire_file_lock() ) {
+		} elseif ( '' !== $lock_error ) {
 			$result['action'] = 'errored';
 			$result['reason'] = 'busy';
-			$result['error']  = sprintf( 'Another request was still changing images after %d seconds.', FILE_LOCK_TIMEOUT );
+			$result['error']  = $lock_error;
 		} else {
 			try {
 				// Another request may have changed this attachment while we waited.
@@ -170,7 +171,6 @@ class Attachment_Processor {
 	private function plan_and_run( array $context, bool $is_dry_run, array $result ): array {
 		$id          = (int) $context['id'];
 		$trash       = Plugin::instance()->get_trash_manager();
-		$had_backup  = ! is_null( $trash->get_backup( $id ) );
 		$processor   = new Image_Processor();
 		$plan        = $processor->plan( $context['current_file'], $context['rules'] );
 		$source_meta = isset( $plan['source_meta'] ) && is_array( $plan['source_meta'] ) ? $plan['source_meta'] : array();
@@ -197,13 +197,10 @@ class Attachment_Processor {
 			$result['error']  = sprintf( 'Could not copy the original to the trash: %s', _wp_relative_upload_path( $context['current_file'] ) );
 			$this->record_log( $id, $result );
 		} else {
-			$context['is_new_backup'] = $context['is_backup_enabled'] && ! $had_backup;
-
 			$result = $this->execute_plan( $context, $processor, $plan, $result );
 
-			// An earlier backup holds the true original, so only one made by this run is dropped.
-			if ( $context['is_new_backup'] && 'committed' !== $result['action'] ) {
-				$trash->purge( $id );
+			if ( $context['is_backup_enabled'] && 'committed' !== $result['action'] ) {
+				$trash->purge_if_unchanged( $id );
 			}
 		}
 
@@ -286,33 +283,37 @@ class Attachment_Processor {
 	 * @return array<string, mixed>
 	 */
 	private function commit( int $id, string $current_file, array $exec, array $plan, array $orig_metadata, bool $is_backup_enabled, array $result ): array {
-		$output_path         = (string) $exec['output_path'];
-		$output_mime         = (string) ( $exec['output_meta']['mime'] ?? $plan['target_mime'] ?? '' );
-		$source_mime         = (string) ( $plan['source_meta']['mime'] ?? '' );
-		$final_path          = get_available_final_path( $id, $current_file, $output_mime, $orig_metadata );
+		$output_path   = (string) $exec['output_path'];
+		$output_mime   = (string) ( $exec['output_meta']['mime'] ?? $plan['target_mime'] ?? '' );
+		$source_mime   = (string) ( $plan['source_meta']['mime'] ?? '' );
+		$trash_manager = Plugin::instance()->get_trash_manager();
+		$final_path    = '';
+		$lock_error    = renew_file_lock();
+
+		// Encoding can outlast the database connection, and the lock goes with it.
+		wp_cache_delete( $id, 'post_meta' );
+
+		if ( '' !== $lock_error || (string) get_attached_file( $id ) !== $current_file || ! is_file( $current_file ) ) {
+			$result['reason'] = 'busy';
+			$result['error']  = '' !== $lock_error ? $lock_error : 'Another request changed this image while it was being converted.';
+		} elseif ( $is_backup_enabled && ! $trash_manager->backup_derivatives( $id, $orig_metadata ) ) {
+			$result['reason'] = 'backup_failed';
+			$result['error']  = sprintf( 'Could not copy every size file to the trash: %s', _wp_relative_upload_path( $current_file ) );
+		} else {
+			$final_path = $this->publish_output( $id, $current_file, $output_path, $output_mime, $orig_metadata );
+
+			if ( '' === $final_path ) {
+				$result['reason'] = 'swap_failed';
+				$result['error']  = sprintf( 'Could not move the converted file into %s.', dirname( $current_file ) );
+			}
+		}
+
 		$is_filename_changed = $output_mime !== $source_mime || $final_path !== $current_file;
-		$trash_manager       = Plugin::instance()->get_trash_manager();
 
 		if ( '' === $final_path ) {
 			wp_delete_file( $output_path );
 
 			$result['action'] = 'errored';
-			$result['reason'] = 'swap_failed';
-			$result['error']  = sprintf( 'Could not find a free file name for %s.', _wp_relative_upload_path( $current_file ) );
-			$this->record_log( $id, $result );
-		} elseif ( $is_backup_enabled && ! $trash_manager->backup_derivatives( $id, $orig_metadata ) ) {
-			wp_delete_file( $output_path );
-
-			$result['action'] = 'errored';
-			$result['reason'] = 'backup_failed';
-			$result['error']  = sprintf( 'Could not copy every size file to the trash: %s', _wp_relative_upload_path( $current_file ) );
-			$this->record_log( $id, $result );
-		} elseif ( ! @rename( $output_path, $final_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; the failure is reported here.
-			wp_delete_file( $output_path );
-
-			$result['action'] = 'errored';
-			$result['reason'] = 'swap_failed';
-			$result['error']  = sprintf( 'Could not move %s to %s.', $output_path, $final_path );
 			$this->record_log( $id, $result );
 		} else {
 			// Old metadata can name a file that was missing until the move above filled it.
@@ -381,6 +382,34 @@ class Attachment_Processor {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Move the converted file to a free name, picking another if that one is taken first.
+	 *
+	 * @since 2.1.2
+	 *
+	 * @param int                  $id            Attachment post ID.
+	 * @param string               $current_file  Path of the source file.
+	 * @param string               $output_path   Path of the converted temp file.
+	 * @param string               $output_mime   Its MIME type.
+	 * @param array<string, mixed> $orig_metadata Pre-swap metadata.
+	 *
+	 * @return string Path it was moved to, or '' on failure.
+	 */
+	private function publish_output( int $id, string $current_file, string $output_path, string $output_mime, array $orig_metadata ): string {
+		$published_path = '';
+
+		for ( $attempt = 1; $attempt <= MAX_PUBLISH_ATTEMPTS; $attempt++ ) {
+			$candidate_path = get_available_final_path( $id, $current_file, $output_mime, $orig_metadata );
+
+			if ( '' !== $candidate_path && publish_file( $output_path, $candidate_path, $candidate_path === $current_file ) ) {
+				$published_path = $candidate_path;
+				break;
+			}
+		}
+
+		return $published_path;
 	}
 
 	/**

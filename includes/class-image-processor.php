@@ -502,18 +502,19 @@ class Image_Processor {
 	 * Make a size from $source_path and move it to $final_path.
 	 *
 	 * @since 2.1.2
-	 * @param array<string, mixed> $spec        Derivative spec; see execute_derivative().
-	 * @param string               $source_path Absolute path of the main image.
-	 * @param string               $final_path  Absolute path for the size file.
+	 * @param array<string, mixed> $spec         Derivative spec; see execute_derivative().
+	 * @param string               $source_path  Absolute path of the main image.
+	 * @param string               $final_path   Absolute path for the size file.
+	 * @param bool                 $is_replacing True when the attachment's own file may be replaced.
 	 * @return string Error message, or '' on success.
 	 */
-	public function write_derivative( array $spec, string $source_path, string $final_path ): string {
+	public function write_derivative( array $spec, string $source_path, string $final_path, bool $is_replacing = false ): string {
 		$exec  = $this->execute_derivative( $spec, $source_path );
 		$error = '';
 
 		if ( ! $exec['success'] ) {
 			$error = '' !== $exec['error'] ? (string) $exec['error'] : (string) $exec['reason'];
-		} elseif ( ! @rename( (string) $exec['output_path'], $final_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- Both paths are under uploads/; the caller logs the returned error.
+		} elseif ( ! publish_file( (string) $exec['output_path'], $final_path, $is_replacing ) ) {
 			$error = sprintf( 'Could not move %s to %s.', $exec['output_path'], $final_path );
 			wp_delete_file( (string) $exec['output_path'] );
 		} else {

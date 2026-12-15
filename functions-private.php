@@ -382,16 +382,16 @@ function get_paths_used_by_others( array $paths, int $attachment_id ): array {
 	$used_paths = array();
 
 	if ( ! empty( $paths ) ) {
-		$attached_values = array_values( array_unique( array_merge( $paths, array_map( '_wp_relative_upload_path', $paths ) ) ) );
-		$name_patterns   = array();
+		$attached_patterns = array();
+		$metadata_patterns = array();
 
-		// Serialised metadata has a double quote after each file name.
 		foreach ( array_unique( array_map( 'basename', $paths ) ) as $name ) {
-			$name_patterns[] = '%' . $wpdb->esc_like( $name . '"' ) . '%';
+			$attached_patterns[] = '%' . $wpdb->esc_like( $name );
+			// Serialised metadata has a double quote after each file name.
+			$metadata_patterns[] = '%' . $wpdb->esc_like( $name . '"' ) . '%';
 		}
 
-		$value_placeholders = implode( ', ', array_fill( 0, count( $attached_values ), '%s' ) );
-		$name_clause        = implode( ' OR ', array_fill( 0, count( $name_patterns ), 'pm.meta_value LIKE %s' ) );
+		$name_clause = implode( ' OR ', array_fill( 0, count( $attached_patterns ), 'pm.meta_value LIKE %s' ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up post meta by value, which has no API; a cached answer could be stale.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- The interpolated parts are lists of %s placeholders, filled from the array of replacements.
@@ -401,10 +401,10 @@ function get_paths_used_by_others( array $paths, int $attachment_id ): array {
 				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = 'attachment'
 				WHERE pm.post_id <> %d
 				AND (
-					( pm.meta_key = '_wp_attached_file' AND pm.meta_value IN ( {$value_placeholders} ) )
+					( pm.meta_key = '_wp_attached_file' AND ( {$name_clause} ) )
 					OR ( pm.meta_key = '_wp_attachment_metadata' AND ( {$name_clause} ) )
 				)",
-				array_merge( array( $attachment_id ), $attached_values, $name_patterns )
+				array_merge( array( $attachment_id ), $attached_patterns, $metadata_patterns )
 			)
 		);
 		// phpcs:enable
@@ -413,16 +413,84 @@ function get_paths_used_by_others( array $paths, int $attachment_id ): array {
 			log_error( sprintf( 'Could not check which files other attachments use, so they are treated as in use. %s', $wpdb->last_error ) );
 			$used_paths = $paths;
 		} else {
-			// The query ignores case and directory; comparing whole paths settles both.
+			$other_paths = array();
+
 			foreach ( $other_ids as $other_id ) {
-				$other_file = (string) get_attached_file( (int) $other_id, true );
-				$other_meta = wp_get_attachment_metadata( (int) $other_id, true );
-				$used_paths = array_merge( $used_paths, array_intersect( $paths, get_attachment_file_paths( $other_file, is_array( $other_meta ) ? $other_meta : array() ) ) );
+				$other_file  = (string) get_attached_file( (int) $other_id, true );
+				$other_meta  = wp_get_attachment_metadata( (int) $other_id, true );
+				$other_paths = array_merge( $other_paths, get_attachment_file_paths( $other_file, is_array( $other_meta ) ? $other_meta : array() ) );
 			}
+
+			// The query ignores case and directory; comparing whole paths settles both.
+			$used_paths = array_diff( $paths, exclude_paths( $paths, $other_paths ) );
 		}
 	}
 
 	return array_values( array_unique( $used_paths ) );
+}
+
+/**
+ * Remove paths from a list, treating different spellings of one path as the same.
+ *
+ * @since 2.1.2
+ * @param array<int,string> $paths          Absolute paths.
+ * @param array<int,string> $excluded_paths Absolute paths to take out.
+ * @return array<int,string>
+ */
+function exclude_paths( array $paths, array $excluded_paths ): array {
+	$excluded_keys = array_map( __NAMESPACE__ . '\\get_path_key', $excluded_paths );
+
+	return array_values( array_filter( $paths, static fn( string $path ): bool => ! in_array( get_path_key( $path ), $excluded_keys, true ) ) );
+}
+
+/**
+ * Get one spelling for a path, with symlinks, `.` and doubled slashes in its directory resolved.
+ *
+ * @since 2.1.2
+ * @param string $path Absolute path; the file needn't exist.
+ * @return string
+ */
+function get_path_key( string $path ): string {
+	$directory      = dirname( $path );
+	$real_directory = realpath( $directory );
+
+	return ( false === $real_directory ? wp_normalize_path( $directory ) : $real_directory ) . '/' . basename( $path );
+}
+
+/**
+ * Move a file into place; unless replacing, only when nothing has the name at that moment.
+ *
+ * @since 2.1.2
+ * @param string $source_path  Absolute path of the finished file.
+ * @param string $target_path  Absolute path to move it to.
+ * @param bool   $is_replacing True when the target is the attachment's own file.
+ * @return bool
+ */
+function publish_file( string $source_path, string $target_path, bool $is_replacing ): bool {
+	$is_published = false;
+	$is_ready     = $is_replacing;
+
+	// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions -- Both paths are under uploads/, WP_Filesystem has no exclusive create, and callers report a failure.
+	if ( ! $is_replacing ) {
+		// Mode 'x' fails if the file exists, so an empty file claims the name for the rename.
+		$handle   = @fopen( $target_path, 'x' );
+		$is_ready = false !== $handle;
+
+		if ( $is_ready ) {
+			fclose( $handle );
+		}
+	}
+
+	if ( $is_ready ) {
+		$is_published = @rename( $source_path, $target_path );
+
+		if ( ! $is_published && ! $is_replacing ) {
+			wp_delete_file( $target_path );
+		}
+	}
+	// phpcs:enable
+
+	return $is_published;
 }
 
 /**
@@ -431,19 +499,39 @@ function get_paths_used_by_others( array $paths, int $attachment_id ): array {
  * Waits up to FILE_LOCK_TIMEOUT seconds. The database drops the lock if the request dies.
  *
  * @since 2.1.2
- * @return bool False when another request still holds it.
+ * @return string Why the lock could not be taken, or '' when it was.
  */
-function acquire_file_lock(): bool {
+function acquire_file_lock(): string {
 	global $wpdb;
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A database lock has no API, and caching it would defeat it.
 	$lock_result = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', get_file_lock_name(), FILE_LOCK_TIMEOUT ) );
+	$error       = '';
 
-	if ( is_null( $lock_result ) ) {
-		log( 'The database does not support GET_LOCK(); carrying on without a lock.' );
+	if ( '0' === (string) $lock_result ) {
+		$error = sprintf( 'Another request was still changing images after %d seconds.', FILE_LOCK_TIMEOUT );
+	} elseif ( '1' !== (string) $lock_result ) {
+		$error = trim( 'The database could not provide a lock. ' . $wpdb->last_error );
+	} else {
+		// Locked.
 	}
 
-	return '0' !== (string) $lock_result;
+	return $error;
+}
+
+/**
+ * Check this request still holds the lock, and take it again if a database reconnect lost it.
+ *
+ * @since 2.1.2
+ * @return string Why the lock could not be taken, or '' when it is held.
+ */
+function renew_file_lock(): string {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A database lock has no API.
+	$is_held = '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK( %s ) = CONNECTION_ID()', get_file_lock_name() ) );
+
+	return $is_held ? '' : acquire_file_lock();
 }
 
 /**
@@ -501,7 +589,7 @@ function mime_to_extension( string $mime ): string {
  * @param array<int,string>   $keep_paths    Absolute paths to leave alone.
  */
 function delete_attachment_files( int $attachment_id, string $main_path, array $metadata, array $keep_paths ): void {
-	$paths = array_diff( get_attachment_file_paths( $main_path, $metadata ), $keep_paths );
+	$paths = exclude_paths( get_attachment_file_paths( $main_path, $metadata ), $keep_paths );
 
 	foreach ( array_diff( $paths, get_paths_used_by_others( $paths, $attachment_id ) ) as $path ) {
 		if ( is_file( $path ) ) {
