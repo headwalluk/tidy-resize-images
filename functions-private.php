@@ -361,10 +361,7 @@ function is_file_used_by_another_attachment( string $path, int $attachment_id ):
 }
 
 /**
- * Map a MIME type to the file extension we use on disk.
- *
- * Returns an empty string for MIMEs we don't write — callers fall back
- * to leaving the path unchanged.
+ * Map a MIME type to its file extension; '' for types the plugin doesn't write.
  *
  * @since 0.5.0
  *
@@ -385,13 +382,7 @@ function mime_to_extension( string $mime ): string {
 }
 
 /**
- * Delete WP-generated intermediate-size files referenced by a metadata
- * array, plus the WP-core `original_image` (the unscaled rotation kept
- * by `big_image_size_threshold`) when present.
- *
- * Used before regenerating intermediates after a source-file swap — the
- * old sub-sizes were derived from the previous source (potentially wrong
- * format and/or dimensions) and are now stale.
+ * Delete the size files and unscaled original listed in an attachment's metadata.
  *
  * @since 0.2.0
  *
@@ -426,16 +417,7 @@ function delete_intermediate_files( string $source_path, array $metadata ): void
 }
 
 /**
- * Cron callback: process a small batch of attachments.
- *
- * Called daily by WordPress's cron system (registered in the entry-point
- * file's activation hook). Bounded by CRON_BATCH_SIZE so a single
- * tick can't run away with server resources — large libraries process
- * incrementally over many days.
- *
- * Honours the operator's dry-run setting: if dry-run is on, the cron
- * runs without mutating. The expectation is that operators turn off
- * dry-run when they're ready for the cron to do real work.
+ * Cron callback: process the first CRON_BATCH_SIZE candidates, honouring the dry-run setting.
  *
  * @since 0.1.0
  *
@@ -449,16 +431,7 @@ function run_bulk_cron(): void {
 }
 
 /**
- * Cron callback: purge trash backups past their retention window.
- *
- * Reads the operator's trash-retention setting (in days). A value of 0
- * means "keep originals forever" and the callback is a no-op. Scheduled
- * daily alongside the bulk cron in the entry-point activation hook.
- *
- * Unlike the bulk cron this ignores the dry-run setting: dry-run governs
- * image *mutation*, and deleting an aged backup is not an image
- * mutation. Operators disable auto-purge by setting the retention to 0,
- * not by leaving dry-run on.
+ * Cron callback: purge backups past the retention setting, whatever the dry-run setting says.
  *
  * @since 0.6.0
  *

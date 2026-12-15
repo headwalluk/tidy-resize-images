@@ -340,24 +340,10 @@ class Attachment_Processor {
 	}
 
 	/**
-	 * Regenerate orphan derivative sizes that wp_create_image_subsizes
-	 * dropped because the size key is no longer registered.
+	 * Regenerate sizes in the old metadata that the theme no longer registers, so links to them survive.
 	 *
-	 * Iterates the OLD metadata snapshot (not the currently-registered
-	 * size list) — that's the entire point: themes that registered odd
-	 * sizes (`696x461`, `534x462`) and have since deregistered them
-	 * still have content references to those filenames. Without this
-	 * step those references would 404 after a format conversion.
-	 *
-	 * For each old size_key not present in the new metadata:
-	 *   1. Name it after the new parent, as WordPress names its sizes.
-	 *   2. Regenerate the file at the old recorded width × height via
-	 *      `Image_Processor::execute_derivative()`. Hard-cropped from
-	 *      centre; old metadata has no crop offset.
-	 *   3. Move the temp output into the uploads directory.
-	 *   4. Inject a new entry into `$new_meta['sizes'][$size_key]` so
-	 *      `Search_Replace::rewrite_attachment_rename()` pairs the URL
-	 *      rewrite correctly.
+	 * Each is cropped from the centre, since metadata holds no crop offset, and added to $new_meta so
+	 * the URL rewrite pairs it with the old name.
 	 *
 	 * @since 0.5.0
 	 *
@@ -444,14 +430,7 @@ class Attachment_Processor {
 	}
 
 	/**
-	 * Attempt a source-format recompress fallback after a primary
-	 * `convert` plan was discarded for being larger than the source.
-	 *
-	 * Returns an array `{ exec, plan }` on a successful fallback (caller
-	 * uses these as the canonical exec/plan from here on), or null when
-	 * either no fallback is applicable (`recompress_plan()` returned
-	 * null) or the fallback itself failed / also produced a larger
-	 * result.
+	 * Recompress in the source format after a conversion came out larger; null when that is no smaller either.
 	 *
 	 * @since 0.4.0
 	 *

@@ -67,10 +67,7 @@ ob_start();
 submit_button( __( 'Save Changes', 'tidy-resize-images' ) );
 $tri_submit_html = ob_get_clean();
 
-// $tri_nav_html, $tri_panels_html, $tri_settings_fields_html, $tri_submit_html
-// are all assembled from per-piece esc_*() / WP API output (settings_fields,
-// submit_button) and partial templates that handle their own escaping.
-// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where it is built, or is WordPress API output.
 printf(
 	'<div class="wrap tidy-resize-images-settings"><h1>%1$s</h1><nav class="nav-tab-wrapper wp-clearfix">%2$s</nav><form action="%3$s" method="post">%4$s<div class="tidy-resize-images-tab-content">%5$s</div>%6$s</form></div>',
 	esc_html( get_admin_page_title() ),

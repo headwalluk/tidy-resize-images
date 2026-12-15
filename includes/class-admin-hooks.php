@@ -29,18 +29,9 @@ class Admin_Hooks {
 	private const BULK_MENU_SLUG = ADMIN_MENU_SLUG . '-bulk';
 
 	/**
-	 * Hook suffixes for our admin pages, captured from add_menu_page /
-	 * add_submenu_page return values during register_menu().
+	 * Hook suffixes of the plugin's pages, as register_menu() got them from WordPress.
 	 *
-	 * We can't predict these from the menu slug alone — WordPress uses
-	 * `sanitize_title( $menu_title )` (not the menu slug) as the parent
-	 * prefix in submenu hook suffixes. For example, our parent menu_title
-	 * "Tidy Images" sanitises to `tidy-images`, so the Bulk submenu hook
-	 * is `tidy-images_page_tidy-resize-images-bulk` rather than the more
-	 * intuitive `tidy-resize-images_page_tidy-resize-images-bulk`.
-	 *
-	 * Capturing the returned values is robust against any renaming of
-	 * menu titles in the future.
+	 * WordPress builds them from the parent's menu title, not its slug, so they can't be assumed.
 	 *
 	 * @var array<string, string> Keys: 'settings' | 'bulk' | 'trash'.
 	 */
@@ -138,11 +129,7 @@ class Admin_Hooks {
 	}
 
 	/**
-	 * Handle the `tri_trash_restore` admin-post action.
-	 *
-	 * Verifies capability, attachment ID, and per-attachment nonce; then
-	 * calls Trash_Manager::restore() and redirects back to the Trash
-	 * page with a success/failure flash message.
+	 * Restore an original from its Trash page link, then go back to the page with a notice.
 	 *
 	 * @since 0.1.0
 	 *
@@ -156,12 +143,7 @@ class Admin_Hooks {
 	}
 
 	/**
-	 * Handle the `tri_trash_restore_protect` admin-post action.
-	 *
-	 * Same restore plumbing as `handle_trash_restore`, plus sets the
-	 * `_tri_protected` flag so the restored attachment is exempt from
-	 * subsequent bulk runs. Operator intent is "I want this file back AND
-	 * I want Tidy to leave it alone."
+	 * Restore an original and protect it, so later runs leave it alone.
 	 *
 	 * @since 0.2.0
 	 *
@@ -214,14 +196,9 @@ class Admin_Hooks {
 	}
 
 	/**
-	 * AJAX: process one batch and return the Result.
+	 * AJAX: process one batch and return the Result; the page calls it until `done` is true.
 	 *
-	 * The JS driver calls this repeatedly until `done=true`.
-	 *
-	 * Inputs:
-	 *   - cursor   (int) Largest ID already processed (start with 0).
-	 *   - limit    (int) Batch size; clamped to 1..BULK_STEP_SIZE_MAX, default BULK_STEP_SIZE.
-	 *   - dry_run  (bool/'1') When set, plan without mutating.
+	 * Reads `cursor` (largest ID already processed), `limit` and `dry_run` from POST.
 	 *
 	 * @since 0.1.0
 	 *
@@ -245,17 +222,9 @@ class Admin_Hooks {
 	}
 
 	/**
-	 * AJAX: restore a batch of trashed attachments.
+	 * AJAX: restore one batch of originals and return how many succeeded and failed.
 	 *
-	 * The Trash page's bulk-restore driver POSTs the selected attachment
-	 * IDs in small batches (client-side chunking) so a large restore can't
-	 * time out a single request. Each call restores its batch and reports
-	 * how many succeeded / failed; the driver accumulates across batches.
-	 *
-	 * Inputs (POST):
-	 *   - ids[]   (int[]) Attachment IDs to restore this batch.
-	 *   - protect ('1'|'0') When '1', mark each restored attachment
-	 *             do-not-touch after a successful restore.
+	 * Reads `ids[]` from POST, and `protect` (1 to protect each restored image).
 	 *
 	 * @since 0.6.0
 	 *
@@ -357,19 +326,16 @@ class Admin_Hooks {
 	}
 
 	/**
-	 * Enqueue the plugin's admin CSS and JS.
-	 *
-	 * Scoped to our settings page only — `$hook_suffix` matches the
-	 * fully-qualified hook name WordPress passes to `admin_enqueue_scripts`.
+	 * Enqueue the admin CSS and JS on the plugin's own pages only.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param string $hook_suffix Current admin page hook suffix.
+	 * @param mixed $hook_suffix Current admin page hook suffix.
 	 *
 	 * @return void
 	 */
-	public function enqueue_assets( string $hook_suffix ): void {
-		$is_plugin_page = '' !== $hook_suffix && in_array( $hook_suffix, $this->hook_suffixes, true );
+	public function enqueue_assets( mixed $hook_suffix ): void {
+		$is_plugin_page = is_string( $hook_suffix ) && '' !== $hook_suffix && in_array( $hook_suffix, $this->hook_suffixes, true );
 
 		if ( $is_plugin_page ) {
 			wp_enqueue_style( HANDLE_ADMIN, get_asset_url( 'assets/admin/tri-admin.css' ), array(), TRI_PLUGIN_VERSION );

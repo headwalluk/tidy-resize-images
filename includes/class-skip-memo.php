@@ -36,12 +36,7 @@ class Skip_Memo {
 	}
 
 	/**
-	 * Whether we should skip processing this attachment under the current
-	 * settings hash.
-	 *
-	 * Returns true only when a memo exists AND its recorded settings hash
-	 * matches the current one — any settings change invalidates and we
-	 * re-attempt.
+	 * Check whether a memo exists for the current settings hash; a changed setting allows another attempt.
 	 *
 	 * @since 0.1.0
 	 *

@@ -158,12 +158,7 @@ class Bulk_Processor {
 	}
 
 	/**
-	 * Map an Attachment_Processor Result onto the log-row shape consumed
-	 * by the Bulk page's JS driver.
-	 *
-	 * The shape predates Attachment_Processor (was authored against the
-	 * inline pipeline this class once owned). Keeping the wire format
-	 * unchanged means we don't have to touch the JS or the AJAX handler.
+	 * Map an Attachment_Processor Result to the row shape the Bulk page's script reads.
 	 *
 	 * @since 0.2.0
 	 *

@@ -31,7 +31,7 @@ $tri_count_with_meta = static function ( string $meta_key, bool $truthy = false 
 		'posts_per_page' => 1,
 		'no_found_rows'  => false,
 		'fields'         => 'ids',
-		'meta_query'     => array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Counts for an admin-only page, by meta key.
 			array(
 				'key'     => $meta_key,
 				'compare' => 'EXISTS',
@@ -40,7 +40,7 @@ $tri_count_with_meta = static function ( string $meta_key, bool $truthy = false 
 	);
 
 	if ( $truthy ) {
-		$args['meta_query'] = array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Counts for an admin-only page, by meta key.
 			array(
 				'key'     => $meta_key,
 				'value'   => UNPROTECTED_META_VALUES,

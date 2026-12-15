@@ -10,10 +10,8 @@ namespace Tidy_Resize_Images;
 
 defined( 'ABSPATH' ) || die();
 
-// Format sniffing reads raw header bytes from uploaded files, which WP_Filesystem is not for;
-// each read's result is checked.
-// phpcs:disable WordPress.WP.AlternativeFunctions
-// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged
+// phpcs:disable WordPress.WP.AlternativeFunctions -- Format sniffing reads raw header bytes, which WP_Filesystem is not for.
+// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged -- Each read's result is checked.
 
 /**
  * Reads, resizes and encodes one image file through WP_Image_Editor, using GD, Imagick or
@@ -218,15 +216,7 @@ class Image_Library {
 	}
 
 	/**
-	 * Resize to exact target dimensions, hard-cropping from centre.
-	 *
-	 * Used by Image_Processor::execute_derivative() when regenerating
-	 * orphan thumbnail sizes — old metadata records dimensions but not
-	 * crop offset, so we mirror WP's own regenerate behaviour and crop
-	 * from centre.
-	 *
-	 * Returns true on success (including no-op when already at the target
-	 * dimensions), false on failure (`get_last_error()` for details).
+	 * Resize to exact dimensions, cropping from the centre; true when already that size.
 	 *
 	 * @since 0.5.0
 	 *
@@ -260,14 +250,9 @@ class Image_Library {
 	}
 
 	/**
-	 * Encode the (possibly resized) image to a target MIME at a given quality.
+	 * Encode the (possibly resized) image to $tmp_path; returns the path, or an empty string on failure.
 	 *
-	 * Writes to $tmp_path. Returns the path on success, empty string on
-	 * failure (check get_last_error()). When $strip_exif is true and Imagick
-	 * is the backend, a second pass converts the image to sRGB and then
-	 * removes EXIF/XMP/IPTC metadata — see
-	 * normalise_profile_and_strip_metadata() for why the colour conversion is
-	 * not optional.
+	 * With $strip_exif, also converts to sRGB and strips metadata when Imagick is available.
 	 *
 	 * @since 0.1.0
 	 *
@@ -351,16 +336,7 @@ class Image_Library {
 	}
 
 	/**
-	 * Detect whether the source image carries a meaningful alpha channel.
-	 *
-	 * Strategy:
-	 * - JPEG and (most) GIF: never has alpha → false.
-	 * - PNG: read the IHDR colour-type byte (4 = greyscale+alpha, 6 = RGB+alpha).
-	 * - WebP: read the VP8X header alpha bit.
-	 * - Anything else: defer to Imagick if available; otherwise false.
-	 *
-	 * File-header parsing is intentionally cheap — we don't pay the full
-	 * decode cost just to answer this question.
+	 * Check for an alpha channel, from the file header where the format allows it, else with Imagick.
 	 *
 	 * @since 0.1.0
 	 *
@@ -523,14 +499,7 @@ class Image_Library {
 	}
 
 	/**
-	 * Check whether a static GIF has transparency declared.
-	 *
-	 * Reads the Logical Screen Descriptor packed-fields byte for the
-	 * Global Colour Table flag, then inspects subsequent Graphic Control
-	 * Extension blocks for the transparency flag.
-	 *
-	 * Approximate — false positives are acceptable since the format
-	 * decision tree treats GIFs cautiously regardless.
+	 * Check whether a static GIF declares transparency; false positives are possible.
 	 *
 	 * @since 0.1.0
 	 *
@@ -667,12 +636,7 @@ class Image_Library {
 	}
 
 	/**
-	 * Transform an open Imagick image into the sRGB colour space.
-	 *
-	 * Applies the bundled sRGB profile via `profileImage()`, which performs a
-	 * real colour-space transform (rather than merely relabelling) when the
-	 * image already carries a source profile. The caller is responsible for
-	 * establishing that it does.
+	 * Convert the pixels of an image that carries an ICC profile to sRGB, with the bundled profile.
 	 *
 	 * @since 1.0.0
 	 *

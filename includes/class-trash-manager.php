@@ -89,25 +89,9 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Augment an existing backup record with the derivatives that a
-	 * pending parent rename will orphan.
+	 * Add the size files and metadata a rename will replace to an existing backup record.
 	 *
-	 * Called from `Attachment_Processor::commit()` only on the
-	 * filename-changing branch, after the parent backup is already in
-	 * place. Copies every file referenced by the pre-convert
-	 * `_wp_attachment_metadata` snapshot (every `sizes[*]['file']` plus
-	 * WP's `original_image`) into the trash directory, and stores both
-	 * the metadata snapshot and a basename-keyed map of trash paths back
-	 * onto the existing `_tri_backup` record.
-	 *
-	 * The metadata snapshot is stored in full so `restore()` can write
-	 * it back directly — that's how orphan size entries (theme-registered
-	 * sizes that no longer match WP's currently-registered sizes) survive
-	 * a round-trip without being lost on regeneration.
-	 *
-	 * Idempotent in spirit but not in implementation: calling twice with
-	 * the same metadata would re-copy. Callers are expected to invoke at
-	 * most once per backup record.
+	 * The whole metadata is kept so restore() can put back sizes the theme no longer registers.
 	 *
 	 * @since 0.5.0
 	 *
@@ -123,13 +107,8 @@ class Trash_Manager {
 		$existing = $this->get_backup( $attachment_id );
 
 		if ( ! is_null( $existing ) ) {
-			// Idempotent, mirroring backup(): if a derivative set is already
-			// recorded, don't re-copy. Re-copying stamps a fresh timestamp
-			// into the trash filenames and overwrites the record's map, which
-			// would orphan the previous run's files (nothing would reference
-			// them, so purge() could never find them). This happens when an
-			// already-backed-up attachment is reprocessed (e.g. after an
-			// interrupted bulk run).
+			// Copying a set already recorded would use new file names and leave the old copies
+			// with no record, so purge() could never find them.
 			$current_file    = (string) get_attached_file( $attachment_id );
 			$has_derivatives = ! empty( $existing['derivatives'] ) && is_array( $existing['derivatives'] );
 
@@ -238,11 +217,7 @@ class Trash_Manager {
 						: null;
 
 					if ( ! is_null( $snapshot ) ) {
-						// Use the stored metadata snapshot directly so
-						// theme-registered orphan size entries survive the
-						// round-trip. wp_create_image_subsizes would only
-						// rebuild currently-registered sizes, dropping the
-						// orphans we just restored from disk.
+						// Regenerating would drop sizes the theme no longer registers.
 						$metadata = $snapshot;
 					} else {
 						if ( ! function_exists( 'wp_create_image_subsizes' ) ) {
@@ -392,15 +367,7 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Empty the trash entirely — clear every backup record and remove the
-	 * whole `tri-trash` directory from disk.
-	 *
-	 * Where `purge()` removes only what a single backup record tracks, this
-	 * reconciles the directory too: orphaned trash files (e.g. left when an
-	 * interrupted or repeated run overwrote a record) are removed along with
-	 * the empty year/month tree. All filesystem work is strictly scoped to
-	 * the `tri-trash` directory, which `backup()` recreates on demand via
-	 * `wp_mkdir_p()`.
+	 * Clear every backup record and remove the whole tri-trash directory, orphaned files included.
 	 *
 	 * @since 0.7.0
 	 *
@@ -435,13 +402,7 @@ class Trash_Manager {
 	}
 
 	/**
-	 * List attachment IDs that currently have a trash backup.
-	 *
-	 * Sorted by attachment post date descending — newest uploads first.
-	 * Sorting by trash time is not done here because `trashed_at` lives
-	 * inside a serialised meta array, which can't be sorted cheaply via
-	 * MySQL. If chronological-by-trash sorting becomes important later,
-	 * add a scalar `_tri_backup_trashed_at` meta and sort on that.
+	 * List attachment IDs that have a backup, newest upload first.
 	 *
 	 * @since 0.1.0
 	 *
@@ -461,7 +422,7 @@ class Trash_Manager {
 				'orderby'        => 'date',
 				'order'          => 'DESC',
 				'no_found_rows'  => true,
-				'meta_query'     => array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Backups are found by their meta key, which is indexed.
 					array(
 						'key'     => META_BACKUP,
 						'compare' => 'EXISTS',
@@ -488,7 +449,7 @@ class Trash_Manager {
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
 				'no_found_rows'  => false,
-				'meta_query'     => array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Backups are found by their meta key, which is indexed.
 					array(
 						'key'     => META_BACKUP,
 						'compare' => 'EXISTS',
@@ -501,15 +462,9 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Purge trash backups older than the retention window.
+	 * Purge backups older than the retention window; 0 days purges nothing.
 	 *
-	 * Iterates every attachment carrying a `_tri_backup` record, parses
-	 * its `trashed_at` timestamp, and purges those older than
-	 * `$retention_days`. A retention of 0 (or negative) means "never
-	 * auto-purge" and returns immediately with an empty report.
-	 *
-	 * Records whose `trashed_at` can't be parsed are left untouched — we
-	 * never purge on an ambiguous age.
+	 * A record whose date cannot be read is left alone.
 	 *
 	 * @since 0.6.0
 	 *
@@ -553,12 +508,7 @@ class Trash_Manager {
 	}
 
 	/**
-	 * Every attachment ID that currently carries a `_tri_backup` record.
-	 *
-	 * Unbounded by design — the retention purge must see the whole trash
-	 * set in one pass. The result is a flat list of ints, so even a large
-	 * trash holds a modest memory footprint; the per-record backup arrays
-	 * are only loaded one at a time by the caller.
+	 * Get every attachment ID that has a backup, unpaged, for the retention purge.
 	 *
 	 * @since 0.6.0
 	 *
@@ -572,7 +522,7 @@ class Trash_Manager {
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
-				'meta_query'     => array(  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Backups are found by their meta key, which is indexed.
 					array(
 						'key'     => META_BACKUP,
 						'compare' => 'EXISTS',

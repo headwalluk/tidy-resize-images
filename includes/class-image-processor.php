@@ -73,11 +73,8 @@ class Image_Processor {
 			? $rules['excluded_mimes']
 			: array();
 
-		// Early MIME check — catches vector formats (SVG) and other
-		// excluded MIMEs before we attempt a raster decode that would
-		// fail for non-raster formats. We don't rely on wp_check_filetype
-		// alone because WordPress excludes SVG from its allowed-MIMEs
-		// list by default.
+		// Check the extension first: decoding an SVG would fail. WordPress's own type check
+		// leaves SVG out by default.
 		$ext_mime        = $this->detect_mime( $source_path );
 		$excluded_by_ext = '' !== $ext_mime && in_array( $ext_mime, $excluded, true );
 
@@ -130,28 +127,10 @@ class Image_Processor {
 	}
 
 	/**
-	 * Compute the default decision for a source — the Simple/Auto branch table.
+	 * Choose format, quality and resize for a source, by its MIME type.
 	 *
-	 * Branch table:
-	 *   image/png    → has_alpha ? alpha-target : lossy-target  → convert (or recompress if same MIME)
-	 *   image/jpeg   → lossy-target (convert if different, else recompress at jpeg_quality)
-	 *   image/webp   → lossy-target (convert if different, else recompress at lossy_quality)
-	 *   image/heic   → convert to lossy-target (only with Imagick HEIC support; skip otherwise)
-	 *   image/gif    → animated ? skip : convert to lossy-target
-	 *   image/svg+xml→ skip (vector format; out of our scope)
-	 *
-	 * After branch selection, max-edge resize is applied if the source's
-	 * longest edge exceeds rules.max_edge. AVIF target is downgraded to
-	 * WebP if the host can't write AVIF.
-	 *
-	 * For lossy sources (JPEG, WebP) where the chosen target differs
-	 * from the source MIME, the orchestrator
-	 * (`Attachment_Processor::process()`) treats the resulting plan as a
-	 * convert-with-fallback: if the converted file ends up larger than
-	 * the source, it retries with `recompress_plan()` to recompress in
-	 * the source format before declaring the result discarded. That
-	 * gives most JPEGs a chance at WebP savings while preserving the
-	 * "always at least try in-place recompression" promise.
+	 * An AVIF target becomes WebP when the server cannot write AVIF. A conversion that comes out larger
+	 * is retried with recompress_plan() by Attachment_Processor.
 	 *
 	 * @since 0.1.0
 	 *
@@ -260,13 +239,8 @@ class Image_Processor {
 			if ( $longest > (int) $rules['max_edge'] ) {
 				$max_edge = (int) $rules['max_edge'];
 
-				// If the *only* change is a resize (target MIME == source MIME and
-				// we'd have just been recompressing at the same quality), label
-				// the action accordingly so loggers can be precise. We still
-				// re-encode at the configured quality though — the resize itself
-				// requires a re-encode, so quality always applies.
+				// The action stays 'recompress': a resize is re-encoded at the same quality.
 				if ( $target_mime === $mime && 'recompress' === $action ) {
-					// Keep $action as 'recompress' since we are still re-encoding.
 					$reason .= '_with_resize';
 				}
 			}
@@ -283,20 +257,9 @@ class Image_Processor {
 	}
 
 	/**
-	 * Build a fallback Plan that recompresses an image in its source
-	 * format, for use when the primary `convert` plan produced a result
-	 * larger than the source.
+	 * Build the plan for recompressing a JPEG or WebP in its own format, after converting it grew the file.
 	 *
-	 * Only applicable when the source MIME is one we can both read and
-	 * write — currently JPEG and WebP. Returns null otherwise (PNG / GIF
-	 * sources where falling back to a lossless re-encode would almost
-	 * always be larger than the source anyway, and HEIC sources, where
-	 * we have no encoder).
-	 *
-	 * The returned plan inherits max_edge, strip_exif, and source_meta
-	 * from the original plan but switches target_mime to the source
-	 * MIME and picks the source-format quality knob (jpeg_quality for
-	 * JPEG sources, lossy_quality for WebP sources).
+	 * Returns null for other formats, and for a plan that is already a recompress.
 	 *
 	 * @since 0.4.0
 	 *
@@ -416,11 +379,7 @@ class Image_Processor {
 			$output_filesize = filesize( $written );
 			$output_bytes    = is_int( $output_filesize ) ? $output_filesize : 0;
 
-			// Never keep a result that is larger than the source — even when a
-			// resize was required. If the smallest encoding we can produce at
-			// the target dimensions still exceeds the original bytes, we would
-			// rather leave the (over-max_edge) original in place than grow the
-			// file. "Tidy never increases a file's size" is a hard invariant.
+			// A larger result is never kept, even when the source is over max_edge.
 			if ( $output_bytes >= $source_bytes ) {
 				wp_delete_file( $written );
 				$result['success']       = true;
@@ -585,12 +544,7 @@ class Image_Processor {
 	}
 
 	/**
-	 * Generate a unique temp output path with the appropriate extension
-	 * for the target MIME.
-	 *
-	 * Does not actually create the file on disk — the path is reserved
-	 * by uniqueness of the UUID. Image_Library::encode() creates the
-	 * file when it writes.
+	 * Generate a unique temp path with the target MIME type's extension; creates no file.
 	 *
 	 * @since 0.1.0
 	 *

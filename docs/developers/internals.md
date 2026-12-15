@@ -111,6 +111,9 @@ reverses the URL rewrites, and clears `_tri_processed_at` and the skip memo, so 
 a candidate again. Purging deletes the backup files and record and prunes empty directories.
 Uninstalling never deletes the trash.
 
+The retention purge ignores the dry-run setting, which governs changes to images, not the age
+of backups. A retention of 0 turns it off.
+
 ## Finding images
 
 `Image_Finder` backs the `find-images` ability. For `used_by_post_ids` it collects, for each post

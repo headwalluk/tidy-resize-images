@@ -435,10 +435,7 @@ class Search_Replace {
 	}
 
 	/**
-	 * Longest common leading substring of a list of strings.
-	 *
-	 * Used to derive the prefilter token shared by all of an attachment's
-	 * rename URLs. Empty input (or no common lead) yields an empty string.
+	 * Find the longest prefix a list of strings shares; empty when there is none.
 	 *
 	 * @since 0.6.0
 	 *
@@ -506,12 +503,9 @@ class Search_Replace {
 	}
 
 	/**
-	 * Recursively walk a deserialized data structure and rewrite string
-	 * leaves against every pair.
+	 * Rewrite every string in nested data; returns the data and the number of changes.
 	 *
-	 * Returns `[ $new_data, $changed_count ]`. Objects are returned unchanged
-	 * — descending into private/protected properties is risky and the use case
-	 * is rare.
+	 * Objects are returned unchanged.
 	 *
 	 * @since 0.1.0
 	 *

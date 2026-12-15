@@ -283,11 +283,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Register the "Tidy" meta box on the attachment edit screen.
-	 *
-	 * Hook: `add_meta_boxes_attachment`. Renders a compact panel in the
-	 * sidebar containing the protection toggle and a preview of the last
-	 * five processing-log entries.
+	 * Register the meta box on the attachment edit screen.
 	 *
 	 * @since 0.3.0
 	 *
@@ -305,12 +301,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Render the attachment-edit meta box.
-	 *
-	 * Two pieces:
-	 *   - Protection toggle (checkbox; saved by `save_meta_box`).
-	 *   - Up to five most-recent entries from `_tri_processing_log`,
-	 *     formatted human-readably.
+	 * Render the meta box: the Protect checkbox and the latest processing-log entries.
 	 *
 	 * @since 0.3.0
 	 *
@@ -420,11 +411,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Save the attachment edit-screen meta-box fields.
-	 *
-	 * Hook: `edit_attachment`. Verifies our nonce + capability before
-	 * mutating the protection meta. Other plugins' fields are unaffected
-	 * by this handler.
+	 * Save the meta box's Protect checkbox.
 	 *
 	 * @since 0.3.0
 	 *
@@ -433,7 +420,7 @@ class Media_Library_Hooks {
 	public function save_meta_box( mixed $attachment_id ): void {
 		$attachment_id = is_numeric( $attachment_id ) ? (int) $attachment_id : 0;
 
-		if ( $attachment_id <= 0 ) {
+		if ( $attachment_id <= 0 || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 
@@ -441,7 +428,7 @@ class Media_Library_Hooks {
 			return;
 		}
 
-		if ( ! current_user_can( ADMIN_CAPABILITY ) ) {
+		if ( ! current_user_can( ADMIN_CAPABILITY ) || ! current_user_can( 'edit_post', $attachment_id ) ) {
 			return;
 		}
 
@@ -455,12 +442,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Format a single processing-log entry as an `<li>` for the meta box.
-	 *
-	 * Action labels are translated; reasons stay as machine strings to
-	 * keep the surface compact (and because the operator-relevant
-	 * machine reasons — `result_larger_than_source`, `excluded_mime`,
-	 * `gif_animated` — read fine without translation).
+	 * Format a processing-log entry as an `<li>`; reasons stay as machine strings.
 	 *
 	 * @since 0.3.0
 	 *
@@ -609,10 +591,6 @@ class Media_Library_Hooks {
 	/**
 	 * AJAX: restore an attachment's original from the trash.
 	 *
-	 * Delegates to `Trash_Manager::restore()` which (since v0.3.0) also
-	 * clears `_tri_processed_at` and `_tri_conversion_skipped` so the
-	 * restored attachment is eligible for subsequent bulk runs.
-	 *
 	 * @since 0.3.0
 	 *
 	 * @return void
@@ -715,11 +693,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Build a row-action `<a>` element for the given action type.
-	 *
-	 * Class is generic (`tri-row-action`) so the JS click delegate matches
-	 * all three; `data-tri-action` carries the action type which the JS
-	 * maps to a wp_ajax action name.
+	 * Build a row-action link; the script reads the action from data-tri-action.
 	 *
 	 * @since 0.3.0
 	 *
@@ -739,12 +713,7 @@ class Media_Library_Hooks {
 	}
 
 	/**
-	 * Render a single dashicon as a tooltipped flag inside the Tidy column.
-	 *
-	 * Wrapped in a span so the column can flow icons inline. CSS styling
-	 * is intentionally minimal — relies on WordPress's built-in
-	 * `.dashicons` rules so we don't have to enqueue anything just for
-	 * this column to render.
+	 * Render a dashicon with a tooltip for the Tidy column.
 	 *
 	 * @since 0.2.0
 	 *
