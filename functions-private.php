@@ -289,7 +289,7 @@ function compute_final_path( string $source_path, string $target_mime ): string 
 }
 
 /**
- * Get the destination path for a processed image, numbered when another image has the name.
+ * Get the destination path for a processed image, numbered when the name is taken or shared.
  *
  * See docs/developers/internals.md, "File names".
  *
@@ -297,22 +297,28 @@ function compute_final_path( string $source_path, string $target_mime ): string 
  * @param int                 $attachment_id Attachment being processed.
  * @param string              $source_path   Its current file.
  * @param string              $target_mime   Target MIME type.
- * @param array<string,mixed> $metadata      Its current metadata; its own size files don't count as taken.
- * @return string
+ * @param array<string,mixed> $metadata      Its current metadata.
+ * @return string Absolute path, or '' when no free name was found.
  */
 function get_available_final_path( int $attachment_id, string $source_path, string $target_mime, array $metadata ): string {
-	$base_path  = compute_final_path( $source_path, $target_mime );
-	$final_path = $base_path;
+	$base_path    = compute_final_path( $source_path, $target_mime );
+	$own_paths    = get_attachment_file_paths( $source_path, $metadata );
+	$shared_paths = get_paths_used_by_others( $own_paths, $attachment_id );
+	$final_path   = $base_path;
 
-	if ( $base_path !== $source_path ) {
+	if ( $base_path !== $source_path || ! empty( $shared_paths ) ) {
 		$pathinfo   = pathinfo( $base_path );
-		$own_sizes  = array_column( is_array( $metadata['sizes'] ?? null ) ? $metadata['sizes'] : array(), 'file' );
-		$file_names = array_diff( (array) scandir( $pathinfo['dirname'] ), $own_sizes );
+		$own_names  = array_map( 'basename', array_diff( $own_paths, $shared_paths ) );
+		$file_names = array_diff( (array) scandir( $pathinfo['dirname'] ), $own_names );
 		$suffix     = 0;
 
-		while ( is_image_path_taken( $attachment_id, $final_path, $file_names ) ) {
+		while ( $suffix <= MAX_NAME_ATTEMPTS && is_image_path_taken( $attachment_id, $final_path, $file_names ) ) {
 			++$suffix;
 			$final_path = sprintf( '%s/%s-%d.%s', $pathinfo['dirname'], $pathinfo['filename'], $suffix, $pathinfo['extension'] );
+		}
+
+		if ( $suffix > MAX_NAME_ATTEMPTS ) {
+			$final_path = '';
 		}
 	}
 
@@ -320,7 +326,7 @@ function get_available_final_path( int $attachment_id, string $source_path, stri
 }
 
 /**
- * Check whether a path, or a size file WordPress would name after it, belongs to another image.
+ * Check whether a path, or a file WordPress would name after it, belongs to another image.
  *
  * @since 2.1.2
  * @param int               $attachment_id Attachment that wants the path.
@@ -329,35 +335,139 @@ function get_available_final_path( int $attachment_id, string $source_path, stri
  * @return bool
  */
 function is_image_path_taken( int $attachment_id, string $path, array $file_names ): bool {
-	$size_pattern = sprintf( '/^%s-\d+x\d+\.%s$/i', preg_quote( pathinfo( $path, PATHINFO_FILENAME ), '/' ), preg_quote( pathinfo( $path, PATHINFO_EXTENSION ), '/' ) );
+	$family_pattern = sprintf( '/^%s-(\d+x\d+|scaled|rotated)\.%s$/i', preg_quote( pathinfo( $path, PATHINFO_FILENAME ), '/' ), preg_quote( pathinfo( $path, PATHINFO_EXTENSION ), '/' ) );
 
 	return file_exists( $path )
-		|| ! empty( preg_grep( $size_pattern, $file_names ) )
-		|| is_file_used_by_another_attachment( $path, $attachment_id );
+		|| ! empty( preg_grep( $family_pattern, $file_names ) )
+		|| ! empty( get_paths_used_by_others( array( $path ), $attachment_id ) );
 }
 
 /**
- * Check whether another attachment's attached file is this path, whether or not the file exists.
+ * List every file an attachment owns: the main file, its sizes and the unscaled original.
  *
  * @since 2.1.2
- * @param string $path          Absolute path.
- * @param int    $attachment_id Attachment to leave out.
- * @return bool
+ * @param string              $main_path Absolute path of the attached file.
+ * @param array<string,mixed> $metadata  Attachment metadata.
+ * @return array<int,string> Absolute paths, whether or not the files exist.
  */
-function is_file_used_by_another_attachment( string $path, int $attachment_id ): bool {
+function get_attachment_file_paths( string $main_path, array $metadata ): array {
+	$base_dir = trailingslashit( dirname( $main_path ) );
+	$names    = array_column( is_array( $metadata['sizes'] ?? null ) ? $metadata['sizes'] : array(), 'file' );
+	$names[]  = $metadata['original_image'] ?? '';
+	$paths    = array( $main_path );
+
+	foreach ( $names as $name ) {
+		if ( is_string( $name ) && '' !== $name ) {
+			$paths[] = $base_dir . $name;
+		}
+	}
+
+	return array_values( array_unique( $paths ) );
+}
+
+/**
+ * Find which paths other attachments use, as a main file, a size or an unscaled original.
+ *
+ * Matches the records, so a file missing from the disk counts. If the lookup fails, every path
+ * is returned, so callers leave the files alone.
+ *
+ * @since 2.1.2
+ * @param array<int,string> $paths         Absolute paths.
+ * @param int               $attachment_id Attachment to leave out.
+ * @return array<int,string> The paths in use.
+ */
+function get_paths_used_by_others( array $paths, int $attachment_id ): array {
 	global $wpdb;
 
-	// BINARY: the column's collation ignores case, but file names don't.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up post meta by value, which has no API; a cached answer could be stale.
-	$other_id = $wpdb->get_var(
-		$wpdb->prepare(
-			"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND BINARY meta_value = %s AND post_id <> %d LIMIT 1",
-			_wp_relative_upload_path( $path ),
-			$attachment_id
-		)
-	);
+	$used_paths = array();
 
-	return ! is_null( $other_id );
+	if ( ! empty( $paths ) ) {
+		$attached_values = array_values( array_unique( array_merge( $paths, array_map( '_wp_relative_upload_path', $paths ) ) ) );
+		$name_patterns   = array();
+
+		// Serialised metadata has a double quote after each file name.
+		foreach ( array_unique( array_map( 'basename', $paths ) ) as $name ) {
+			$name_patterns[] = '%' . $wpdb->esc_like( $name . '"' ) . '%';
+		}
+
+		$value_placeholders = implode( ', ', array_fill( 0, count( $attached_values ), '%s' ) );
+		$name_clause        = implode( ' OR ', array_fill( 0, count( $name_patterns ), 'pm.meta_value LIKE %s' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up post meta by value, which has no API; a cached answer could be stale.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- The interpolated parts are lists of %s placeholders, filled from the array of replacements.
+		$other_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT pm.post_id FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = 'attachment'
+				WHERE pm.post_id <> %d
+				AND (
+					( pm.meta_key = '_wp_attached_file' AND pm.meta_value IN ( {$value_placeholders} ) )
+					OR ( pm.meta_key = '_wp_attachment_metadata' AND ( {$name_clause} ) )
+				)",
+				array_merge( array( $attachment_id ), $attached_values, $name_patterns )
+			)
+		);
+		// phpcs:enable
+
+		if ( '' !== $wpdb->last_error ) {
+			log_error( sprintf( 'Could not check which files other attachments use, so they are treated as in use. %s', $wpdb->last_error ) );
+			$used_paths = $paths;
+		} else {
+			// The query ignores case and directory; comparing whole paths settles both.
+			foreach ( $other_ids as $other_id ) {
+				$other_file = (string) get_attached_file( (int) $other_id, true );
+				$other_meta = wp_get_attachment_metadata( (int) $other_id, true );
+				$used_paths = array_merge( $used_paths, array_intersect( $paths, get_attachment_file_paths( $other_file, is_array( $other_meta ) ? $other_meta : array() ) ) );
+			}
+		}
+	}
+
+	return array_values( array_unique( $used_paths ) );
+}
+
+/**
+ * Take the site-wide lock that keeps two requests from changing image files at once.
+ *
+ * Waits up to FILE_LOCK_TIMEOUT seconds. The database drops the lock if the request dies.
+ *
+ * @since 2.1.2
+ * @return bool False when another request still holds it.
+ */
+function acquire_file_lock(): bool {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A database lock has no API, and caching it would defeat it.
+	$lock_result = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', get_file_lock_name(), FILE_LOCK_TIMEOUT ) );
+
+	if ( is_null( $lock_result ) ) {
+		log( 'The database does not support GET_LOCK(); carrying on without a lock.' );
+	}
+
+	return '0' !== (string) $lock_result;
+}
+
+/**
+ * Release the lock taken by acquire_file_lock().
+ *
+ * @since 2.1.2
+ */
+function release_file_lock(): void {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A database lock has no API.
+	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', get_file_lock_name() ) );
+}
+
+/**
+ * Get the lock's name: unique to this site on the database server, and under MySQL's 64 characters.
+ *
+ * @since 2.1.2
+ * @return string
+ */
+function get_file_lock_name(): string {
+	global $wpdb;
+
+	return 'tri_files_' . md5( DB_NAME . $wpdb->prefix );
 }
 
 /**
@@ -382,36 +492,20 @@ function mime_to_extension( string $mime ): string {
 }
 
 /**
- * Delete the size files and unscaled original listed in an attachment's metadata.
+ * Delete an attachment's files, except those to keep and those another attachment uses.
  *
- * @since 0.2.0
- *
- * @param string               $source_path Current source file path
- *                                          (provides the intermediates' directory).
- * @param array<string, mixed> $metadata    WP-generated metadata.
- *
- * @return void
+ * @since 2.1.2
+ * @param int                 $attachment_id Attachment that owns the files.
+ * @param string              $main_path     Absolute path of its main file.
+ * @param array<string,mixed> $metadata      Metadata listing its sizes.
+ * @param array<int,string>   $keep_paths    Absolute paths to leave alone.
  */
-function delete_intermediate_files( string $source_path, array $metadata ): void {
-	$base_dir = trailingslashit( dirname( $source_path ) );
+function delete_attachment_files( int $attachment_id, string $main_path, array $metadata, array $keep_paths ): void {
+	$paths = array_diff( get_attachment_file_paths( $main_path, $metadata ), $keep_paths );
 
-	if ( ! empty( $metadata['sizes'] ) && is_array( $metadata['sizes'] ) ) {
-		foreach ( $metadata['sizes'] as $size ) {
-			if ( ! empty( $size['file'] ) ) {
-				$intermediate = $base_dir . $size['file'];
-
-				if ( file_exists( $intermediate ) ) {
-					wp_delete_file( $intermediate );
-				}
-			}
-		}
-	}
-
-	if ( ! empty( $metadata['original_image'] ) ) {
-		$original_image = $base_dir . $metadata['original_image'];
-
-		if ( file_exists( $original_image ) ) {
-			wp_delete_file( $original_image );
+	foreach ( array_diff( $paths, get_paths_used_by_others( $paths, $attachment_id ) ) as $path ) {
+		if ( is_file( $path ) ) {
+			wp_delete_file( $path );
 		}
 	}
 }

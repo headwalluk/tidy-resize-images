@@ -52,9 +52,11 @@ the first was converted, which WordPress allows because the first `photo.jpg` is
 any of:
 
 - the file exists
-- a file exists that WordPress would name as one of its sizes (`photo-300x200.webp`), unless it
-  is one of the attachment's own
+- a file exists that WordPress would name after it (`photo-300x200.webp`, `photo-scaled.webp`),
+  unless it is one of the attachment's own
 - another attachment records the path, even if its file is missing
+- the attachment's own main file or sizes are shared with another attachment. This applies to a
+  recompress in the same format too, which would otherwise overwrite the shared file
 
 A number is added only when needed, so most names are unchanged. `wp_unique_filename()` isn't
 used because it always numbers names ending in `-scaled`.
@@ -62,9 +64,27 @@ used because it always numbers names ending in `-scaled`.
 Old sizes the theme no longer registers are regenerated under the new file's stem, so a free stem
 means free size names.
 
-Two attachments can also share one file: translation plugins duplicate attachments that way, and
-versions before 2.1.2 could cause it by overwriting. The source or converted file is deleted only
-when no other attachment uses it.
+Two attachments can share files: translation plugins duplicate attachments that way, and versions
+before 2.1.2 could cause it by overwriting. `get_paths_used_by_others()` checks the main file,
+sizes and unscaled original of every other attachment, and `delete_attachment_files()` deletes only
+what nobody else uses. If the database can't answer, every file counts as in use.
+
+Not covered: a plugin that makes WordPress write sizes in another format
+(`image_editor_output_format`), or lowers the big-image threshold below the maximum edge, can make
+WordPress write names the check doesn't look for.
+
+## One request at a time
+
+Cron, the Bulk page, WP-CLI and an upload can all run at once, and a name that is free when checked
+could be taken before the file is moved. `acquire_file_lock()` takes a MySQL named lock
+(`GET_LOCK()`) around each live conversion and each restore, so only one runs at a time on a site.
+The database releases it if the request dies, so it can't be left behind as an option or lock file
+can. A request waits up to 30 seconds, then reports `busy` and leaves the image as it was; a batch
+stops at the first `busy`. If another run finished the same image during the wait, it is skipped as
+`already_processed`.
+
+WordPress doesn't take this lock when it saves an upload, so an upload that claims a name in the
+moment between the check and the move can still collide.
 
 ## Search-replace
 
@@ -74,6 +94,12 @@ both raw and JSON-escaped (`https:\/\/…`, as Elementor and the block editor st
 Serialised meta is unserialised (`allowed_classes => false`), walked, and serialised again so
 string lengths stay correct. The plugin's own `_tri_` meta is never rewritten: it records
 original paths.
+
+It also runs when only the size names change: recompressing `photo-scaled.webp` renames
+`photo-300x200.webp` to `photo-scaled-300x200.webp`. An old file with no replacement, such as a
+size larger than the new image or the unscaled original, has its links sent to the new full-size
+file. A restore can't tell those links from ordinary full-size ones, so it points them at the
+restored full-size file.
 
 Finding the rows: a leading-wildcard `LIKE` can't use an index, so the database checks every
 condition against every row, and the cost is rows × conditions. One `LIKE` per URL is about 24
@@ -101,14 +127,21 @@ Before an original is changed it is copied to
 `wp-content/uploads/tri-trash/{year}/{month}/{attachment_id}-{timestamp}-{basename}`; the ID
 and timestamp keep names unique when an image is backed up again after a purge. The
 `_tri_backup` meta records the paths, MIME type, size and dimensions, and `filename_changed`
-when a conversion renamed the file. When it did, the old size files are backed up too, with
-the full pre-conversion metadata, so a restore puts back sizes the theme no longer registers.
+when a conversion renamed the file. The old size files are backed up too, with the full metadata,
+so a restore puts back sizes the theme no longer registers. If any of these copies fails, nothing
+is changed.
 
-A restore is refused, and the backup kept, when a path it would write to now holds another image.
+A backup always holds the first original. Processing an image again keeps it, and a run that is
+discarded or fails removes only a backup it made itself.
 
-Restoring deletes the current files, moves the original back, writes the old metadata back,
-reverses the URL rewrites, and clears `_tri_processed_at` and the skip memo, so the image is
-a candidate again. Purging deletes the backup files and record and prunes empty directories.
+A restore is refused, and the backup kept, when a path it would write to belongs to another
+attachment or holds a different image.
+
+Restoring copies each backed-up file beside its target, then renames them into place, the main file
+last. If any step fails, the current image and the backup are both kept. Only then are the replaced
+files deleted, the old metadata written back, the URL rewrites reversed, and `_tri_processed_at` and
+the skip memo cleared, so the image is a candidate again. A size the backup lacks is regenerated
+from the original, or dropped from the metadata if it can't be. Purging deletes the backup files and record and prunes empty directories.
 Uninstalling never deletes the trash.
 
 The retention purge ignores the dry-run setting, which governs changes to images, not the age

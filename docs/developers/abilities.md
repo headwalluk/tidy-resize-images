@@ -120,8 +120,8 @@ the original back and reverses the URL rewrites; the image becomes a candidate a
 | `committed` | Converted |
 | `discarded` | The result was larger; the image is skipped on later runs (`skip_memo`) until settings change |
 | `planned` | Dry run: would happen |
-| `skipped` | Not done; `reason` says why (`protected`, `not_an_image`, `no_backup`, `excluded_mime`, `skip_memo_match`, `already_protected`, …) |
-| `errored` | Failed; `error` says why, and the PHP error log has detail |
+| `skipped` | Not done; `reason` says why (`protected`, `not_an_image`, `no_backup`, `excluded_mime`, `skip_memo_match`, `already_processed`, `already_protected`, …) |
+| `errored` | Failed; `error` says why, and the PHP error log has detail. `reason` `busy` means another request was changing images; try again |
 | `protected`, `unprotected`, `restored` | Done |
 
 ## Not exposed

@@ -87,7 +87,7 @@ class Bulk_Processor {
 		$ids       = $this->find_candidates( $cursor, $limit );
 		$processor = Plugin::instance()->get_attachment_processor();
 
-		$result['attachments_examined'] = count( $ids );
+		$is_busy = false;
 
 		foreach ( $ids as $id ) {
 			$process_result        = $processor->process( $id, $is_dry_run );
@@ -110,9 +110,16 @@ class Bulk_Processor {
 					++$result['attachments_skipped'];
 					break;
 			}
+
+			// Each image would wait for the same lock, so leave the rest to the next batch.
+			if ( 'busy' === $log_entry['reason'] ) {
+				$is_busy = true;
+				break;
+			}
 		}
 
-		$result['done'] = count( $ids ) < $limit;
+		$result['attachments_examined'] = count( $result['log'] );
+		$result['done']                 = ! $is_busy && count( $ids ) < $limit;
 
 		return $result;
 	}

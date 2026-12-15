@@ -41,6 +41,20 @@ const ADMIN_CAPABILITY = 'manage_options';
 const UPDATER_GITHUB_REPO = 'headwalluk/tidy-resize-images';
 
 /**
+ * Seconds to wait for another request to finish changing image files.
+ *
+ * @since 2.1.2
+ */
+const FILE_LOCK_TIMEOUT = 30;
+
+/**
+ * Highest number tried when looking for a free file name.
+ *
+ * @since 2.1.2
+ */
+const MAX_NAME_ATTEMPTS = 500;
+
+/**
  * Prefixes every option and post meta key carries; uninstall.php finds data by them.
  *
  * @since 2.0.0

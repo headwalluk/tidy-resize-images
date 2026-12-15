@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Processing a converted image again could delete its original from the trash.** If the second
+  run was discarded for being larger, or failed, the backup from the first run was purged with it.
+  The first original is now always kept. Bulk and cron runs skip processed images, so this
+  affected Optimize Now, WP-CLI with explicit IDs and AI agents.
 - **Converting an image could overwrite another image.** Two images with the same name and
   different formats (`photo.jpg` and `photo.png`), or a file uploaded again under the same name
   after the first was converted, both became `photo.webp`, and the second replaced the first.
@@ -18,16 +22,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.5.0). They are now named after the converted image.
 - Restoring an original could overwrite another image that had since taken its name. The
   restore is now refused, the backup is kept, and the PHP error log names the file in the way.
-- Converting or restoring one of two attachments that use the same file no longer deletes the
-  file the other still uses.
-- The original is deleted only once the converted file is in place. A failed move used to leave
-  the attachment without a file until it was restored.
+- Converting, recompressing or restoring one of two attachments that share files no longer
+  overwrites or deletes a file the other uses, its sizes and unscaled original included. The one
+  being processed gets a name of its own.
+- The original is deleted only once the converted file is in place and every old file is backed
+  up. A failed move used to leave the attachment without a file until it was restored.
+- A restore that fails keeps the current image. It used to delete it first.
+- A restore whose backup lacks a thumbnail regenerates it, instead of leaving broken links to it.
+- Two requests changing images at once (cron during a bulk run, say) could pick the same file
+  name. Only one now runs at a time; another waits up to 30 seconds, then reports `busy`.
+- Links to a thumbnail larger than the converted image, or to the unscaled original, broke when
+  the file was removed. They now point at the full-size image.
+- Recompressing an image in its own format could rename or remove thumbnails without updating
+  links to them.
+- Links to thumbnails weren't updated on sites that don't organise uploads into year and month
+  folders.
 - Links now follow the rename when a file's extension didn't match its contents (a WebP named
   `.png`).
 - Saving the Protect checkbox on an image's edit screen now also checks that the user can edit
   that image, and ignores autosaves.
 
 ### Changed
+- Recompressing an image in its own format now backs up its thumbnails as well as the original, as
+  conversions already did, so the trash uses more space.
 - `source_unreadable` errors say what is wrong in the PHP error log, WP-CLI and the abilities:
   the missing file's path, no file recorded, or a file that isn't a readable image. The reason
   code is unchanged.

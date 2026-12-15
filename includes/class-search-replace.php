@@ -151,12 +151,9 @@ class Search_Replace {
 	}
 
 	/**
-	 * Derive every `(old_url, new_url)` rename pair from before/after
-	 * `_wp_attachment_metadata` arrays.
+	 * Pair the old and new URLs of the full-size file, each size and the unscaled original.
 	 *
-	 * Yields pairs for the full-size file, every intermediate size whose
-	 * basename has changed, and the WP-core `original_image` (when
-	 * present and renamed).
+	 * A size or original with no replacement is paired with the new full-size file.
 	 *
 	 * @since 0.1.0
 	 *
@@ -183,8 +180,8 @@ class Search_Replace {
 		}
 
 		// Intermediate sizes live in the same dir as the full-size file.
-		$old_dir_url = '' !== $old_file ? $base_url . trailingslashit( dirname( $old_file ) ) : '';
-		$new_dir_url = '' !== $new_file ? $base_url . trailingslashit( dirname( $new_file ) ) : '';
+		$old_dir_url = $base_url . $this->get_relative_dir( $old_file );
+		$new_dir_url = $base_url . $this->get_relative_dir( $new_file );
 
 		$old_sizes = isset( $old_meta['sizes'] ) && is_array( $old_meta['sizes'] ) ? $old_meta['sizes'] : array();
 		$new_sizes = isset( $new_meta['sizes'] ) && is_array( $new_meta['sizes'] ) ? $new_meta['sizes'] : array();
@@ -212,7 +209,66 @@ class Search_Replace {
 			);
 		}
 
-		return $pairs;
+		return $this->add_full_size_pairs( $pairs, $old_meta, $new_meta, $old_dir_url, $new_dir_url );
+	}
+
+	/**
+	 * Point old files that have no replacement at the new full-size file, and drop pairs for URLs still in use.
+	 *
+	 * @since 2.1.2
+	 *
+	 * @param array<int, array{old_url: string, new_url: string}> $pairs       Pairs found so far.
+	 * @param array<string, mixed>                                $old_meta    Pre-swap metadata.
+	 * @param array<string, mixed>                                $new_meta    Post-swap metadata.
+	 * @param string                                              $old_dir_url Old directory URL, with trailing slash.
+	 * @param string                                              $new_dir_url New directory URL, with trailing slash.
+	 *
+	 * @return array<int, array{old_url: string, new_url: string}>
+	 */
+	private function add_full_size_pairs( array $pairs, array $old_meta, array $new_meta, string $old_dir_url, string $new_dir_url ): array {
+		$old_file = (string) ( $old_meta['file'] ?? '' );
+		$new_file = (string) ( $new_meta['file'] ?? '' );
+		$result   = array();
+
+		if ( '' !== $old_file && '' !== $new_file ) {
+			$new_full_url = $new_dir_url . basename( $new_file );
+			$live_urls    = array();
+
+			foreach ( get_attachment_file_paths( $new_file, $new_meta ) as $path ) {
+				$live_urls[] = $new_dir_url . basename( $path );
+			}
+
+			foreach ( get_attachment_file_paths( $old_file, $old_meta ) as $path ) {
+				$pairs[] = array(
+					'old_url' => $old_dir_url . basename( $path ),
+					'new_url' => $new_full_url,
+				);
+			}
+
+			// The first pair for a URL wins, so the full-size ones only fill gaps.
+			foreach ( $pairs as $pair ) {
+				if ( ! isset( $result[ $pair['old_url'] ] ) && ! in_array( $pair['old_url'], $live_urls, true ) ) {
+					$result[ $pair['old_url'] ] = $pair;
+				}
+			}
+		}
+
+		return array_values( $result );
+	}
+
+	/**
+	 * Get the directory part of an upload-relative path, with a trailing slash; '' for the uploads root.
+	 *
+	 * @since 2.1.2
+	 *
+	 * @param string $file Path relative to the uploads directory.
+	 *
+	 * @return string
+	 */
+	private function get_relative_dir( string $file ): string {
+		$directory = dirname( $file );
+
+		return in_array( $directory, array( '', '.' ), true ) ? '' : trailingslashit( $directory );
 	}
 
 	/**
@@ -541,10 +597,9 @@ class Search_Replace {
 	}
 
 	/**
-	 * Apply every pair's raw and JSON-escaped str_replace to a string.
+	 * Replace every pair's old URL, raw and JSON-escaped, in a string.
 	 *
-	 * The full URLs across a pair set are not substrings of one another, so
-	 * sequential application is order-independent.
+	 * One pass, so a URL written by one pair is never changed again by another.
 	 *
 	 * @since 0.1.0
 	 *
@@ -554,27 +609,19 @@ class Search_Replace {
 	 * @return string
 	 */
 	private function rewrite_string( string $value, array $pairs ): string {
+		$replacements = array();
+
 		foreach ( $pairs as $pair ) {
 			$old_url = (string) ( $pair['old_url'] ?? '' );
 			$new_url = (string) ( $pair['new_url'] ?? '' );
 
-			if ( '' === $old_url ) {
-				continue;
-			}
-
-			$value = str_replace( $old_url, $new_url, $value );
-
-			$old_json = $this->json_escape( $old_url );
-			$new_json = $this->json_escape( $new_url );
-
-			// Only apply the escaped substitution if the JSON form differs
-			// from the raw form (i.e. URL contains forward slashes — always).
-			if ( $old_json !== $old_url ) {
-				$value = str_replace( $old_json, $new_json, $value );
+			if ( '' !== $old_url ) {
+				$replacements[ $old_url ]                       = $new_url;
+				$replacements[ $this->json_escape( $old_url ) ] = $this->json_escape( $new_url );
 			}
 		}
 
-		return $value;
+		return empty( $replacements ) ? $value : strtr( $value, $replacements );
 	}
 
 	/**
