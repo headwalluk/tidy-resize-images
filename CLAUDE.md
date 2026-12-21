@@ -120,9 +120,9 @@ No access control, money or personal data. The destructive paths are
 
 ## Testing
 
-Seven harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
-`test-hook-callbacks.php`, `test-processing.php`, `test-cli.php`, `test-plugin-class.php` and
-`test-abilities.php` (needs `abilities_enabled` on before WordPress loads).
+Eight harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
+`test-hook-callbacks.php`, `test-image-library.php`, `test-processing.php`, `test-cli.php`,
+`test-plugin-class.php` and `test-abilities.php` (needs `abilities_enabled` on before WordPress loads).
 Run each from the dev site's docroot with
 `wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php`; all must pass
 before a release. `test-processing.php` creates, converts, restores and deletes real images and

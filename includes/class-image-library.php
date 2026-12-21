@@ -73,6 +73,14 @@ class Image_Library {
 	private Capabilities $caps;
 
 	/**
+	 * Quality of the encode in progress; read by filter_quality().
+	 *
+	 * @since 2.1.3
+	 * @var int
+	 */
+	private int $encode_quality = 0;
+
+	/**
 	 * Constructor.
 	 *
 	 * Does NOT load the image — loading is deferred until the first call
@@ -252,13 +260,14 @@ class Image_Library {
 	/**
 	 * Encode the (possibly resized) image to $tmp_path; returns the path, or an empty string on failure.
 	 *
-	 * With $strip_exif, also converts to sRGB and strips metadata when Imagick is available.
+	 * With $strip_exif, first rotates to the EXIF orientation, converts to sRGB and strips metadata,
+	 * so the pixels are compressed only once.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @param string $target_mime e.g. 'image/webp'.
 	 * @param int    $quality     1-100 (encoder-specific interpretation).
-	 * @param bool   $strip_exif  Whether to convert to sRGB and strip metadata after encode.
+	 * @param bool   $strip_exif  Whether to convert to sRGB and strip metadata before the encode.
 	 * @param string $tmp_path    Absolute destination path.
 	 *
 	 * @return string Path written, or empty string on failure.
@@ -270,9 +279,8 @@ class Image_Library {
 		$editor = $this->get_editor();
 
 		if ( ! is_null( $editor ) ) {
-			$editor->set_quality( $quality );
-
-			$result = $editor->save( $tmp_path, $target_mime );
+			$is_strip_failed = $strip_exif && ! $this->normalise_profile_and_strip_metadata( $editor );
+			$result          = $this->save_at_quality( $editor, $target_mime, $quality, $tmp_path );
 
 			if ( is_wp_error( $result ) ) {
 				$this->last_error = $result;
@@ -284,7 +292,7 @@ class Image_Library {
 			} else {
 				$written = (string) $result['path'];
 
-				if ( $strip_exif && ! $this->normalise_profile_and_strip_metadata( $written, $target_mime ) ) {
+				if ( $is_strip_failed ) {
 					// The encoded file is kept; normalise_profile_and_strip_metadata() has logged why.
 					$this->last_error = new \WP_Error(
 						'tri_strip_exif_failed',
@@ -296,6 +304,57 @@ class Image_Library {
 		}
 
 		return $written;
+	}
+
+	/**
+	 * Save through the editor at exactly $quality.
+	 *
+	 * When the format changes, WP_Image_Editor::save() replaces the quality set on the editor with
+	 * the filtered WordPress default, so the quality is also supplied through those filters.
+	 *
+	 * @since 2.1.3
+	 *
+	 * @param \WP_Image_Editor $editor      Editor holding the image.
+	 * @param string           $target_mime e.g. 'image/webp'.
+	 * @param int              $quality     1-100.
+	 * @param string           $tmp_path    Absolute destination path.
+	 *
+	 * @return mixed What WP_Image_Editor::save() returned: an array, or WP_Error.
+	 */
+	private function save_at_quality( \WP_Image_Editor $editor, string $target_mime, int $quality, string $tmp_path ): mixed {
+		if ( MIME_WEBP !== $target_mime && MIME_WEBP === ( $this->get_meta()['mime'] ?? '' ) ) {
+			// The editor forces quality 100 for a lossless WebP source, whatever format it is saving to.
+			( function (): void {
+				$this->mime_type = MIME_PNG;
+			} )->call( $editor );
+		}
+
+		$this->encode_quality = $quality;
+		$quality_filter       = array( $this, 'filter_quality' );
+
+		add_filter( 'wp_editor_set_quality', $quality_filter, PHP_INT_MAX );
+		add_filter( 'jpeg_quality', $quality_filter, PHP_INT_MAX );
+
+		try {
+			$editor->set_quality( $quality );
+			$result = $editor->save( $tmp_path, $target_mime );
+		} finally {
+			remove_filter( 'wp_editor_set_quality', $quality_filter, PHP_INT_MAX );
+			remove_filter( 'jpeg_quality', $quality_filter, PHP_INT_MAX );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Return the quality of the encode in progress; hooked only while save_at_quality() runs.
+	 *
+	 * @since 2.1.3
+	 *
+	 * @return int
+	 */
+	public function filter_quality(): int {
+		return $this->encode_quality;
 	}
 
 	/**
@@ -590,24 +649,29 @@ class Image_Library {
 	}
 
 	/**
-	 * Convert to sRGB, then strip EXIF, XMP and IPTC metadata, in place.
+	 * Rotate to the EXIF orientation, convert to sRGB, then strip metadata, on the editor's open image.
 	 *
-	 * If the conversion fails the original ICC profile is put back. Untagged images and SVG are
-	 * left alone. See docs/developers/internals.md, "Colour profiles".
+	 * If the conversion fails the original ICC profile is put back. Untagged images aren't converted.
+	 * See docs/developers/internals.md, "Colour profiles".
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $path Path to the file to normalise and strip.
-	 * @param string $mime MIME type of the file.
+	 * @param \WP_Image_Editor $editor Editor holding the image.
 	 *
-	 * @return bool True on success, including when the backend is GD and there is nothing to do.
+	 * @return bool True on success, including for GD, which never writes metadata.
 	 */
-	private function normalise_profile_and_strip_metadata( string $path, string $mime ): bool {
+	private function normalise_profile_and_strip_metadata( \WP_Image_Editor $editor ): bool {
 		$success = true;
+		$rotated = $editor->maybe_exif_rotate();
 
-		if ( MIME_SVG !== $mime && $this->caps->has_imagick() && $this->caps->is_imagick_supported( $mime ) ) {
+		if ( is_wp_error( $rotated ) ) {
+			// Stripping would remove the orientation tag and leave the image sideways.
+			log_error( sprintf( 'Image_Library: could not rotate %s, so its metadata is kept. %s', $this->source_path, $rotated->get_error_message() ) );
+			$success = false;
+		} elseif ( $editor instanceof \WP_Image_Editor_Imagick ) {
 			try {
-				$imagick = new \Imagick( $path );
+				// The editor has no accessor for its Imagick object.
+				$imagick = ( fn(): \Imagick => $this->image )->call( $editor );
 
 				$profiles     = $imagick->getImageProfiles( 'icc', true );
 				$source_icc   = (string) ( $profiles['icc'] ?? '' );
@@ -623,13 +687,15 @@ class Image_Library {
 				if ( '' !== $source_icc && ! $is_converted ) {
 					$imagick->profileImage( 'icc', $source_icc );
 				}
-
-				$imagick->writeImage( $path );
-				$imagick->clear();
 			} catch ( \ImagickException $exception ) {
-				log_error( sprintf( 'Image_Library: could not convert to sRGB or strip metadata in %s. %s', $path, $exception->getMessage() ) );
+				log_error( sprintf( 'Image_Library: could not convert to sRGB or strip metadata from %s. %s', $this->source_path, $exception->getMessage() ) );
 				$success = false;
 			}
+		} elseif ( ! $editor instanceof \WP_Image_Editor_GD ) {
+			log_error( sprintf( 'Image_Library: cannot strip metadata from %s with the image editor %s.', $this->source_path, get_class( $editor ) ) );
+			$success = false;
+		} else {
+			// GD writes pixels only.
 		}
 
 		return $success;

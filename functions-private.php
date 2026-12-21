@@ -460,6 +460,8 @@ function get_path_key( string $path ): string {
 /**
  * Move a file into place; unless replacing, only when nothing has the name at that moment.
  *
+ * The file takes its permissions from the target directory, as WordPress's own uploads do.
+ *
  * @since 2.1.2
  * @param string $source_path  Absolute path of the finished file.
  * @param string $target_path  Absolute path to move it to.
@@ -482,6 +484,13 @@ function publish_file( string $source_path, string $target_path, bool $is_replac
 	}
 
 	if ( $is_ready ) {
+		$directory_mode = @fileperms( dirname( $target_path ) );
+
+		// A temp file made in /tmp is world-writable, because WordPress copies its directory's mode.
+		if ( false === $directory_mode || ! @chmod( $source_path, $directory_mode & 0666 ) ) {
+			log_error( sprintf( 'Could not set the permissions of %s before moving it to %s.', $source_path, $target_path ) );
+		}
+
 		$is_published = @rename( $source_path, $target_path );
 
 		if ( ! $is_published && ! $is_replacing ) {

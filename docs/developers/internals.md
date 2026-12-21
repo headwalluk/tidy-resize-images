@@ -29,11 +29,30 @@ ProPhoto RGB sources (often from Lightroom exports) are the worst case, renderin
 41% less chroma across typical photographic colours.
 
 So `Image_Library::normalise_profile_and_strip_metadata()` converts the pixels to sRGB with the
-bundled profile (`assets/icc/sRGB2014.icc`) *before* stripping. The output is then genuinely sRGB
+bundled profile (`assets/icc/sRGB2014.icc`) *before* stripping, and both happen on the editor's open
+image *before* it is encoded. The output is then genuinely sRGB
 and renders correctly untagged, and the profile bytes can go. If the conversion fails, the
 original profile is put back: a slightly larger image beats one with the wrong colour. Images
-with no profile are already read as sRGB and are left alone. SVG is skipped; stripping XML
-metadata is a different problem.
+with no profile are already read as sRGB and are left alone.
+
+Stripping also removes the EXIF orientation tag, so the image is rotated to it first, with
+WordPress's `maybe_exif_rotate()` (JPEG only). If that fails, the metadata is kept.
+
+GD writes no metadata or profile, so with GD there is nothing to strip, and no sRGB conversion.
+
+## Encoding
+
+Each output is compressed once. Up to 2.1.2 the finished file was reopened to strip it and written
+again, a second lossy pass at the encoder's default quality.
+
+`WP_Image_Editor::save()` discards the quality set on the editor when the target format differs from
+the source, and asks the `wp_editor_set_quality` and `jpeg_quality` filters for a new one.
+`save_at_quality()` hooks both, last, for the length of the save, so the plan's quality wins over a
+site's own filters. Sizes WordPress makes afterwards use WordPress's quality, not the plan's.
+
+For a lossless WebP source the editor forces quality 100 whatever the target, so the editor is told
+the source is a PNG when converting it to another format. A lossless WebP recompressed as WebP stays
+lossless.
 
 ## Bulk actions
 
