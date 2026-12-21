@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.3] - 2026-12-21
+
+### Fixed
+- **Converted images ignored the quality settings.** WordPress replaces the chosen quality with its
+  own default when it saves to a different format, with GD and Imagick alike. The setting is now
+  used, so converted files can be larger or smaller than before.
+- **With Strip EXIF on and Imagick available, images were compressed twice**, the second time at
+  the encoder's default quality, which lost fine detail. The conversion to sRGB and the strip now
+  happen before a single encode. Images already converted keep the lower quality: restore the
+  original and process it again to get the better one.
+- With Strip EXIF on, a JPEG relying on its EXIF orientation tag ended up sideways, because the tag
+  was removed without turning the image. It is now rotated first.
+- Converted files could be writable by every user on the server (mode 0666). They now take their
+  permissions from the uploads directory, as WordPress's own do. Existing files aren't changed.
+- The reported savings, and the check that a converted image is smaller than its source, used the
+  file's size from before metadata was stripped.
+
 ## [2.1.2] - 2026-12-15
 
 ### Fixed

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T14:51:49+00:00\n"
-"Project-Id-Version: Tidy Resize Images 2.1.2\n"
+"POT-Creation-Date: 2026-12-21T13:08:34+00:00\n"
+"Project-Id-Version: Tidy Resize Images 2.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tidy-resize-images\n"
 "X-Domain: tidy-resize-images\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -929,22 +929,22 @@ msgid "Attachment %d"
 msgstr ""
 
 #. translators: %s: file path
-#: includes/class-image-library.php:131
+#: includes/class-image-library.php:139
 #, php-format
 msgid "Source image is not readable: %s"
 msgstr ""
 
 #. translators: %s: file path
-#: includes/class-image-library.php:144
+#: includes/class-image-library.php:152
 #, php-format
 msgid "File is not a recognised image: %s"
 msgstr ""
 
-#: includes/class-image-library.php:282
+#: includes/class-image-library.php:290
 msgid "Image editor returned no path."
 msgstr ""
 
-#: includes/class-image-library.php:291
+#: includes/class-image-library.php:299
 msgid "Encoded successfully but EXIF strip failed."
 msgstr ""
 

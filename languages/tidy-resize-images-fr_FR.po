@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15T14:51:49+00:00\n"
+"PO-Revision-Date: 2026-12-21T13:08:35+00:00\n"
 "POT-Creation-Date: 2026-05-03T18:33:28+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: Tidy Resize Images 0.2.0\n"
@@ -929,22 +929,22 @@ msgid "Attachment %d"
 msgstr "Pièce jointe %d"
 
 #. translators: %s: file path
-#: includes/class-image-library.php:131
+#: includes/class-image-library.php:139
 #, php-format
 msgid "Source image is not readable: %s"
 msgstr "L'image source n'est pas lisible : %s"
 
 #. translators: %s: file path
-#: includes/class-image-library.php:144
+#: includes/class-image-library.php:152
 #, php-format
 msgid "File is not a recognised image: %s"
 msgstr "Le fichier n'est pas une image reconnue : %s"
 
-#: includes/class-image-library.php:282
+#: includes/class-image-library.php:290
 msgid "Image editor returned no path."
 msgstr "L'éditeur d'images n'a renvoyé aucun chemin d'accès."
 
-#: includes/class-image-library.php:291
+#: includes/class-image-library.php:299
 msgid "Encoded successfully but EXIF strip failed."
 msgstr "L'encodage s'est déroulé avec succès, mais l'extraction des données EXIF a échoué."
 
