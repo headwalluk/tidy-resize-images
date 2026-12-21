@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-21T13:08:35+00:00\n"
+"PO-Revision-Date: 2026-12-21T15:12:35+00:00\n"
 "POT-Creation-Date: 2026-05-03T18:33:28+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: Tidy Resize Images 0.2.0\n"
@@ -165,7 +165,7 @@ msgid "Reason"
 msgstr "Raison"
 
 #: admin-templates/bulk-page.php:134
-#: admin-templates/trash-page.php:273
+#: admin-templates/trash-page.php:358
 msgctxt "table column heading; amount of disk space saved"
 msgid "Saved"
 msgstr "Économisé"
@@ -492,30 +492,30 @@ msgid "Failed-conversion memoisation markers are invalidated automatically when 
 msgstr "Les marqueurs de mémorisation des conversions ayant échoué sont automatiquement invalidés lorsque ce hachage change. Cela permet de vérifier qu'une modification des paramètres a bien affecté le sous-ensemble d'options ayant une incidence sur l'encodage."
 
 #. translators: %s: the plugin's menu name, Tidy Images
-#: admin-templates/trash-page.php:27
+#: admin-templates/trash-page.php:35
 #: includes/class-admin-hooks.php:90
 #, php-format
 msgid "%s — Trash"
 msgstr "%s — Corbeille"
 
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:41
+#: admin-templates/trash-page.php:49
 #, php-format
 msgid "Original restored. %s will treat this image as a fresh candidate on the next bulk run."
 msgstr "Fichier d'origine restauré. %s traitera cette image comme une nouvelle candidate lors de la prochaine exécution groupée."
 
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:45
+#: admin-templates/trash-page.php:53
 #, php-format
 msgid "Original restored and marked do-not-touch. %s will skip this image on future runs."
 msgstr "L'original a été restauré et marqué comme « ne pas modifier ». %s ignorera cette image lors des prochaines exécutions."
 
-#: admin-templates/trash-page.php:48
+#: admin-templates/trash-page.php:56
 msgid "Restore failed — see the error log."
 msgstr "Échec de la restauration — consultez le journal des erreurs."
 
 #. translators: %d: number of originals restored.
-#: admin-templates/trash-page.php:59
+#: admin-templates/trash-page.php:67
 #, php-format
 msgid "%d original restored."
 msgid_plural "%d originals restored."
@@ -523,108 +523,160 @@ msgstr[0] "%d original restauré."
 msgstr[1] "%d originaux restaurés."
 
 #. translators: %d: number of attachments that could not be restored.
-#: admin-templates/trash-page.php:67
+#: admin-templates/trash-page.php:75
 #, php-format
 msgid "%d could not be restored — see the error log."
 msgid_plural "%d could not be restored — see the error log."
 msgstr[0] "%d n'ont pas pu être restaurés — voir le journal des erreurs."
 msgstr[1] "%d n’ont pas pu être restaurés — consultez le journal des erreurs."
 
-#: admin-templates/trash-page.php:73
+#: admin-templates/trash-page.php:81
 msgid "The backup was not purged; the reason is in the PHP error log."
 msgstr "La sauvegarde n'a pas été supprimée ; la raison figure dans le journal d'erreurs PHP."
 
-#: admin-templates/trash-page.php:78
+#: admin-templates/trash-page.php:86
 msgid "Backup purged."
 msgstr "Sauvegarde supprimée."
 
-#: admin-templates/trash-page.php:99
+#: admin-templates/trash-page.php:107
 msgid "No trashed images. Originals will appear here when the bulk processor or upload handler modifies an image."
 msgstr "Aucune image supprimée. Les originaux s'afficheront ici lorsque le processeur en masse ou le gestionnaire de téléchargement modifiera une image."
 
-#: admin-templates/trash-page.php:144
+#. translators: %s: number of images.
+#: admin-templates/trash-page.php:117
+#, php-format
+msgid "%s image"
+msgid_plural "%s images"
+msgstr[0] "%s image"
+msgstr[1] "%s images"
+
+#. translators: 1: number of images that match the search. 2: number of images in the trash.
+#: admin-templates/trash-page.php:124
+#, php-format
+msgid "%1$s of %2$s image"
+msgid_plural "%1$s of %2$s images"
+msgstr[0] "%1$s sur %2$s image"
+msgstr[1] "%1$s sur %2$s images"
+
+#: admin-templates/trash-page.php:131
+msgctxt "verb; link that removes the search and lists everything"
+msgid "Clear search"
+msgstr "Effacer la recherche"
+
+#: admin-templates/trash-page.php:149
+msgid "Search images"
+msgstr "Rechercher des images"
+
+#: admin-templates/trash-page.php:151
+msgid "Title, filename or ID"
+msgstr "Titre, nom de fichier ou identifiant"
+
+#. translators: %s: the text searched for.
+#: admin-templates/trash-page.php:159
+#, php-format
+msgid "No trashed images match \"%s\"."
+msgstr "Aucune image supprimée ne correspond à « %s »."
+
+#: admin-templates/trash-page.php:205
+msgid "Cannot be restored."
+msgstr "Impossible à restaurer."
+
+#: admin-templates/trash-page.php:206
+msgid "The original is not where this backup record says it is. If the site has moved, look for the file before you remove the record."
+msgstr "L'original ne se trouve pas à l'emplacement indiqué dans cet enregistrement de sauvegarde. Si le site a été déplacé, recherchez le fichier avant de supprimer l'enregistrement."
+
+#: admin-templates/trash-page.php:212
 msgid "Filename changed."
 msgstr "Le nom du fichier a été modifié."
 
-#: admin-templates/trash-page.php:145
+#: admin-templates/trash-page.php:213
 msgid "The processor renamed this file during conversion. Restoring puts the original file back and reverses the URL rewrites across your configured search-replace scope (Settings → Behaviour). References stored outside that scope, if any, may still point at the converted filename."
 msgstr "Le processeur a renommé ce fichier lors de la conversion. La restauration rétablit le fichier d'origine et annule les réécritures d'URL dans la portée de recherche-remplacement que vous avez configurée (Paramètres → Comportement). Les références stockées en dehors de cette portée, le cas échéant, peuvent toutefois continuer à pointer vers le nom de fichier converti."
 
 #. translators: %s: attachment title.
-#: admin-templates/trash-page.php:157
+#: admin-templates/trash-page.php:228
 #, php-format
 msgid "Select %s"
 msgstr "Sélectionnez %s"
 
-#. translators: %s: signed percentage like "40.6%" or "-3.2%"
-#: admin-templates/trash-page.php:213
-#, php-format
-msgid "(%s%%)"
-msgstr "(%s%%)"
-
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:220
+#: admin-templates/trash-page.php:245
 #, php-format
 msgid "Put the original file back. %s will treat this attachment as a fresh candidate on the next bulk run."
 msgstr "Remettez le fichier d'origine en place. %s traitera cette pièce jointe comme un nouveau candidat lors de la prochaine exécution groupée."
 
-#: admin-templates/trash-page.php:221
+#: admin-templates/trash-page.php:246
 msgid "Restore"
 msgstr "Restaurer"
 
 #. translators: %s: the plugin's short name, Tidy
-#: admin-templates/trash-page.php:224
+#: admin-templates/trash-page.php:249
 #, php-format
 msgid "Put the original file back AND mark this attachment do-not-touch so %s never modifies it again."
 msgstr "Remettez le fichier d'origine à sa place ET marquez cette pièce jointe comme « à ne pas modifier » afin que %s ne la modifie plus jamais."
 
-#: admin-templates/trash-page.php:225
+#: admin-templates/trash-page.php:250
 msgid "Restore & protect"
 msgstr "Restaurer et protéger"
 
-#: admin-templates/trash-page.php:227
-msgid "Permanently delete this backup? Cannot be undone."
-msgstr "Souhaitez-vous supprimer définitivement cette sauvegarde ? Cette action ne peut pas être annulée."
-
-#: admin-templates/trash-page.php:228
+#: admin-templates/trash-page.php:252
 msgctxt "verb; button label, permanently delete a backup file"
 msgid "Purge"
 msgstr "Purge"
 
-#: admin-templates/trash-page.php:248
+#: admin-templates/trash-page.php:253
+msgid "Permanently delete this backup? Cannot be undone."
+msgstr "Souhaitez-vous supprimer définitivement cette sauvegarde ? Cette action ne peut pas être annulée."
+
+#: admin-templates/trash-page.php:256
+msgctxt "verb; button label, delete the record of a backup file that is missing"
+msgid "Remove record"
+msgstr "Supprimer l'enregistrement"
+
+#: admin-templates/trash-page.php:257
+msgid "Remove this backup record? The image on your site stays as it is. Cannot be undone."
+msgstr "Souhaitez-vous supprimer cet enregistrement de sauvegarde ? L'image de votre site restera inchangée. Cette action ne peut pas être annulée."
+
+#. translators: %s: signed percentage like "40.6%" or "-3.2%"
+#: admin-templates/trash-page.php:292
+#, php-format
+msgid "(%s%%)"
+msgstr "(%s%%)"
+
+#: admin-templates/trash-page.php:320
 msgid "Restore selected"
 msgstr "Restaurer la sélection"
 
-#: admin-templates/trash-page.php:249
+#: admin-templates/trash-page.php:321
 msgid "Restore & protect selected"
 msgstr "Restaurer et protéger les éléments sélectionnés"
 
-#: admin-templates/trash-page.php:254
+#: admin-templates/trash-page.php:326
 msgid "Select all rows on this page"
 msgstr "Sélectionner toutes les lignes de cette page"
 
-#: admin-templates/trash-page.php:269
-msgid "Thumbnail"
-msgstr "Vignette"
-
-#: admin-templates/trash-page.php:270
-msgid "Attachment"
-msgstr "Pièce jointe"
-
-#: admin-templates/trash-page.php:271
-msgid "Original"
-msgstr "Original"
-
-#: admin-templates/trash-page.php:272
-msgid "Current"
-msgstr "Actuel"
-
-#: admin-templates/trash-page.php:274
+#: admin-templates/trash-page.php:339
 msgctxt "table column heading; date and time the file was moved to the trash"
 msgid "Trashed at"
 msgstr "Envoyé à la corbeille le"
 
-#: admin-templates/trash-page.php:275
+#: admin-templates/trash-page.php:354
+msgid "Thumbnail"
+msgstr "Vignette"
+
+#: admin-templates/trash-page.php:355
+msgid "Attachment"
+msgstr "Pièce jointe"
+
+#: admin-templates/trash-page.php:356
+msgid "Original"
+msgstr "Original"
+
+#: admin-templates/trash-page.php:357
+msgid "Current"
+msgstr "Actuel"
+
+#: admin-templates/trash-page.php:360
 msgctxt "table column heading; buttons that act on the row"
 msgid "Actions"
 msgstr "Actions"
@@ -844,80 +896,80 @@ msgctxt "noun; admin menu label for the store of backed-up original images"
 msgid "Trash"
 msgstr "Corbeille"
 
-#: includes/class-admin-hooks.php:190
-#: includes/class-admin-hooks.php:211
-#: includes/class-admin-hooks.php:237
+#: includes/class-admin-hooks.php:204
+#: includes/class-admin-hooks.php:225
+#: includes/class-admin-hooks.php:251
 #: includes/class-media-library-hooks.php:677
 msgid "Insufficient permissions."
 msgstr "Droits d'accès insuffisants."
 
-#: includes/class-admin-hooks.php:285
+#: includes/class-admin-hooks.php:299
 msgid "You do not have permission to perform this action."
 msgstr "Vous n'êtes pas autorisé(e) à effectuer cette action."
 
-#: includes/class-admin-hooks.php:291
+#: includes/class-admin-hooks.php:305
 #: includes/class-media-library-hooks.php:683
 msgid "Missing attachment ID."
 msgstr "Identifiant de pièce jointe manquant."
 
-#: includes/class-admin-hooks.php:295
+#: includes/class-admin-hooks.php:309
 msgid "Security check failed. Refresh the Trash page and try again."
 msgstr "Le contrôle de sécurité a échoué. Actualisez la page « Corbeille » et réessayez."
 
-#: includes/class-admin-hooks.php:356
+#: includes/class-admin-hooks.php:361
 msgid "Starting…"
 msgstr "C'est parti…"
 
-#: includes/class-admin-hooks.php:357
+#: includes/class-admin-hooks.php:362
 msgid "Processing…"
 msgstr "Traitement en cours…"
 
-#: includes/class-admin-hooks.php:358
+#: includes/class-admin-hooks.php:363
 msgid "Done."
 msgstr "C'est fait."
 
-#: includes/class-admin-hooks.php:359
+#: includes/class-admin-hooks.php:364
 msgid "Stopped."
 msgstr "Arrêté."
 
-#: includes/class-admin-hooks.php:360
+#: includes/class-admin-hooks.php:365
 msgid "Error."
 msgstr "Erreur."
 
-#: includes/class-admin-hooks.php:361
+#: includes/class-admin-hooks.php:366
 msgid "No attachments need processing."
 msgstr "Aucune pièce jointe ne doit être traitée."
 
-#: includes/class-admin-hooks.php:362
+#: includes/class-admin-hooks.php:367
 msgid "Run a LIVE bulk processing pass? Originals will be backed up to Trash unless you have disabled backups in Settings → Behaviour."
 msgstr "Vous souhaitez lancer un traitement groupé en temps réel ? Les fichiers originaux seront sauvegardés dans la corbeille, sauf si vous avez désactivé les sauvegardes dans Paramètres → Comportement."
 
 #. translators: %d: number of images in the trial batch.
-#: includes/class-admin-hooks.php:367
+#: includes/class-admin-hooks.php:372
 #, php-format
 msgid "Run a live trial on up to %d images? Originals are backed up to Trash (unless you disabled backups), so you can review the results — and Bulk-Restore them — before running the full pass."
 msgstr "Souhaitez-vous lancer un essai en temps réel sur un maximum de %d images ? Les originaux sont sauvegardés dans la Corbeille (à moins que vous n'ayez désactivé les sauvegardes), ce qui vous permet de vérifier les résultats — et de les restaurer en masse — avant de lancer le traitement complet."
 
-#: includes/class-admin-hooks.php:371
+#: includes/class-admin-hooks.php:376
 msgid "Trial complete. Review the results below, then run the full pass — or restore these from Trash and adjust your Settings first."
 msgstr "Essai terminé. Consultez les résultats ci-dessous, puis lancez le cycle complet — ou restaurez-les depuis la corbeille et modifiez d'abord vos paramètres."
 
-#: includes/class-admin-hooks.php:390
+#: includes/class-admin-hooks.php:395
 msgid "Restoring…"
 msgstr "Restauration en cours…"
 
-#: includes/class-admin-hooks.php:391
+#: includes/class-admin-hooks.php:396
 msgid "Select at least one row first."
 msgstr "Sélectionnez d'abord au moins une ligne."
 
 #. translators: %d: number of selected attachments.
-#: includes/class-admin-hooks.php:393
+#: includes/class-admin-hooks.php:398
 #, php-format
 msgid "Restore the selected originals? Number selected: %d. Their optimised versions will be discarded."
 msgstr "Restaurer les originaux sélectionnés ? Nombre sélectionné : %d. Leurs versions optimisées seront supprimées."
 
 #. translators: 1: number of selected attachments. 2: the plugin's short name, Tidy
-#: includes/class-admin-hooks.php:399
+#: includes/class-admin-hooks.php:404
 #, php-format
 msgid "Restore the selected originals and mark them do-not-touch? Number selected: %1$d. Their optimised versions will be discarded and %2$s will skip them on future runs."
 msgstr "Restaurer les fichiers d'origine sélectionnés et les marquer comme « à ne pas modifier » ? Nombre sélectionné : %1$d. Leurs versions optimisées seront supprimées et %2$s les ignorera lors des prochaines exécutions."
@@ -1109,3 +1161,75 @@ msgstr "%s n'a pas pu effectuer cette action. Veuillez actualiser la page et ré
 #: includes/class-media-library-hooks.php:689
 msgid "Attachment not found."
 msgstr "Pièce jointe introuvable."
+
+#. translators: %s: the plugin's name, Tidy Resize Images
+#: views/plugin-description.php:23
+#, php-format
+msgid "%s keeps the Media Library lean. It shrinks images that are too large, converts unsuitable formats and recompresses bloated files, both for new uploads and for everything already in the library. Every original is backed up first, so any change can be undone."
+msgstr "%s permet de garder la médiathèque allégée. Il réduit les images trop volumineuses, convertit les formats inadaptés et recompresse les fichiers trop lourds, tant pour les nouveaux fichiers mis en ligne que pour tous ceux qui se trouvent déjà dans la médiathèque. Chaque fichier d'origine est d'abord sauvegardé, ce qui permet d'annuler toute modification."
+
+#: views/plugin-description.php:29
+msgid "What it does"
+msgstr "À quoi ça sert ?"
+
+#. translators: %d: number of pixels
+#: views/plugin-description.php:34
+#, php-format
+msgid "Resizes images so the longest edge is no more than %d pixels. You can change the limit."
+msgstr "Redimensionne les images de manière à ce que leur plus grand côté ne dépasse pas %d pixels. Vous pouvez modifier cette limite."
+
+#: views/plugin-description.php:37
+msgid "Converts PNG, JPEG, HEIC and static GIF images to WebP, or to AVIF where the server supports it."
+msgstr "Convertit les images PNG, JPEG, HEIC et GIF statiques au format WebP, ou au format AVIF si le serveur le prend en charge."
+
+#: views/plugin-description.php:38
+msgid "Never makes a file bigger. If the new file would be larger, it is thrown away and the original stays."
+msgstr "Le fichier ne devient jamais plus volumineux. Si le nouveau fichier est plus volumineux, il est ignoré et le fichier d'origine est conservé."
+
+#: views/plugin-description.php:39
+msgid "Updates the links in your posts and post meta when a file is renamed, including page builder content."
+msgstr "Met à jour les liens dans vos articles et les métadonnées de ceux-ci lorsqu'un fichier est renommé, y compris le contenu créé à l'aide d'un constructeur de pages."
+
+#: views/plugin-description.php:40
+msgid "Restores any original from the Trash page while its backup is kept."
+msgstr "Restaure n'importe quel original depuis la page « Corbeille » tant que sa sauvegarde est conservée."
+
+#: views/plugin-description.php:41
+msgid "Leaves an image alone when you mark it \"do not touch\"."
+msgstr "Une image n'est pas modifiée lorsque vous la marquez comme « ne pas modifier »."
+
+#: views/plugin-description.php:42
+msgid "Includes WP-CLI commands for everything the admin screens do."
+msgstr "Comprend des commandes WP-CLI permettant d'effectuer toutes les opérations disponibles dans les écrans d'administration."
+
+#: views/plugin-description.php:51
+msgid "Before you start"
+msgstr "Avant de commencer"
+
+#: views/plugin-description.php:54
+msgid "New uploads are processed as they arrive, and a daily job works through existing images. To see what would change first, turn on dry run in the settings."
+msgstr "Les nouveaux fichiers téléversés sont traités dès leur réception, et une tâche quotidienne traite les images existantes. Pour voir au préalable ce qui serait modifié, activez le mode « simulation » dans les paramètres."
+
+#: views/plugin-description.php:55
+msgid "Mark logos and brand artwork \"do not touch\" before a bulk run."
+msgstr "Marquez les logos et les visuels de marque comme « ne pas modifier » avant un traitement par lots."
+
+#: views/plugin-description.php:56
+msgid "Links stored outside posts and post meta are not updated. An image used only in a theme or plugin setting, such as a default sharing image, should be marked \"do not touch\" too."
+msgstr "Les liens stockés en dehors des articles et des métadonnées des articles ne sont pas mis à jour. Une image utilisée uniquement dans les paramètres d'un thème ou d'un plugin, comme une image de partage par défaut, doit également être marquée comme « ne pas modifier »."
+
+#. translators: %d: number of days
+#: views/plugin-description.php:59
+#, php-format
+msgid "Backups are deleted after %d day, unless you change the setting."
+msgid_plural "Backups are deleted after %d days, unless you change the setting."
+msgstr[0] "Les sauvegardes sont supprimées après %d jour, sauf si vous modifiez ce paramètre."
+msgstr[1] "Les sauvegardes sont supprimées au bout de %d jours, sauf si vous modifiez ce paramètre."
+
+#: views/plugin-description.php:62
+msgid "Turn off other image optimizers, so images are not processed twice."
+msgstr "Désactivez les autres outils d'optimisation d'images afin que celles-ci ne soient pas traitées deux fois."
+
+#: views/plugin-description.php:71
+msgid "Read the documentation"
+msgstr "Consultez la documentation"
