@@ -57,7 +57,7 @@ class Admin_Hooks {
 			ADMIN_CAPABILITY,
 			ADMIN_MENU_SLUG,
 			array( $this, 'render_settings_page' ),
-			'dashicons-format-image',
+			$this->get_menu_icon(),
 			80
 		);
 
@@ -93,6 +93,20 @@ class Admin_Hooks {
 			self::TRASH_MENU_SLUG,
 			array( $this, 'render_trash_page' )
 		);
+	}
+
+	/**
+	 * Get the menu icon as a data URI, which WordPress recolours to match the admin colour scheme.
+	 *
+	 * @since 2.3.0
+	 * @return string A Dashicon name when the file can't be read.
+	 */
+	private function get_menu_icon(): string {
+		$icon_path = TRI_PLUGIN_DIR . 'assets/menu-icon.svg';
+		$svg       = is_readable( $icon_path ) ? (string) file_get_contents( $icon_path ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- WordPress recolours only base64 SVG icons.
+		return '' === $svg ? 'dashicons-format-image' : 'data:image/svg+xml;base64,' . base64_encode( $svg );
 	}
 
 	/**
@@ -309,19 +323,10 @@ class Admin_Hooks {
 	 * @return void
 	 */
 	private function redirect_to_trash_page( string $notice ): void {
-		$url = add_query_arg( 'tri_notice', $notice, admin_url( 'admin.php?page=' . self::TRASH_MENU_SLUG ) );
+		// Go back to the same search, order and page the action was fired from.
+		$query_args = array_merge( get_trash_view_args(), array( 'tri_notice' => $notice ) );
 
-		// Preserve the list page the action was fired from. The nonce for
-		// the action itself was already verified in
-		// verify_trash_action_request(), so this navigation hint is safe to
-		// read here.
-		$paged = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only pagination hint; action nonce verified before this runs.
-
-		if ( $paged > 1 ) {
-			$url = add_query_arg( 'paged', $paged, $url );
-		}
-
-		wp_safe_redirect( $url );
+		wp_safe_redirect( add_query_arg( array_map( 'rawurlencode', array_map( 'strval', $query_args ) ), admin_url( 'admin.php?page=' . self::TRASH_MENU_SLUG ) ) );
 		exit();
 	}
 

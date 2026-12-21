@@ -5,7 +5,7 @@
  * Printed by Github_Updater in the "View details" panel, which allows only basic HTML.
  *
  * @package Tidy_Resize_Images
- * @since 2.2.0
+ * @since 2.3.0
  */
 
 namespace Tidy_Resize_Images;

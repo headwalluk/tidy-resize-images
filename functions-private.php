@@ -265,6 +265,29 @@ function format_stored_time( mixed $value, string $format = '' ): string {
 }
 
 /**
+ * Get the Trash page's search, order and page number from the request, leaving out defaults.
+ *
+ * @since 2.3.0
+ * @return array{s?: string, order?: string, paged?: int}
+ */
+function get_trash_view_args(): array {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only view of the list; nothing is changed.
+	$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+	$order  = isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '';
+	$paged  = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+	// phpcs:enable
+
+	return array_filter(
+		array(
+			's'     => $search,
+			'order' => 'asc' === $order ? 'asc' : '',
+			'paged' => $paged > 1 ? $paged : 0,
+		),
+		static fn( $value ) => '' !== $value && 0 !== $value
+	);
+}
+
+/**
  * Swap a source path's extension to match the target MIME; unchanged when it already does.
  *
  * Says nothing about whether the path is free; see get_available_final_path().

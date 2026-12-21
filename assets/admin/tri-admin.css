@@ -154,6 +154,22 @@
 	color: #d63638;
 }
 
+.tidy-resize-images-trash-search {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 12px 0;
+}
+
+.tidy-resize-images-trash-count {
+	margin-inline-end: auto;
+}
+
+.tidy-resize-images-trash-table .tidy-resize-images-warning-note code {
+	overflow-wrap: anywhere;
+}
+
 .tidy-resize-images-trash-bulkbar {
 	margin: 12px 0;
 }

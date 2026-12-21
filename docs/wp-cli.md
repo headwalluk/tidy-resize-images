@@ -127,11 +127,13 @@ purged) and failed restores are listed, and the command then exits with an error
 
 ### `wp tidy-images trash list`
 
-List attachments that currently have a trash backup record.
+List attachments that currently have a trash backup record, most recently trashed first.
+`--search` matches the title, current filename, original filename or attachment ID.
 
 ```bash
 wp tidy-images trash list
 wp tidy-images trash list --limit=200 --format=json
+wp tidy-images trash list --search=banner
 wp tidy-images trash list --format=count    # how many backups exist?
 wp tidy-images trash list --format=ids      # space-separated IDs
 ```

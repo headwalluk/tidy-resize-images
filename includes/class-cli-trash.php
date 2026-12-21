@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || die();
 class CLI_Trash {
 
 	/**
-	 * List attachments that currently have a trash backup record.
+	 * List attachments that currently have a trash backup record, most recently trashed first.
 	 *
 	 * ## OPTIONS
 	 *
@@ -33,6 +33,9 @@ class CLI_Trash {
 	 * ---
 	 * default: 0
 	 * ---
+	 *
+	 * [--search=<text>]
+	 * : Only list images whose title, filename or original filename contains this, or with this ID.
 	 *
 	 * [--format=<format>]
 	 * : Output format.
@@ -52,6 +55,7 @@ class CLI_Trash {
 	 *     wp tidy-images trash list
 	 *     wp tidy-images trash list --format=ids
 	 *     wp tidy-images trash list --limit=200 --format=json
+	 *     wp tidy-images trash list --search=banner
 	 *
 	 * @subcommand list
 	 * @when after_wp_load
@@ -66,18 +70,19 @@ class CLI_Trash {
 
 		$limit  = isset( $assoc_args['limit'] ) ? max( 1, (int) $assoc_args['limit'] ) : 50;
 		$offset = isset( $assoc_args['offset'] ) ? max( 0, (int) $assoc_args['offset'] ) : 0;
+		$search = isset( $assoc_args['search'] ) ? (string) $assoc_args['search'] : '';
 		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 
 		$trash_manager = Plugin::instance()->get_trash_manager();
 
 		if ( 'count' === $format ) {
-			\WP_CLI::log( (string) $trash_manager->count_trashed() );
+			\WP_CLI::log( (string) $trash_manager->count_trashed( $search ) );
 		} elseif ( 'ids' === $format ) {
-			\WP_CLI::log( implode( ' ', $trash_manager->list_trashed( $limit, $offset ) ) );
+			\WP_CLI::log( implode( ' ', $trash_manager->list_trashed( $limit, $offset, $search ) ) );
 		} else {
 			$rows = array();
 
-			foreach ( $trash_manager->list_trashed( $limit, $offset ) as $id ) {
+			foreach ( $trash_manager->list_trashed( $limit, $offset, $search ) as $id ) {
 				$backup = $trash_manager->get_backup( $id );
 
 				if ( is_null( $backup ) ) {

@@ -238,7 +238,7 @@ class Trash_Manager {
 			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: it has no backup record.', $attachment_id ) );
 		} elseif ( '' !== $conflicting_path ) {
 			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: another image now uses %s. The backup is kept.', $attachment_id, $conflicting_path ) );
-		} elseif ( '' === $orig_path || ! is_file( $trash_path ) ) {
+		} elseif ( ! $this->has_backup_file( $backup ) ) {
 			log_error( sprintf( 'Trash_Manager: cannot restore attachment %d: the backed-up file %s is missing.', $attachment_id, $trash_path ) );
 		} else {
 			$current_file   = (string) get_attached_file( $attachment_id );
@@ -656,36 +656,40 @@ class Trash_Manager {
 	}
 
 	/**
-	 * List attachment IDs that have a backup, newest upload first.
+	 * List attachment IDs that have a backup, most recently trashed first.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param int $limit  Max attachments to return (positive int).
-	 * @param int $offset Offset for pagination (zero or positive).
+	 * @param int    $limit  Max attachments to return (positive int).
+	 * @param int    $offset Offset for pagination (zero or positive).
+	 * @param string $search Text to find; see get_trashed_clauses(). Empty lists all.
+	 * @param string $order  'asc' for the oldest backups first; anything else is newest first.
 	 *
 	 * @return array<int> Attachment IDs.
 	 */
-	public function list_trashed( int $limit = 20, int $offset = 0 ): array {
-		$query = new \WP_Query(
-			array(
-				'post_type'      => 'attachment',
-				'post_status'    => 'inherit',
-				'posts_per_page' => max( 1, $limit ),
-				'offset'         => max( 0, $offset ),
-				'fields'         => 'ids',
-				'orderby'        => 'date',
-				'order'          => 'DESC',
-				'no_found_rows'  => true,
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Backups are found by their meta key, which is indexed.
-					array(
-						'key'     => META_BACKUP,
-						'compare' => 'EXISTS',
-					),
-				),
+	public function list_trashed( int $limit = 20, int $offset = 0, string $search = '', string $order = 'desc' ): array {
+		global $wpdb;
+
+		$clauses    = $this->get_trashed_clauses( $search );
+		$date_value = $this->get_record_field_sql( 'trashed_at' );
+		$direction  = 'asc' === $order ? 'ASC' : 'DESC';
+
+		// The date is a timestamp from 2.0.0 and a formatted string before; an unreadable one sorts as oldest.
+		$timestamp = "CASE WHEN {$date_value} LIKE 'i:%%'"
+			. " THEN CAST( SUBSTRING_INDEX( SUBSTRING( {$date_value}, 3 ), ';', 1 ) AS UNSIGNED )"
+			. " ELSE UNIX_TIMESTAMP( STR_TO_DATE( LEFT( SUBSTRING_INDEX( SUBSTRING_INDEX( {$date_value}, '\";', 1 ), '\"', -1 ), 19 ), '%%Y-%%m-%%d %%H:%%i:%%s' ) ) END";
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- The date is inside the serialized record, which WP_Query can't sort by. The clauses are prepared, and the rest is fixed SQL.
+		$attachment_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT posts.ID {$clauses} GROUP BY posts.ID ORDER BY COALESCE( MAX( {$timestamp} ), 0 ) {$direction}, posts.ID {$direction} LIMIT %d OFFSET %d",
+				max( 1, $limit ),
+				max( 0, $offset )
 			)
 		);
+		// phpcs:enable
 
-		return array_map( 'intval', (array) $query->posts );
+		return array_map( 'intval', $attachment_ids );
 	}
 
 	/**
@@ -693,26 +697,82 @@ class Trash_Manager {
 	 *
 	 * @since 0.1.0
 	 *
+	 * @param string $search Text to find; see get_trashed_clauses(). Empty counts all.
+	 *
 	 * @return int
 	 */
-	public function count_trashed(): int {
-		$query = new \WP_Query(
-			array(
-				'post_type'      => 'attachment',
-				'post_status'    => 'inherit',
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'no_found_rows'  => false,
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Backups are found by their meta key, which is indexed.
-					array(
-						'key'     => META_BACKUP,
-						'compare' => 'EXISTS',
-					),
-				),
-			)
-		);
+	public function count_trashed( string $search = '' ): int {
+		global $wpdb;
 
-		return (int) $query->found_posts;
+		$clauses = $this->get_trashed_clauses( $search );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL -- Counts the same rows list_trashed() lists; the clauses are prepared.
+		return (int) $wpdb->get_var( "SELECT COUNT( DISTINCT posts.ID ) {$clauses}" );
+	}
+
+	/**
+	 * Build the FROM and WHERE clauses for attachments with a backup, prepared.
+	 *
+	 * A search matches the attachment ID exactly, or part of the title, current filename or original filename.
+	 *
+	 * @since 2.3.0
+	 * @param string $search Text to find; empty matches all.
+	 * @return string
+	 */
+	private function get_trashed_clauses( string $search ): string {
+		global $wpdb;
+
+		$search  = trim( $search );
+		$clauses = $wpdb->prepare(
+			"FROM {$wpdb->posts} AS posts INNER JOIN {$wpdb->postmeta} AS backup ON backup.post_id = posts.ID AND backup.meta_key = %s",
+			META_BACKUP
+		);
+		$where   = " WHERE posts.post_type = 'attachment' AND posts.post_status = 'inherit'";
+
+		if ( '' !== $search ) {
+			$pattern       = '%' . $wpdb->esc_like( $search ) . '%';
+			$id_text       = ltrim( $search, '#' );
+			$attachment_id = ctype_digit( $id_text ) ? (int) $id_text : 0;
+			$name_value    = $this->get_record_field_sql( 'orig_basename' );
+			$clauses      .= " LEFT JOIN {$wpdb->postmeta} AS attached ON attached.post_id = posts.ID AND attached.meta_key = '_wp_attached_file'";
+
+			// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- $name_value is fixed SQL.
+			$where .= $wpdb->prepare(
+				" AND ( posts.ID = %d OR posts.post_title LIKE %s OR SUBSTRING_INDEX( attached.meta_value, '/', -1 ) LIKE %s"
+				. " OR SUBSTRING_INDEX( SUBSTRING_INDEX( {$name_value}, '\";', 1 ), ':\"', -1 ) LIKE %s )",
+				$attachment_id,
+				$pattern,
+				$pattern,
+				$pattern
+			);
+			// phpcs:enable
+		}
+
+		return $clauses . $where;
+	}
+
+	/**
+	 * Build SQL for the serialized text that follows a field's name in the backup record.
+	 *
+	 * @since 2.3.0
+	 * @param string $field Field name; fixed text, never input.
+	 * @return string
+	 */
+	private function get_record_field_sql( string $field ): string {
+		$marker = "'\"{$field}\";'";
+
+		return "SUBSTRING_INDEX( SUBSTRING_INDEX( backup.meta_value, {$marker}, 2 ), {$marker}, -1 )";
+	}
+
+	/**
+	 * Check whether a record still points at a backed-up original.
+	 *
+	 * @since 2.3.0
+	 * @param array<string, mixed> $backup Backup record.
+	 * @return bool
+	 */
+	public function has_backup_file( array $backup ): bool {
+		return '' !== (string) ( $backup['orig_path'] ?? '' ) && is_file( (string) ( $backup['path'] ?? '' ) );
 	}
 
 	/**

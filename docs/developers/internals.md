@@ -175,6 +175,15 @@ the skip memo cleared, so the image is a candidate again. A size the backup lack
 from the original, or dropped from the metadata if it can't be. Purging deletes the backup files and record and prunes empty directories.
 Uninstalling never deletes the trash.
 
+The Trash page and `trash list` search the original filename and sort by the trashed date. Both are
+inside the serialised record, so `Trash_Manager` picks them out in SQL (`get_record_field_sql()`).
+Separate meta keys would need a migration and could drift from the record. On 10,000 records of 5 KB,
+sorting took 0.5 s and searching 0.2 s.
+
+A record whose backup file is missing can't be restored. The Trash page marks it and offers to remove
+the record; nothing removes it automatically before retention does, because a moved site can still hold
+the file at another path.
+
 The retention purge ignores the dry-run setting, which governs changes to images, not the age
 of backups. A retention of 0 turns it off.
 
