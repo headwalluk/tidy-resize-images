@@ -29,6 +29,9 @@ wp-config.php
 # and blocked from remote access by dev-notes/.htaccess.
 dev-notes/
 
+# Working copies of private planning pages. Never published.
+.hisp/
+
 # External code-analysis results, written by OpenAI Codex. Never published: a report
 # may describe an unfixed vulnerability. Blocked by code-analysis/.htaccess.
 code-analysis/

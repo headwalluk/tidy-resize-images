@@ -145,7 +145,8 @@ version.
 **Parameters:** `bool $enabled`, `true` by default.
 
 **Returns:** `bool`. Return `false` to stop update checks. An update already found is withdrawn
-at once, so it is neither listed nor auto-installed.
+at once, so it is neither listed nor auto-installed. The plugin's row on the Plugins screen also loses
+its **View details** and auto-update links.
 
 ```php
 // Pin this site to its current version.
@@ -155,8 +156,8 @@ add_filter( 'tri_updater_enabled', '__return_false' );
 The result is read as a boolean the way WordPress reads option values, so `'no'`, `'off'` and
 `'false'` also turn updates off.
 
-Update checks send GitHub only the server's IP address: the requests use the user agent
-`WordPress`, with no site URL.
+Update checks, and the request for the changelog when someone opens **View details**, send GitHub only
+the server's IP address: they use the user agent `WordPress`, with no site URL.
 
 ## Action hooks
 

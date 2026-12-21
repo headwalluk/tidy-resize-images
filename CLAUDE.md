@@ -22,8 +22,9 @@ Imsanity leaves: file-size-only problems and a restore path for originals.
 - **PHP / WordPress floor:** 8.2 / 6.9 from 2.0.0 (1.x shipped 8.3 / 6.2)
 - **Image libraries:** GD and Imagick PHP extensions only
 
-Work in progress, the plan and the decisions behind it live in
-`dev-notes/00-project-tracker.md` (private, untracked). Read it first.
+Work in progress, the plan and the decisions behind it are tracked privately, outside this
+repository. The maintainer's agents read that first. `dev-notes/` (untracked) holds the test
+harnesses and local working files.
 
 ## Hard constraints
 
@@ -90,6 +91,8 @@ meta with `Search_Replace`.
 | `includes/class-admin-hooks.php` | Admin menu, pages, notices, assets, admin-post and AJAX handlers |
 | `includes/class-cli*.php` | WP-CLI commands |
 | `admin-templates/` | Admin page templates |
+| `includes/class-github-updater.php` | GitHub updates and *View details*; copied from Quick 2FA, fix it there first |
+| `views/plugin-description.php` | The *View details* description: keep it in step with what the plugin does |
 
 ### Data storage
 
@@ -120,9 +123,10 @@ No access control, money or personal data. The destructive paths are
 
 ## Testing
 
-Eight harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
+Nine harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
 `test-hook-callbacks.php`, `test-image-library.php`, `test-processing.php`, `test-cli.php`,
-`test-plugin-class.php` and `test-abilities.php` (needs `abilities_enabled` on before WordPress loads).
+`test-plugin-class.php`, `test-view-details.php` (reads from GitHub) and `test-abilities.php` (needs
+`abilities_enabled` on before WordPress loads).
 Run each from the dev site's docroot with
 `wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php`; all must pass
 before a release. `test-processing.php` creates, converts, restores and deletes real images and

@@ -10,6 +10,7 @@
 # Development notes (internal — not for end users)
 dev-notes
 code-analysis
+.hisp
 docs
 
 # Build / dependency manifests

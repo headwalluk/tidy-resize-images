@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **"View details" is always on the Plugins screen.** The link used to appear only while an update was waiting, and it replaces "Visit plugin site". If GitHub can't be reached, the panel shows the installed version's details.
+- **WordPress's "Enable auto-updates" link shows while the plugin is up to date**, for the same reason.
+- **An icon on the Updates screen.** The installed version supplies it, so it first appears with the update after this one.
+- **A banner and a full description in the "View details" panel.** The description was one line.
+
+### Changed
+- **The panel's changelog tab covers the ten most recent versions.** It showed the same general text for every release. The updater reads this file from GitHub only when the panel is opened, and keeps it for 12 hours.
+- **Each GitHub Release lists what changed in it**, from this file.
+
+### Fixed
+- **No dead link in the panel.** It offered a WordPress.org plugin page, which this plugin doesn't have.
+
 ## [2.1.3] - 2026-12-21
 
 ### Fixed

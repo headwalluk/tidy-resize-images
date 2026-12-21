@@ -26,7 +26,8 @@ would change before anything does.
 2. In the admin, go to **Plugins → Add New → Upload Plugin**, upload the zip and activate it
 3. Open **Tidy Images** in the admin menu to check the settings
 
-Later versions arrive through the normal WordPress update screen.
+Later versions arrive through the normal WordPress update screen. **View details** in the plugin's row
+on the Plugins screen describes it and lists the changes in recent versions.
 
 If another image optimizer is active (Imsanity, EWWW, ShortPixel, Smush and others), the
 plugin shows a notice. It never deactivates another plugin; deactivate the other one yourself
