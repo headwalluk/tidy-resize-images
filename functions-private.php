@@ -38,6 +38,8 @@ function get_default_settings(): array {
 			OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => DEFAULT_DELETE_DATA_ON_UNINSTALL,
 			OPTION_BEHAVIOUR_ABILITIES_ENABLED     => DEFAULT_ABILITIES_ENABLED,
 			OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   => DEFAULT_ABILITIES_BATCH_MAX,
+			OPTION_BEHAVIOUR_EXCLUDED_FOLDERS      => DEFAULT_EXCLUDED_FOLDERS,
+			OPTION_BEHAVIOUR_ABILITIES_FOLDERS     => DEFAULT_ABILITIES_FOLDERS,
 		);
 	}
 
@@ -148,6 +150,42 @@ function is_attachment_protected( int $attachment_id ): bool {
 	$value = get_post_meta( $attachment_id, META_PROTECTED, true );
 
 	return ! is_scalar( $value ) || ! in_array( strtolower( trim( (string) $value ) ), UNPROTECTED_META_VALUES, true );
+}
+
+/**
+ * Check whether an attachment's file is in an excluded folder or one of its subfolders.
+ *
+ * Matches as Bulk_Processor's query does: on the stored relative path, whatever its case.
+ *
+ * @since 2.4.0
+ * @param int $attachment_id Attachment post ID.
+ * @return bool
+ */
+function is_in_excluded_folder( int $attachment_id ): bool {
+	$relative_path = mb_strtolower( (string) get_post_meta( $attachment_id, '_wp_attached_file', true ) );
+	$is_excluded   = false;
+
+	foreach ( Plugin::instance()->get_settings()->get_array( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS ) as $folder ) {
+		if ( str_starts_with( $relative_path, mb_strtolower( $folder ) . '/' ) ) {
+			$is_excluded = true;
+			break;
+		}
+	}
+
+	return $is_excluded;
+}
+
+/**
+ * Get the folders that don't exist in the uploads directory, which are probably mistyped.
+ *
+ * @since 2.4.0
+ * @param array<int,string> $folders Paths relative to the uploads directory.
+ * @return array<int,string>
+ */
+function get_missing_folders( array $folders ): array {
+	$uploads_dir = trailingslashit( wp_get_upload_dir()['basedir'] );
+
+	return array_values( array_filter( $folders, static fn( string $folder ): bool => ! is_dir( $uploads_dir . $folder ) ) );
 }
 
 /**
@@ -631,7 +669,10 @@ function delete_attachment_files( int $attachment_id, string $main_path, array $
 }
 
 /**
- * Cron callback: process the first CRON_BATCH_SIZE candidates, honouring the dry-run setting.
+ * Cron callback: process the next CRON_BATCH_SIZE candidates, honouring the dry-run setting.
+ *
+ * Carries on from the last run and starts again at the end, so images that are examined but never
+ * marked processed can't hold up the rest.
  *
  * @since 0.1.0
  *
@@ -640,8 +681,17 @@ function delete_attachment_files( int $attachment_id, string $main_path, array $
 function run_bulk_cron(): void {
 	$dry_run = Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
 
-	$bulk_processor = Plugin::instance()->get_bulk_processor();
-	$bulk_processor->run_batch( 0, CRON_BATCH_SIZE, $dry_run );
+	$cursor = absint( get_option( OPTION_BULK_CURSOR, 0 ) );
+	$result = Plugin::instance()->get_bulk_processor()->run_batch( $cursor, CRON_BATCH_SIZE, $dry_run );
+
+	if ( 'busy' === ( end( $result['log'] )['reason'] ?? '' ) ) {
+		// Try the same image again next time.
+		$next_cursor = max( $cursor, (int) $result['last_cursor'] );
+	} else {
+		$next_cursor = $result['done'] ? 0 : (int) $result['last_cursor'];
+	}
+
+	update_option( OPTION_BULK_CURSOR, $next_cursor, false );
 }
 
 /**

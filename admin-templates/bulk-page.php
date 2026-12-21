@@ -57,6 +57,39 @@ printf(
 	esc_html( $tri_is_backup ? __( 'enabled', 'tidy-resize-images' ) : __( 'disabled — modifications will be irreversible', 'tidy-resize-images' ) )
 );
 
+// --- Images left out ------------------------------------------------------.
+
+$tri_left_out      = array_filter( $tri_bulk_processor->count_left_out() );
+$tri_left_out_html = '';
+
+foreach ( $tri_left_out as $tri_reason => $tri_reason_count ) {
+	switch ( $tri_reason ) {
+		case REASON_EXCLUDED_MIME:
+			/* translators: %s: number of images. */
+			$tri_reason_text = _n( '%s image of a type you always skip', '%s images of a type you always skip', $tri_reason_count, 'tidy-resize-images' );
+			break;
+		case REASON_EXCLUDED_FOLDER:
+			/* translators: %s: number of images. */
+			$tri_reason_text = _n( '%s image in an excluded folder', '%s images in excluded folders', $tri_reason_count, 'tidy-resize-images' );
+			break;
+		case REASON_SKIP_MEMO:
+			/* translators: %s: number of images. */
+			$tri_reason_text = _n( '%s image that came out larger when converted, until you change a quality or size setting', '%s images that came out larger when converted, until you change a quality or size setting', $tri_reason_count, 'tidy-resize-images' );
+			break;
+		default:
+			/* translators: %s: number of images. */
+			$tri_reason_text = _n( '%s image whose file is missing or cannot be read', '%s images whose files are missing or cannot be read', $tri_reason_count, 'tidy-resize-images' );
+			break;
+	}
+
+	$tri_left_out_html .= sprintf( '<li>%s</li>', esc_html( sprintf( $tri_reason_text, number_format_i18n( $tri_reason_count ) ) ) );
+}
+
+if ( '' !== $tri_left_out_html ) {
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_left_out_html is escaped above.
+	printf( '<p>%s</p><ul class="ul-disc">%s</ul>', esc_html__( 'Also not processed, and not counted above:', 'tidy-resize-images' ), $tri_left_out_html );
+}
+
 // --- Action buttons ------------------------------------------------------.
 
 printf(

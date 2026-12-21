@@ -21,18 +21,23 @@ class Upload_Handler {
 	/**
 	 * Lower WordPress's big-image threshold to max_edge when that is smaller.
 	 *
-	 * A threshold another plugin has turned off (false or 0) is left off.
+	 * A threshold another plugin has turned off (false or 0) is left off, and WordPress's own applies
+	 * in an excluded folder.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param mixed $threshold Threshold in pixels, or false when scaling is off.
+	 * @param mixed $threshold     Threshold in pixels, or false when scaling is off.
+	 * @param mixed $image_size    Image width and height; unused.
+	 * @param mixed $file          Image path; unused.
+	 * @param mixed $attachment_id Attachment post ID.
 	 *
 	 * @return mixed
 	 */
-	public function filter_big_image_threshold( mixed $threshold ): mixed {
-		$result = $threshold;
+	public function filter_big_image_threshold( mixed $threshold, mixed $image_size = null, mixed $file = '', mixed $attachment_id = 0 ): mixed { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- Required by the filter's signature.
+		$result      = $threshold;
+		$is_excluded = is_numeric( $attachment_id ) && is_in_excluded_folder( (int) $attachment_id );
 
-		if ( is_numeric( $threshold ) && (int) $threshold > 0 ) {
+		if ( ! $is_excluded && is_numeric( $threshold ) && (int) $threshold > 0 ) {
 			$max_edge = Plugin::instance()->get_settings()->get_int( OPTION_LIMITS_MAX_EDGE );
 			$result   = min( (int) $threshold, $max_edge );
 		}
@@ -85,6 +90,7 @@ class Upload_Handler {
 		return 'create' === $context
 			&& $attachment_id > 0
 			&& ! Plugin::instance()->get_attachment_processor()->is_running()
-			&& ! $settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN );
+			&& ! $settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN )
+			&& ! is_in_excluded_folder( $attachment_id );
 	}
 }

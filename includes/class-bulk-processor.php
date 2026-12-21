@@ -52,6 +52,48 @@ class Bulk_Processor {
 	}
 
 	/**
+	 * Count the unprocessed, unprotected images a bulk run leaves out, by reason.
+	 *
+	 * An image with more than one reason is counted under the first, so the counts add up.
+	 *
+	 * @since 2.4.0
+	 * @return array<string,int> Every REASON_* constant, with its count.
+	 */
+	public function count_left_out(): array {
+		global $wpdb;
+
+		$counts = array();
+
+		foreach ( array_keys( $this->get_left_out_conditions() ) as $reason ) {
+			$where = $this->get_left_out_where( $reason );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bulk scan over posts and meta; $where is prepared.
+			$counts[ $reason ] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" );
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * Find the IDs of images a bulk run leaves out for one reason, in ID order.
+	 *
+	 * @since 2.4.0
+	 * @param string $reason One of the REASON_* constants.
+	 * @param int    $limit  Most IDs to return.
+	 * @return array<int,int>
+	 */
+	public function find_left_out( string $reason, int $limit ): array {
+		global $wpdb;
+
+		$where = $this->get_left_out_where( $reason );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Bulk scan over posts and meta; $where is prepared.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} ORDER BY p.ID ASC LIMIT %d", $limit ) );
+
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
 	 * Process up to `$limit` attachments with `ID > $cursor`.
 	 *
 	 * Returns a Result with totals, the cursor for the next batch, and a
@@ -127,13 +169,90 @@ class Bulk_Processor {
 	}
 
 	/**
-	 * Build the prepared WHERE clause for candidates: unprotected, unprocessed images after $cursor.
+	 * Build the prepared WHERE clause for candidates: pending images after $cursor that nothing leaves out.
 	 *
 	 * @since 2.0.0
 	 * @param int $cursor Largest ID already processed; 0 for all.
 	 * @return string
 	 */
 	private function get_candidate_where( int $cursor ): string {
+		return $this->get_pending_where( $cursor ) . $this->negate( $this->get_left_out_conditions() );
+	}
+
+	/**
+	 * Build the prepared WHERE clause for the images left out for one reason, and none listed before it.
+	 *
+	 * @since 2.4.0
+	 * @param string $reason One of the REASON_* constants.
+	 * @return string
+	 */
+	private function get_left_out_where( string $reason ): string {
+		$conditions = $this->get_left_out_conditions();
+		$position   = (int) array_search( $reason, array_keys( $conditions ), true );
+
+		return $this->get_pending_where( 0 ) . $this->negate( array_slice( $conditions, 0, $position, true ) ) . " AND {$conditions[ $reason ]}";
+	}
+
+	/**
+	 * Join conditions as SQL that rules each of them out.
+	 *
+	 * @since 2.4.0
+	 * @param array<string,string> $conditions Prepared conditions.
+	 * @return string
+	 */
+	private function negate( array $conditions ): string {
+		return implode( '', array_map( static fn( string $condition ): string => " AND NOT {$condition}", $conditions ) );
+	}
+
+	/**
+	 * Build a prepared condition for each reason a pending image is left out.
+	 *
+	 * The skip memo's hash is matched inside its serialized record, so a changed setting re-admits the image.
+	 *
+	 * @since 2.4.0
+	 * @return array<string,string> Keyed by REASON_* constant.
+	 */
+	private function get_left_out_conditions(): array {
+		global $wpdb;
+
+		$settings      = Plugin::instance()->get_settings();
+		$rules         = $settings->get_processing_rules();
+		$mimes         = $rules['excluded_mimes'];
+		$path_patterns = array_map( static fn( string $folder ): string => $wpdb->esc_like( $folder ) . '/%', $settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS ) );
+		$meta_exists   = "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} reason_meta WHERE reason_meta.post_id = p.ID AND reason_meta.meta_key = %s AND ";
+
+		// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- The joined parts are fixed SQL and lists of %s placeholders, filled from the replacements.
+		$mime_condition   = empty( $mimes ) ? '( 1 = 0 )' : $wpdb->prepare( 'p.post_mime_type IN ( ' . implode( ', ', array_fill( 0, count( $mimes ), '%s' ) ) . ' )', $mimes );
+		$folder_condition = empty( $path_patterns ) ? '( 1 = 0 )' : $wpdb->prepare(
+			$meta_exists . '( ' . implode( ' OR ', array_fill( 0, count( $path_patterns ), 'reason_meta.meta_value LIKE %s' ) ) . ' ) )',
+			array_merge( array( '_wp_attached_file' ), $path_patterns )
+		);
+
+		return array(
+			REASON_EXCLUDED_MIME     => "( {$mime_condition} )",
+			REASON_EXCLUDED_FOLDER   => $folder_condition,
+			REASON_SKIP_MEMO         => $wpdb->prepare(
+				$meta_exists . 'reason_meta.meta_value LIKE %s )',
+				META_CONVERSION_SKIPPED,
+				'%' . $wpdb->esc_like( '"settings_hash";s:40:"' . get_rules_hash( $rules ) . '"' ) . '%'
+			),
+			REASON_SOURCE_UNREADABLE => $wpdb->prepare(
+				$meta_exists . 'CAST( reason_meta.meta_value AS UNSIGNED ) > %d )',
+				META_FAILED_AT,
+				time() - FAILED_RETRY_DAYS * DAY_IN_SECONDS
+			),
+		);
+		// phpcs:enable
+	}
+
+	/**
+	 * Build the prepared WHERE clause for pending images: unprotected and unprocessed, after $cursor.
+	 *
+	 * @since 2.4.0
+	 * @param int $cursor Largest ID already processed; 0 for all.
+	 * @return string
+	 */
+	private function get_pending_where( int $cursor ): string {
 		global $wpdb;
 
 		$unprotected_placeholders = implode( ', ', array_fill( 0, count( UNPROTECTED_META_VALUES ), '%s' ) );

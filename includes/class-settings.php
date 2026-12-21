@@ -366,6 +366,17 @@ class Settings {
 	}
 
 	/**
+	 * Sanitize the excluded folders, from the settings page's text box or a list.
+	 *
+	 * @since 2.4.0
+	 * @param mixed $value Input value.
+	 * @return array<int,string>
+	 */
+	public function sanitize_folder_list( mixed $value ): array {
+		return $this->validate_folder_list( $value ) ?? array();
+	}
+
+	/**
 	 * Sanitize a checkbox setting; an unticked box is absent from the form, so saves as false.
 	 *
 	 * @since 0.1.0
@@ -536,6 +547,16 @@ class Settings {
 					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, ABILITIES_BATCH_MIN, ABILITIES_BATCH_MAX ),
 					'sanitize' => 'sanitize_abilities_batch_max',
 				),
+				OPTION_BEHAVIOUR_EXCLUDED_FOLDERS      => array(
+					'type'     => 'array',
+					'validate' => fn( mixed $value ): ?array => $this->validate_folder_list( $value ),
+					'sanitize' => 'sanitize_folder_list',
+				),
+				OPTION_BEHAVIOUR_ABILITIES_FOLDERS     => array(
+					'type'     => 'boolean',
+					'validate' => $validate_boolean,
+					'sanitize' => 'sanitize_checkbox',
+				),
 			);
 		}
 
@@ -605,6 +626,64 @@ class Settings {
 		}
 
 		return $mimes;
+	}
+
+	/**
+	 * Validate a list of folders, as paths relative to the uploads directory.
+	 *
+	 * A pasted URL or full path to a folder in uploads is shortened. The uploads directory itself, and
+	 * paths containing "..", are left out.
+	 *
+	 * @since 2.4.0
+	 * @param mixed $value Array of paths, or text with one per line.
+	 * @return ?array<int,string> The folders, or null if the value is neither.
+	 */
+	private function validate_folder_list( mixed $value ): ?array {
+		$lines   = is_string( $value ) ? preg_split( '/[\r\n]+/', $value ) : $value;
+		$folders = null;
+
+		if ( is_array( $lines ) ) {
+			$folders     = array();
+			$upload_dir  = wp_get_upload_dir();
+			$upload_path = (string) wp_parse_url( $upload_dir['baseurl'], PHP_URL_PATH );
+			$prefixes    = array_map( fn( string $prefix ): string => $this->clean_path( $prefix ) . '/', array( $upload_dir['baseurl'], $upload_dir['basedir'], $upload_path ) );
+
+			foreach ( array_filter( $lines, 'is_string' ) as $line ) {
+				$folder = $this->clean_path( $line ) . '/';
+
+				foreach ( $prefixes as $prefix ) {
+					if ( '/' !== $prefix && str_starts_with( $folder, $prefix ) ) {
+						$folder = substr( $folder, strlen( $prefix ) );
+						break;
+					}
+				}
+
+				$folder = rtrim( $folder, '/' );
+
+				if ( '' !== $folder && ! in_array( '..', explode( '/', $folder ), true ) ) {
+					$folders[] = $folder;
+				}
+			}
+
+			$folders = array_values( array_unique( $folders ) );
+		}
+
+		return $folders;
+	}
+
+	/**
+	 * Tidy a path or URL: forward slashes, no scheme, control characters, "." segments or slashes at the ends.
+	 *
+	 * @since 2.4.0
+	 * @param string $path Path or URL.
+	 * @return string
+	 */
+	private function clean_path( string $path ): string {
+		$path     = (string) preg_replace( '/[\x00-\x1F\x7F]/', '', wp_check_invalid_utf8( $path ) );
+		$path     = (string) preg_replace( '#^https?://#i', '', trim( str_replace( '\\', '/', $path ) ) );
+		$segments = array_filter( array_map( 'trim', explode( '/', $path ) ), static fn( string $segment ): bool => '' !== $segment && '.' !== $segment );
+
+		return implode( '/', $segments );
 	}
 
 	/**

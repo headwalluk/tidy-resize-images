@@ -19,6 +19,33 @@ qualities, `jpeg_quality` and `strip_exif`.
 - `excluded_mimes` is left out: it decides *whether* an image is processed, not how
 - `dry_run` is left out: it has no effect on output bytes
 
+## The queue
+
+A pending image is unprotected and unprocessed. `Bulk_Processor` leaves some of them out, in the
+query rather than while processing, so they don't use up a batch or inflate the count
+(`get_left_out_conditions()`):
+
+- `excluded_mime`: its type is always skipped
+- `excluded_folder`: `_wp_attached_file` starts with an excluded folder. `is_in_excluded_folder()` is
+  the same test in PHP, for uploads and agents. Both ignore case, as the database does
+- `skip_memo_match`: its skip memo holds the current settings hash, matched inside the serialised memo
+- `source_unreadable`: `_tri_failed_at` is less than 30 days old. The mark expires because a missing file
+  can be a storage fault that passes; any other result clears it. A failed backup sets no mark, since
+  a full disk is temporary
+
+Candidates and these counts add up to every pending image.
+
+Other images are examined but never marked: animated GIFs, HEICs the server can't read, anything a
+`tri_format_decision` filter skips. The filter can change at any time, so they aren't remembered.
+Instead the daily run saves its place (`tri_bulk_cursor`) and starts again at the end, so they can't
+hold up the rest.
+
+On 12,000 images, the counts together took about 35 ms.
+
+**Who may process an excluded folder:** a person choosing an image (Optimize Now, WP-CLI with IDs)
+overrides the setting, which is a guardrail for automatic runs. An agent chooses images too, but it
+counts as automation unless the operator says otherwise.
+
 ## Colour profiles
 
 `Imagick::stripImage()` removes every embedded profile, the ICC colour profile included, not

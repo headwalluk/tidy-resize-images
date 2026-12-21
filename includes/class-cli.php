@@ -74,8 +74,9 @@ class CLI {
 	}
 
 	/**
-	 * Scan the Media Library for attachments that match the bulk-processor
-	 * criteria (image, not protected, not yet processed).
+	 * List the images a bulk run would process, and count the ones it leaves out.
+	 *
+	 * Protected and processed images are not counted.
 	 *
 	 * ## OPTIONS
 	 *
@@ -83,6 +84,16 @@ class CLI {
 	 * : Maximum number of candidates to list.
 	 * ---
 	 * default: 10
+	 * ---
+	 *
+	 * [--left-out=<reason>]
+	 * : List the images left out for this reason instead.
+	 * ---
+	 * options:
+	 *   - excluded_mime
+	 *   - excluded_folder
+	 *   - skip_memo_match
+	 *   - source_unreadable
 	 * ---
 	 *
 	 * [--format=<format>]
@@ -104,6 +115,7 @@ class CLI {
 	 *     wp tidy-images scan --limit=50 --format=json
 	 *     wp tidy-images scan --format=count
 	 *     wp tidy-images scan --format=ids
+	 *     wp tidy-images scan --left-out=source_unreadable --limit=500 --format=ids
 	 *
 	 * @when after_wp_load
 	 *
@@ -118,17 +130,27 @@ class CLI {
 		$limit          = isset( $assoc_args['limit'] ) ? max( 1, (int) $assoc_args['limit'] ) : 10;
 		$format         = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 		$bulk_processor = Plugin::instance()->get_bulk_processor();
-		$total          = $bulk_processor->count_candidates();
+		$left_out       = isset( $assoc_args['left-out'] ) ? (string) $assoc_args['left-out'] : '';
+		$left_out_count = 'ids' === $format || ( 'count' === $format && '' === $left_out ) ? array() : $bulk_processor->count_left_out();
+		$total          = '' === $left_out ? $bulk_processor->count_candidates() : ( $left_out_count[ $left_out ] ?? 0 );
+		$ids            = array();
+
+		if ( 'count' !== $format ) {
+			$ids = '' === $left_out ? $bulk_processor->find_candidates( 0, $limit ) : $bulk_processor->find_left_out( $left_out, $limit );
+		}
 
 		if ( 'count' === $format ) {
 			\WP_CLI::log( (string) $total );
 		} elseif ( 'ids' === $format ) {
-			\WP_CLI::log( implode( ' ', $bulk_processor->find_candidates( 0, $limit ) ) );
+			\WP_CLI::log( implode( ' ', $ids ) );
 		} else {
-			$ids  = $bulk_processor->find_candidates( 0, $limit );
 			$rows = array();
 
-			\WP_CLI::log( sprintf( 'Total candidates: %d (showing first %d)', $total, count( $ids ) ) );
+			\WP_CLI::log( sprintf( '%s: %d (showing first %d)', '' === $left_out ? 'Total candidates' : "Left out, {$left_out}", $total, count( $ids ) ) );
+
+			foreach ( '' === $left_out ? array_filter( $left_out_count ) : array() as $reason => $reason_count ) {
+				\WP_CLI::log( sprintf( 'Left out, %s: %d', $reason, $reason_count ) );
+			}
 
 			foreach ( $ids as $id ) {
 				$file  = (string) get_attached_file( $id );

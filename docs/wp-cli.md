@@ -36,14 +36,25 @@ gates AVIF target writes and HEIC source reads on this detection.
 ### `wp tidy-images scan`
 
 Show the pool of attachments that would be processed by a bulk run —
-images that aren't protected and haven't been processed yet.
+images that aren't protected, haven't been processed yet and aren't left out for
+one of the reasons below.
 
 ```bash
 wp tidy-images scan                       # first 10, table
 wp tidy-images scan --limit=50 --format=json
 wp tidy-images scan --format=count        # just the candidate count
 wp tidy-images scan --format=ids          # space-separated IDs (good for piping)
+wp tidy-images scan --left-out=source_unreadable --limit=500
 ```
+
+The table output also counts the images left out. `--left-out=<reason>` lists them instead:
+
+| Reason | Why |
+| --- | --- |
+| `excluded_mime` | Its type is under *Always skip these MIME types* |
+| `excluded_folder` | It is in an excluded folder |
+| `skip_memo_match` | It came out larger when converted; a changed quality or size setting tries it again |
+| `source_unreadable` | Its file was missing or couldn't be read; tried again after 30 days |
 
 `--format=count` is the cheapest variant — single SQL count, no
 per-row data fetched.
@@ -217,6 +228,11 @@ Booleans accept any of `1 / 0 / true / false / yes / no / on / off`.
 | `delete_data_on_uninstall` | `tri_behaviour_delete_data_on_uninstall` | bool |
 | `abilities_enabled` | `tri_behaviour_abilities_enabled` | bool |
 | `abilities_batch_max` | `tri_behaviour_abilities_batch_max` | int (1–50) |
+| `excluded_folders` | `tri_behaviour_excluded_folders` | array |
+| `abilities_excluded_folders` | `tri_behaviour_abilities_excluded_folders` | bool |
+
+`excluded_folders` takes a comma-separated list of folders inside uploads. `process --all` leaves
+them out; `process` with IDs doesn't.
 
 ## Pipeline recipes
 
@@ -228,6 +244,9 @@ wp tidy-images scan --format=count
 
 # Process exactly the next 100 candidates.
 wp tidy-images process --all --limit=100 --no-dry-run
+
+# Files put back after going missing? Try those images again now.
+wp tidy-images scan --left-out=source_unreadable --limit=500 --format=ids | xargs wp tidy-images process
 
 # Pipe scan results to xargs.
 wp tidy-images scan --limit=20 --format=ids | xargs wp tidy-images process

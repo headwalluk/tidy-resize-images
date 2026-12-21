@@ -301,7 +301,7 @@ msgstr "Doelformaat waarbij de alfanumerieke tekens behouden blijven"
 
 #: admin-templates/settings-tabs/format.php:146
 msgid "Used when the source has a meaningful alpha channel (PNG, AVIF, HEIC). Selecting \"PNG (keep)\" leaves alpha sources untouched."
-msgstr "Wordt gebruikt wanneer de bron een bruikbaar alfakanaal heeft (PNG, AVIF, HEIC). Als je \\\"PNG (behouden)\\\" selecteert, blijven bronnen met een alfakanaal ongewijzigd."
+msgstr "Wordt gebruikt wanneer de bron een bruikbaar alfakanaal heeft (PNG, AVIF, HEIC). Als je \"PNG (behouden)\" selecteert, blijven bronnen met een alfakanaal ongewijzigd."
 
 #: admin-templates/settings-tabs/format.php:153
 msgid "Alpha-preserving quality"

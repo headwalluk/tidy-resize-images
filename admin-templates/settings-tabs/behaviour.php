@@ -20,6 +20,8 @@ $tri_is_sr_postmeta = $tri_settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA );
 $tri_is_delete_data = $tri_settings->get_bool( OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL );
 $tri_is_abilities   = $tri_settings->get_bool( OPTION_BEHAVIOUR_ABILITIES_ENABLED );
 $tri_batch_max      = $tri_settings->get_int( OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX );
+$tri_folders        = $tri_settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS );
+$tri_is_ai_folders  = $tri_settings->get_bool( OPTION_BEHAVIOUR_ABILITIES_FOLDERS );
 
 /**
  * Friendly display label for a MIME type used in the excluded-MIMEs list.
@@ -115,6 +117,26 @@ printf(
 );
 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 
+// --- Excluded folders -----------------------------------------------------.
+$tri_missing_folders = get_missing_folders( $tri_folders );
+$tri_missing_html    = empty( $tri_missing_folders ) ? '' : sprintf(
+	'<p class="tidy-resize-images-warning-note"><strong>%s</strong> %s</p>',
+	esc_html__( 'Not found in the uploads folder:', 'tidy-resize-images' ),
+	esc_html( implode( ', ', $tri_missing_folders ) )
+);
+
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $tri_missing_html is escaped above.
+printf(
+	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><textarea name="%1$s" id="%1$s" rows="4" class="large-text code" placeholder="%3$s">%4$s</textarea>%5$s<p class="description">%6$s</p></td></tr>',
+	esc_attr( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS ),
+	esc_html__( 'Excluded folders', 'tidy-resize-images' ),
+	esc_attr( "brand-assets\n2024/05" ),
+	esc_textarea( implode( "\n", $tri_folders ) ),
+	$tri_missing_html,
+	esc_html__( 'Folders inside wp-content/uploads, one per line. Bulk runs, the daily background task and new uploads leave them alone, along with their subfolders. An image you choose yourself, with Optimize Now or by its ID in WP-CLI, is still processed.', 'tidy-resize-images' )
+);
+// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+
 // --- Search-replace scope -------------------------------------------------.
 $tri_sr_html = sprintf(
 	'<label class="tidy-resize-images-checkbox-row"><input type="checkbox" name="%1$s" value="1"%2$s /> <code>wp_posts.post_content</code> &nbsp; %3$s</label>'
@@ -155,6 +177,15 @@ printf(
 	esc_attr( (string) $tri_batch_max ),
 	esc_html_x( 'images per call', 'unit after a number field', 'tidy-resize-images' ),
 	esc_html__( 'The most images an AI agent may convert or restore in one request. Keep it small enough to finish within your server\'s request time limit.', 'tidy-resize-images' )
+);
+
+printf(
+	'<tr><th scope="row">%1$s</th><td><label><input name="%2$s" id="%2$s" type="checkbox" value="1"%3$s /> %4$s</label><p class="description">%5$s</p></td></tr>',
+	esc_html__( 'AI agents and excluded folders', 'tidy-resize-images' ),
+	esc_attr( OPTION_BEHAVIOUR_ABILITIES_FOLDERS ),
+	checked( $tri_is_ai_folders, true, false ),
+	esc_html__( 'Let AI agents process specific images in excluded folders', 'tidy-resize-images' ),
+	esc_html__( 'When this is off, an agent that asks for an image in an excluded folder is told why it was skipped. Turn it on if you want your agent to be able to choose individual images there, as you can.', 'tidy-resize-images' )
 );
 
 // --- Delete data on uninstall ---------------------------------------------.

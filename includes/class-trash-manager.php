@@ -395,6 +395,7 @@ class Trash_Manager {
 
 		// Without these the restored image would stay out of every later bulk run.
 		delete_post_meta( $attachment_id, META_PROCESSED_AT );
+		delete_post_meta( $attachment_id, META_FAILED_AT );
 		Plugin::instance()->get_skip_memo()->clear( $attachment_id );
 	}
 

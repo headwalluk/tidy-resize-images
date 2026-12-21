@@ -98,6 +98,7 @@ class Attachment_Processor {
 					$result['reason'] = 'already_processed';
 				} else {
 					$result = $this->process_unlocked( $id, false, $orig_metadata, $result );
+					$this->record_failure( $id, (string) $result['reason'] );
 				}
 			} finally {
 				release_file_lock();
@@ -109,6 +110,23 @@ class Attachment_Processor {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Mark an image whose file is missing or unreadable, so bulk runs leave it out; any other result clears the mark.
+	 *
+	 * @since 2.4.0
+	 * @param int    $id     Attachment post ID.
+	 * @param string $reason Reason from the result.
+	 */
+	private function record_failure( int $id, string $reason ): void {
+		if ( REASON_SOURCE_UNREADABLE === $reason ) {
+			update_post_meta( $id, META_FAILED_AT, time() );
+		} elseif ( 'busy' !== $reason ) {
+			delete_post_meta( $id, META_FAILED_AT );
+		} else {
+			// Another request had the image; nothing was learned about its file.
+		}
 	}
 
 	/**

@@ -96,9 +96,9 @@ meta with `Search_Replace`.
 
 ### Data storage
 
-- **Options:** `tri_limits_*`, `tri_format_*`, `tri_behaviour_*` (settings)
+- **Options:** `tri_limits_*`, `tri_format_*`, `tri_behaviour_*` (settings); `tri_version`, `tri_bulk_cursor` (state)
 - **Post meta on attachments:** `_tri_protected`, `_tri_processed_at`, `_tri_processing_log`,
-  `_tri_backup`, `_tri_conversion_skipped`
+  `_tri_backup`, `_tri_conversion_skipped`, `_tri_failed_at`
 - **Files:** originals in `wp-content/uploads/tri-trash/{year}/{month}/`. Uninstall never
   deletes them
 - **Cron:** `tri_bulk_cron`, `tri_trash_cron`
@@ -107,7 +107,8 @@ meta with `Search_Replace`.
 
 Besides the skill's general list:
 
-- Filters `tri_format_decision`, `tri_abilities_capability`, `tri_updater_enabled`
+- Filters `tri_format_decision`, `tri_abilities_capability`,
+  `tri_abilities_can_process_excluded_folders`, `tri_updater_enabled`
   (`docs/developers/hooks-and-filters.md`)
 - Ability names and their input/output fields (`docs/developers/abilities.md`)
 - WP-CLI `wp tidy-images …` (`docs/wp-cli.md`)
@@ -123,9 +124,9 @@ No access control, money or personal data. The destructive paths are
 
 ## Testing
 
-Ten harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
+Eleven harnesses in `dev-notes/testing/`: `test-functions-private.php`, `test-settings.php`,
 `test-hook-callbacks.php`, `test-image-library.php`, `test-processing.php`, `test-cli.php`,
-`test-plugin-class.php`, `test-trash-page.php`, `test-view-details.php` (reads from GitHub) and `test-abilities.php` (needs
+`test-plugin-class.php`, `test-scan-queue.php`, `test-trash-page.php`, `test-view-details.php` (reads from GitHub) and `test-abilities.php` (needs
 `abilities_enabled` on before WordPress loads).
 Run each from the dev site's docroot with
 `wp eval-file wp-content/plugins/tidy-resize-images/dev-notes/testing/<file>.php`; all must pass

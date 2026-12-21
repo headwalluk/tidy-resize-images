@@ -41,6 +41,8 @@ class CLI_Settings {
 		OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL => 'delete_data_on_uninstall',
 		OPTION_BEHAVIOUR_ABILITIES_ENABLED     => 'abilities_enabled',
 		OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   => 'abilities_batch_max',
+		OPTION_BEHAVIOUR_EXCLUDED_FOLDERS      => 'excluded_folders',
+		OPTION_BEHAVIOUR_ABILITIES_FOLDERS     => 'abilities_excluded_folders',
 	);
 
 	/**
@@ -121,6 +123,7 @@ class CLI_Settings {
 	 *     wp tidy-images settings set lossy_target image/webp
 	 *     wp tidy-images settings set strip_exif true
 	 *     wp tidy-images settings set excluded_mimes image/svg+xml,image/gif
+	 *     wp tidy-images settings set excluded_folders brand-assets,2024/05
 	 *
 	 * @when after_wp_load
 	 *
@@ -142,10 +145,20 @@ class CLI_Settings {
 			\WP_CLI::error( sprintf( "'%s' is not a valid value for %s; nothing was changed.", $args[1], $short_key ) );
 		}
 
-		if ( is_array( $prepared ) && is_array( $stored ) ) {
+		if ( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS === $option_name ) {
+			if ( count( $stored ) < count( array_unique( $prepared ) ) ) {
+				\WP_CLI::warning( 'Some entries were left out: a folder must be inside uploads, and listed once.' );
+			}
+
+			foreach ( get_missing_folders( $stored ) as $missing_folder ) {
+				\WP_CLI::warning( sprintf( "There is no '%s' folder in uploads.", $missing_folder ) );
+			}
+		} elseif ( is_array( $prepared ) && is_array( $stored ) ) {
 			foreach ( array_diff( $prepared, $stored ) as $dropped ) {
 				\WP_CLI::warning( sprintf( "'%s' is not a known image MIME type; left out.", $dropped ) );
 			}
+		} else {
+			// A single value has nothing to drop.
 		}
 
 		$message = sprintf( '%s = %s', $short_key, $this->render_value( $stored ) );
@@ -189,7 +202,7 @@ class CLI_Settings {
 	private function prepare_value( string $option_name, string $raw ): mixed {
 		$value = $raw;
 
-		if ( OPTION_BEHAVIOUR_EXCLUDED_MIMES === $option_name ) {
+		if ( in_array( $option_name, array( OPTION_BEHAVIOUR_EXCLUDED_MIMES, OPTION_BEHAVIOUR_EXCLUDED_FOLDERS ), true ) ) {
 			$parts = array_map( 'trim', explode( ',', $raw ) );
 			$value = array_values( array_filter( $parts, static fn( string $part ): bool => '' !== $part ) );
 		}

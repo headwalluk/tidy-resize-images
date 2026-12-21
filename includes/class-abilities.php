@@ -259,20 +259,22 @@ class Abilities {
 		$rules    = $settings->get_processing_rules();
 
 		return array(
-			'max_longest_edge'     => (int) $rules['max_edge'],
-			'lossy_target'         => (string) $rules['lossy_target'],
-			'lossy_quality'        => (int) $rules['lossy_quality'],
-			'alpha_target'         => (string) $rules['alpha_target'],
-			'alpha_quality'        => (int) $rules['alpha_quality'],
-			'jpeg_quality'         => (int) $rules['jpeg_quality'],
-			'strip_metadata'       => (bool) $rules['strip_exif'],
-			'excluded_mime_types'  => array_values( (array) $rules['excluded_mimes'] ),
-			'is_backup_enabled'    => $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS ),
-			'is_site_dry_run'      => $settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN ),
-			'trash_retention_days' => $settings->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS ),
-			'rewrites_post_urls'   => $settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS ),
-			'rewrites_meta_urls'   => $settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA ),
-			'batch_max'            => $settings->get_int( OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX ),
+			'max_longest_edge'             => (int) $rules['max_edge'],
+			'lossy_target'                 => (string) $rules['lossy_target'],
+			'lossy_quality'                => (int) $rules['lossy_quality'],
+			'alpha_target'                 => (string) $rules['alpha_target'],
+			'alpha_quality'                => (int) $rules['alpha_quality'],
+			'jpeg_quality'                 => (int) $rules['jpeg_quality'],
+			'strip_metadata'               => (bool) $rules['strip_exif'],
+			'excluded_mime_types'          => array_values( (array) $rules['excluded_mimes'] ),
+			'excluded_folders'             => $settings->get_array( OPTION_BEHAVIOUR_EXCLUDED_FOLDERS ),
+			'can_process_excluded_folders' => $this->can_process_excluded_folders(),
+			'is_backup_enabled'            => $settings->get_bool( OPTION_BEHAVIOUR_BACKUP_ORIGINALS ),
+			'is_site_dry_run'              => $settings->get_bool( OPTION_BEHAVIOUR_DRY_RUN ),
+			'trash_retention_days'         => $settings->get_int( OPTION_BEHAVIOUR_TRASH_RETENTION_DAYS ),
+			'rewrites_post_urls'           => $settings->get_bool( OPTION_BEHAVIOUR_SR_POSTS ),
+			'rewrites_meta_urls'           => $settings->get_bool( OPTION_BEHAVIOUR_SR_POSTMETA ),
+			'batch_max'                    => $settings->get_int( OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX ),
 		);
 	}
 
@@ -571,7 +573,11 @@ class Abilities {
 		$rows      = array();
 
 		foreach ( $ids as $id ) {
-			if ( is_image_attachment( get_post( $id ) ) ) {
+			if ( ! is_image_attachment( get_post( $id ) ) ) {
+				$rows[] = $this->make_row( $id, 'skipped', 'not_an_image' );
+			} elseif ( is_in_excluded_folder( $id ) && ! $this->can_process_excluded_folders( $id ) ) {
+				$rows[] = $this->make_row( $id, 'skipped', REASON_EXCLUDED_FOLDER );
+			} else {
 				$processed = $processor->process( $id, $is_dry_run );
 				$row       = $this->make_row( $id, (string) $processed['action'], (string) $processed['reason'], (string) $processed['error'] );
 
@@ -581,12 +587,32 @@ class Abilities {
 				$row['savings_bytes']   = (int) $processed['savings_bytes'];
 				$row['savings_percent'] = (float) $processed['savings_percent'];
 				$rows[]                 = $row;
-			} else {
-				$rows[] = $this->make_row( $id, 'skipped', 'not_an_image' );
 			}
 		}
 
 		return $this->summarise( $rows, $is_dry_run );
+	}
+
+	/**
+	 * Check whether agents may process images in excluded folders.
+	 *
+	 * @since 2.4.0
+	 * @param int $attachment_id Image asked for, or 0 for the general answer.
+	 * @return bool
+	 */
+	private function can_process_excluded_folders( int $attachment_id = 0 ): bool {
+		/**
+		 * Filter whether AI agents may process an image in an excluded folder.
+		 *
+		 * @since 2.4.0
+		 *
+		 * @param bool $can_process   The operator's setting; false by default.
+		 * @param int  $attachment_id Image asked for, or 0 when an agent reads the configuration.
+		 */
+		$can_process = apply_filters( 'tri_abilities_can_process_excluded_folders', Plugin::instance()->get_settings()->get_bool( OPTION_BEHAVIOUR_ABILITIES_FOLDERS ), $attachment_id );
+
+		// Anything that isn't recognisably true refuses.
+		return is_scalar( $can_process ) && filter_var( $can_process, FILTER_VALIDATE_BOOLEAN );
 	}
 
 	/**
@@ -700,23 +726,24 @@ class Abilities {
 		$is_processed = '' !== $processed_at;
 
 		return array(
-			'id'            => $id,
-			'title'         => (string) get_the_title( $id ),
-			'file'          => basename( $file ),
-			'url'           => (string) wp_get_attachment_url( $id ),
-			'mime'          => (string) get_post_mime_type( $id ),
-			'width'         => (int) ( $metadata['width'] ?? 0 ),
-			'height'        => (int) ( $metadata['height'] ?? 0 ),
-			'bytes'         => get_attachment_bytes( $id, $metadata ),
-			'uploaded'      => $post instanceof \WP_Post ? gmdate( 'c', (int) strtotime( $post->post_date_gmt . ' UTC' ) ) : '',
-			'author_id'     => $post instanceof \WP_Post ? (int) $post->post_author : 0,
-			'is_protected'  => $is_protected,
-			'is_processed'  => $is_processed,
-			'processed_at'  => $is_processed ? format_iso8601( $processed_at ) : null,
-			'has_backup'    => ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ),
-			'has_skip_memo' => ! is_null( Plugin::instance()->get_skip_memo()->get( $id ) ),
-			'is_candidate'  => ! $is_protected && ! $is_processed,
-			'used_by'       => array_values( array_map( 'intval', $used_by ) ),
+			'id'                    => $id,
+			'title'                 => (string) get_the_title( $id ),
+			'file'                  => basename( $file ),
+			'url'                   => (string) wp_get_attachment_url( $id ),
+			'mime'                  => (string) get_post_mime_type( $id ),
+			'width'                 => (int) ( $metadata['width'] ?? 0 ),
+			'height'                => (int) ( $metadata['height'] ?? 0 ),
+			'bytes'                 => get_attachment_bytes( $id, $metadata ),
+			'uploaded'              => $post instanceof \WP_Post ? gmdate( 'c', (int) strtotime( $post->post_date_gmt . ' UTC' ) ) : '',
+			'author_id'             => $post instanceof \WP_Post ? (int) $post->post_author : 0,
+			'is_protected'          => $is_protected,
+			'is_processed'          => $is_processed,
+			'processed_at'          => $is_processed ? format_iso8601( $processed_at ) : null,
+			'has_backup'            => ! is_null( Plugin::instance()->get_trash_manager()->get_backup( $id ) ),
+			'has_skip_memo'         => ! is_null( Plugin::instance()->get_skip_memo()->get( $id ) ),
+			'is_candidate'          => ! $is_protected && ! $is_processed,
+			'is_in_excluded_folder' => is_in_excluded_folder( $id ),
+			'used_by'               => array_values( array_map( 'intval', $used_by ) ),
 		);
 	}
 
@@ -931,32 +958,36 @@ class Abilities {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'id'            => array( 'type' => 'integer' ),
-				'title'         => array( 'type' => 'string' ),
-				'file'          => array( 'type' => 'string' ),
-				'url'           => array( 'type' => 'string' ),
-				'mime'          => array( 'type' => 'string' ),
-				'width'         => array( 'type' => 'integer' ),
-				'height'        => array( 'type' => 'integer' ),
-				'bytes'         => array( 'type' => 'integer' ),
-				'uploaded'      => array(
+				'id'                    => array( 'type' => 'integer' ),
+				'title'                 => array( 'type' => 'string' ),
+				'file'                  => array( 'type' => 'string' ),
+				'url'                   => array( 'type' => 'string' ),
+				'mime'                  => array( 'type' => 'string' ),
+				'width'                 => array( 'type' => 'integer' ),
+				'height'                => array( 'type' => 'integer' ),
+				'bytes'                 => array( 'type' => 'integer' ),
+				'uploaded'              => array(
 					'type'        => 'string',
 					'description' => __( 'Upload date and time, ISO 8601 in UTC.', 'tidy-resize-images' ),
 				),
-				'author_id'     => array( 'type' => 'integer' ),
-				'is_protected'  => array( 'type' => 'boolean' ),
-				'is_processed'  => array( 'type' => 'boolean' ),
-				'processed_at'  => array( 'type' => array( 'string', 'null' ) ),
-				'has_backup'    => array(
+				'author_id'             => array( 'type' => 'integer' ),
+				'is_protected'          => array( 'type' => 'boolean' ),
+				'is_processed'          => array( 'type' => 'boolean' ),
+				'processed_at'          => array( 'type' => array( 'string', 'null' ) ),
+				'has_backup'            => array(
 					'type'        => 'boolean',
 					'description' => __( 'The original is in the trash and restore-images can put it back.', 'tidy-resize-images' ),
 				),
-				'has_skip_memo' => array( 'type' => 'boolean' ),
-				'is_candidate'  => array(
+				'has_skip_memo'         => array( 'type' => 'boolean' ),
+				'is_candidate'          => array(
 					'type'        => 'boolean',
 					'description' => __( 'Not yet processed and not protected.', 'tidy-resize-images' ),
 				),
-				'used_by'       => array(
+				'is_in_excluded_folder' => array(
+					'type'        => 'boolean',
+					'description' => __( 'In a folder the site leaves out of automatic runs. process-images skips it unless get-configuration reports can_process_excluded_folders as true.', 'tidy-resize-images' ),
+				),
+				'used_by'               => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'integer' ),
 				),
@@ -1091,26 +1122,35 @@ class Abilities {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'max_longest_edge'     => array( 'type' => 'integer' ),
-				'lossy_target'         => array( 'type' => 'string' ),
-				'lossy_quality'        => array( 'type' => 'integer' ),
-				'alpha_target'         => array( 'type' => 'string' ),
-				'alpha_quality'        => array( 'type' => 'integer' ),
-				'jpeg_quality'         => array( 'type' => 'integer' ),
-				'strip_metadata'       => array( 'type' => 'boolean' ),
-				'excluded_mime_types'  => array(
+				'max_longest_edge'             => array( 'type' => 'integer' ),
+				'lossy_target'                 => array( 'type' => 'string' ),
+				'lossy_quality'                => array( 'type' => 'integer' ),
+				'alpha_target'                 => array( 'type' => 'string' ),
+				'alpha_quality'                => array( 'type' => 'integer' ),
+				'jpeg_quality'                 => array( 'type' => 'integer' ),
+				'strip_metadata'               => array( 'type' => 'boolean' ),
+				'excluded_mime_types'          => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'string' ),
 				),
-				'is_backup_enabled'    => array( 'type' => 'boolean' ),
-				'is_site_dry_run'      => array(
+				'excluded_folders'             => array(
+					'type'        => 'array',
+					'description' => __( 'Upload folders left out of automatic runs, with their subfolders.', 'tidy-resize-images' ),
+					'items'       => array( 'type' => 'string' ),
+				),
+				'can_process_excluded_folders' => array(
+					'type'        => 'boolean',
+					'description' => __( 'Whether process-images may convert images in those folders. When false they are skipped with the reason excluded_folder; ask the site\'s administrator rather than looking for a way round it.', 'tidy-resize-images' ),
+				),
+				'is_backup_enabled'            => array( 'type' => 'boolean' ),
+				'is_site_dry_run'              => array(
 					'type'        => 'boolean',
 					'description' => __( 'The site\'s dry-run setting, for uploads and bulk runs. Abilities ignore it: they follow their own dry_run input.', 'tidy-resize-images' ),
 				),
-				'trash_retention_days' => array( 'type' => 'integer' ),
-				'rewrites_post_urls'   => array( 'type' => 'boolean' ),
-				'rewrites_meta_urls'   => array( 'type' => 'boolean' ),
-				'batch_max'            => array(
+				'trash_retention_days'         => array( 'type' => 'integer' ),
+				'rewrites_post_urls'           => array( 'type' => 'boolean' ),
+				'rewrites_meta_urls'           => array( 'type' => 'boolean' ),
+				'batch_max'                    => array(
 					'type'        => 'integer',
 					'description' => __( 'The most images process-images or restore-images accepts per call.', 'tidy-resize-images' ),
 				),

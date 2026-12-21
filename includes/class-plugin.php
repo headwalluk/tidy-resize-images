@@ -140,7 +140,7 @@ class Plugin {
 		add_action( 'deleted_option', array( $settings, 'flush_cache' ) );
 
 		// Uploads: on every request, since uploads also arrive through REST and front-end forms.
-		add_filter( 'big_image_size_threshold', array( $upload_handler, 'filter_big_image_threshold' ) );
+		add_filter( 'big_image_size_threshold', array( $upload_handler, 'filter_big_image_threshold' ), 10, 4 );
 		add_filter( 'wp_generate_attachment_metadata', array( $upload_handler, 'process_after_metadata' ), 10, 3 );
 
 		// Cron: callbacks on every request, since cron runs in any context.

@@ -76,7 +76,7 @@ With a size filter, at most 2,000 images matching the other filters are checked 
 
 **Image record:** `id`, `title`, `file`, `url`, `mime`, `width`, `height`, `bytes`, `uploaded`,
 `author_id`, `is_protected`, `is_processed`, `processed_at`, `has_backup`, `has_skip_memo`,
-`is_candidate`, `used_by` (which of the requested `used_by_post_ids` use it; otherwise empty).
+`is_candidate`, `is_in_excluded_folder` (from 2.4.0), `used_by` (which of the requested `used_by_post_ids` use it; otherwise empty).
 
 ### `tidy-resize-images/get-image-status`
 
@@ -106,6 +106,12 @@ as `batch_max` by `get-configuration`. More IDs than that is `tri_batch_too_larg
 processed. `process-images` with `dry_run: false` while backups are off is
 `tri_backups_disabled`; nothing is processed.
 
+An image in an excluded folder is skipped with the reason `excluded_folder`, by `plan-images` too,
+unless the operator or the
+[`tri_abilities_can_process_excluded_folders`](hooks-and-filters.md#tri_abilities_can_process_excluded_folders)
+filter allows it. `get-configuration` reports `excluded_folders` and `can_process_excluded_folders`.
+`is_candidate` and the `candidate` state still mean unprocessed and unprotected, wherever the image is.
+
 `process-images` runs each image through the same pipeline as the Bulk page: back up, convert,
 discard a larger result (recording a skip memo), swap in, rewrite URLs. `restore-images` puts
 the original back and reverses the URL rewrites; the image becomes a candidate again.
@@ -120,7 +126,7 @@ the original back and reverses the URL rewrites; the image becomes a candidate a
 | `committed` | Converted |
 | `discarded` | The result was larger; the image is skipped on later runs (`skip_memo`) until settings change |
 | `planned` | Dry run: would happen |
-| `skipped` | Not done; `reason` says why (`protected`, `not_an_image`, `no_backup`, `excluded_mime`, `skip_memo_match`, `already_processed`, `already_protected`, …) |
+| `skipped` | Not done; `reason` says why (`protected`, `not_an_image`, `no_backup`, `excluded_mime`, `excluded_folder`, `skip_memo_match`, `already_processed`, `already_protected`, …) |
 | `errored` | Failed; `error` says why, and the PHP error log has detail. `reason` `busy` means another request was changing images; try again |
 | `protected`, `unprotected`, `restored` | Done |
 

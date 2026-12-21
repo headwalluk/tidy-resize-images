@@ -62,6 +62,8 @@ Navigate to **Tidy Images → Bulk**. You'll see:
 
 - The **candidate count** — every image attachment that isn't
   protected and hasn't already been processed by this plugin.
+- **What is left out**, and why: skipped types, excluded folders,
+  images that came out larger, and missing files.
 - A **pre-run banner** reminding you to mark sensitive assets first.
 - Two start buttons: **Run dry** (preview, mutates nothing) and
   **Run live** (the real thing).

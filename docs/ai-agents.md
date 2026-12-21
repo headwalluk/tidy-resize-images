@@ -53,6 +53,9 @@ is [Abilities API](developers/abilities.md).
 - **Explicit IDs only.** There is no "convert everything": an agent names every image it works on.
   Use the Bulk page or WP-CLI for whole-library runs
 - **Protected images are skipped**, as they are everywhere else
+- **Excluded folders are off limits** unless you allow them. An agent that asks for an image in one
+  is told it was skipped, and why. To let agents process specific images there, tick *AI agents and
+  excluded folders* (Settings → Behaviour)
 - **Not available to agents:** purging the trash, changing settings, and deleting the plugin's
   data. Those stay with you, on the Settings and Trash pages and in WP-CLI
 

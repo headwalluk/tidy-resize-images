@@ -92,13 +92,16 @@ const OPTION_BEHAVIOUR_SR_POSTMETA           = 'tri_behaviour_sr_postmeta';
 const OPTION_BEHAVIOUR_DELETE_DATA_UNINSTALL = 'tri_behaviour_delete_data_on_uninstall';
 const OPTION_BEHAVIOUR_ABILITIES_ENABLED     = 'tri_behaviour_abilities_enabled';
 const OPTION_BEHAVIOUR_ABILITIES_BATCH_MAX   = 'tri_behaviour_abilities_batch_max';
+const OPTION_BEHAVIOUR_EXCLUDED_FOLDERS      = 'tri_behaviour_excluded_folders';
+const OPTION_BEHAVIOUR_ABILITIES_FOLDERS     = 'tri_behaviour_abilities_excluded_folders';
 
 /**
  * Internal state options, read and written directly rather than through Settings.
  *
  * @since 2.0.0
  */
-const OPTION_VERSION = 'tri_version';
+const OPTION_VERSION     = 'tri_version';
+const OPTION_BULK_CURSOR = 'tri_bulk_cursor';
 
 /**
  * Post meta keys on attachments.
@@ -110,6 +113,7 @@ const META_PROCESSED_AT       = '_tri_processed_at';
 const META_PROCESSING_LOG     = '_tri_processing_log';
 const META_BACKUP             = '_tri_backup';
 const META_CONVERSION_SKIPPED = '_tri_conversion_skipped';
+const META_FAILED_AT          = '_tri_failed_at';
 
 /**
  * Media Library list column key, bulk action slugs, and the query args that carry a bulk result.
@@ -198,6 +202,8 @@ const DEFAULT_SR_POSTMETA              = true;
 const DEFAULT_DELETE_DATA_ON_UNINSTALL = false;
 const DEFAULT_ABILITIES_ENABLED        = false;
 const DEFAULT_ABILITIES_BATCH_MAX      = 10;
+const DEFAULT_EXCLUDED_FOLDERS         = array();
+const DEFAULT_ABILITIES_FOLDERS        = false;
 
 /**
  * Setting bounds; an out-of-range value takes the default.
@@ -223,6 +229,23 @@ const ABILITIES_BATCH_MAX      = 50;
 const CRON_HOOK_BULK  = 'tri_bulk_cron';
 const CRON_HOOK_TRASH = 'tri_trash_cron';
 const CRON_BATCH_SIZE = 20;
+
+/**
+ * How long bulk and cron runs leave out an image whose file was missing or unreadable, in days.
+ *
+ * @since 2.4.0
+ */
+const FAILED_RETRY_DAYS = 30;
+
+/**
+ * Reasons an unprocessed image is left out of bulk and cron runs, as results and WP-CLI report them.
+ *
+ * @since 2.4.0
+ */
+const REASON_EXCLUDED_MIME     = 'excluded_mime';
+const REASON_EXCLUDED_FOLDER   = 'excluded_folder';
+const REASON_SKIP_MEMO         = 'skip_memo_match';
+const REASON_SOURCE_UNREADABLE = 'source_unreadable';
 
 /**
  * How many attachments a trial live run on the Bulk page processes before stopping.

@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Excluded folders**, under Settings → Behaviour. List folders inside uploads, and bulk runs, the daily background task and new uploads leave them and their subfolders alone. An image you choose yourself, with Optimize Now or by its ID in WP-CLI, is still processed. A folder that doesn't exist is pointed out, in case it is mistyped.
+- **A setting for whether AI agents may process specific images in excluded folders.** It is off: an agent is told the image was skipped, and why. Developers can decide per image with the `tri_abilities_can_process_excluded_folders` filter.
+- **The Bulk page and `wp tidy-images scan` say how many images are left out, and why.** `scan --left-out=<reason>` lists them.
+- The `get-configuration`, `find-images` and `get-image-status` abilities report excluded folders.
+
+### Changed
+- **The candidate count covers only images a run can act on.** It used to include images of a type you always skip, images that came out larger when converted, and images whose file is missing, so expect a lower number after updating.
+- An image whose file is missing or unreadable is left out of bulk and daily runs for 30 days, then tried again. Processing it by ID tries it at once.
+- Bulk and daily runs no longer look at images of a type you always skip, so a `tri_format_decision` filter can't bring one back in those runs. Untick the type instead.
+
+### Fixed
+- **The daily background task could stop making progress.** It looked at the same first 20 images every day, so once those were all ones it couldn't convert, it never reached the rest. It now carries on from where it stopped, and starts again at the end.
+- Stray backslashes before quotation marks in some British English and Dutch text.
+
 ## [2.3.0] - 2026-12-21
 
 There is no 2.2.0; this release follows 2.1.3.

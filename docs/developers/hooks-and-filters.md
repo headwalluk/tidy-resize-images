@@ -42,6 +42,9 @@ array(
 The filter must return the same shape. Returning anything else will
 cause `Image_Processor::execute()` to behave unpredictably.
 
+To leave a whole folder out, use the *Excluded folders* setting. It takes the images out of the queue,
+where a `skip` from this filter means each run looks at them again.
+
 #### Example — keep PNGs as PNGs in a specific upload directory
 
 A site that publishes downloadable diagram PNGs at
@@ -137,6 +140,32 @@ The capability a user needs to run the plugin's [abilities](abilities.md).
 add_filter( 'tri_abilities_capability', fn() => 'manage_woocommerce' );
 ```
 
+### `tri_abilities_can_process_excluded_folders`
+
+Whether an AI agent may process an image in an excluded folder. Bulk runs, the daily background task
+and new uploads always leave those folders out, whatever this returns. From 2.4.0.
+
+**Parameters:**
+
+- `bool $can_process`: the operator's setting, `false` by default
+- `int $attachment_id`: the image asked for, or `0` when an agent reads the configuration
+
+**Returns:** `bool`. Anything that isn't recognisably true refuses.
+
+```php
+// Agents may work in the blog's folder, but no other excluded one.
+add_filter(
+    'tri_abilities_can_process_excluded_folders',
+    function ( bool $can_process, int $attachment_id ): bool {
+        $path = (string) get_post_meta( $attachment_id, '_wp_attached_file', true );
+
+        return $can_process || str_starts_with( $path, 'blog/' );
+    },
+    10,
+    2
+);
+```
+
 ### `tri_updater_enabled`
 
 Turns off the in-plugin GitHub updater, for a staging site or to pin a site to its current
@@ -186,6 +215,7 @@ come up when writing filter code:
 | `META_PROCESSED_AT`        | Postmeta key for when the image was processed: a Unix timestamp from 2.0.0, a `Y-m-d H:i:s T` string before |
 | `META_PROCESSING_LOG`      | Postmeta key for the per-attachment processing-log array          |
 | `META_CONVERSION_SKIPPED`  | Postmeta key for the skip-memo (`result_larger_than_source`)      |
+| `META_FAILED_AT`           | Postmeta key for when the image's file was last found missing or unreadable (Unix timestamp) |
 
 All defined in `constants.php` under the `Tidy_Resize_Images`
 namespace.

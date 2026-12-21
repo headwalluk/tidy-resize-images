@@ -39,6 +39,7 @@ $tri_features = array(
 	__( 'Updates the links in your posts and post meta when a file is renamed, including page builder content.', 'tidy-resize-images' ),
 	__( 'Restores any original from the Trash page while its backup is kept.', 'tidy-resize-images' ),
 	__( 'Leaves an image alone when you mark it "do not touch".', 'tidy-resize-images' ),
+	__( 'Leaves whole upload folders out of bulk runs, the daily job and new uploads, if you list them in the settings.', 'tidy-resize-images' ),
 	__( 'Includes WP-CLI commands for everything the admin screens do.', 'tidy-resize-images' ),
 );
 
