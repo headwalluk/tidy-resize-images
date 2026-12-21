@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-21
 
 ### Added
 - **Excluded folders**, under Settings → Behaviour. List folders inside uploads, and bulk runs, the daily background task and new uploads leave them and their subfolders alone. An image you choose yourself, with Optimize Now or by its ID in WP-CLI, is still processed. A folder that doesn't exist is pointed out, in case it is mistyped.
